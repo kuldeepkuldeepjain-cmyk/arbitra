@@ -277,7 +277,11 @@ export async function getActivationStatus() {
 
   const monthsForAmount = (amount: string | number) => {
     const value = Number(amount)
-    return value >= 4999 ? 12 : value >= 2999 ? 6 : value >= 1999 ? 3 : 1
+    if (value === 4999) return 12
+    if (value === 2999) return 6
+    if (value === 1999) return 3
+    if (value === 999) return 1
+    return value >= 125000 ? 12 : value >= 85000 ? 6 : value >= 50000 ? 3 : value >= 25000 ? 1 : 0
   }
   const activationMonths = latestFee?.status === 'confirmed' ? monthsForAmount(latestFee.amount) : 0
   const activationExpiresAt = me.activationPaidAt && activationMonths > 0

@@ -11,10 +11,10 @@ type Plan = { id: number; name: string; durationMonths: number; priceInr: string
 type Method = { id: number; method: string; label: string; currency: string; upiId: string | null; walletAddress: string | null; qrImageUrl: string | null; instructions: string | null }
 
 const fallbackPlans: Plan[] = [
-  { id: 1, name: '1 Month', durationMonths: 1, priceInr: '999', description: 'Starter access' },
-  { id: 2, name: '3 Months', durationMonths: 3, priceInr: '1999', description: 'Quarterly access' },
-  { id: 3, name: '6 Months', durationMonths: 6, priceInr: '2999', description: 'Popular plan' },
-  { id: 4, name: '12 Months', durationMonths: 12, priceInr: '4999', description: 'Annual value' },
+  { id: 1, name: '1 Month', durationMonths: 1, priceInr: '25000', description: 'Starter access' },
+  { id: 2, name: '3 Months', durationMonths: 3, priceInr: '50000', description: 'Quarterly access' },
+  { id: 3, name: '6 Months', durationMonths: 6, priceInr: '85000', description: 'Popular plan' },
+  { id: 4, name: '12 Months', durationMonths: 12, priceInr: '125000', description: 'Annual value' },
 ]
 
 export function TraderActivationPage() {
@@ -27,7 +27,7 @@ export function TraderActivationPage() {
   const [saving, setSaving] = useState(false)
   const [upiQrDataUrl, setUpiQrDataUrl] = useState<string | null>(null)
   const isCrypto = selectedMethod?.currency === 'USDT'
-  const usdtAmount = Number(selectedPlan.priceInr) === 999 ? 10 : Number(selectedPlan.priceInr) === 1999 ? 20 : Number(selectedPlan.priceInr) === 2999 ? 30 : Number(selectedPlan.priceInr) === 4999 ? 50 : Math.ceil(Number(selectedPlan.priceInr) / 100)
+  const usdtAmount = Math.ceil(Number(selectedPlan.priceInr) / 100)
 
   useEffect(() => {
     Promise.all([getActiveBotActivationPlans(), getActivationPaymentMethods()]).then(([loadedPlans, loadedMethods]) => {

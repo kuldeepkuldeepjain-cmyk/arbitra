@@ -354,7 +354,8 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
       {/* Selected and approved activation status */}
       {activationStatus?.latestFee && (() => {
         const feeStatus = activationStatus.latestFee.status
-        const planLabel = Number(activationStatus.latestFee.amount) >= 4999 ? '12 Month' : Number(activationStatus.latestFee.amount) >= 2999 ? '6 Month' : Number(activationStatus.latestFee.amount) >= 1999 ? '3 Month' : '1 Month'
+        const feeAmount = Number(activationStatus.latestFee.amount)
+        const planLabel = feeAmount === 4999 ? '12 Month' : feeAmount === 2999 ? '6 Month' : feeAmount === 1999 ? '3 Month' : feeAmount === 999 ? '1 Month' : feeAmount >= 125000 ? '12 Month' : feeAmount >= 85000 ? '6 Month' : feeAmount >= 50000 ? '3 Month' : '1 Month'
         const approved = feeStatus === 'confirmed'
         return (
           <button type="button" onClick={() => setActiveTab('activation')} className="w-full border-b border-slate-800/80 bg-slate-900/50 px-4 py-2.5 text-left transition-colors hover:bg-slate-800/60">

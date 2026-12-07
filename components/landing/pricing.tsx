@@ -31,10 +31,10 @@ const FREE_FEATURES = [
 ]
 
 const INR_PLANS = [
-  { name: '1 Month', price: '₹999', detail: 'Flexible starter access' },
-  { name: '3 Months', price: '₹1,999', detail: 'Quarterly momentum' },
-  { name: '6 Months', price: '₹2,999', detail: 'Best for consistent use', popular: true },
-  { name: '1 Year', price: '₹4,999', detail: 'Maximum long-term value' },
+  { name: '1 Month', price: '₹25,000', detail: 'Flexible starter access' },
+  { name: '3 Months', price: '₹50,000', detail: 'Quarterly momentum' },
+  { name: '6 Months', price: '₹85,000', detail: 'Best for consistent use', popular: true },
+  { name: '1 Year', price: '₹1,25,000', detail: 'Maximum long-term value' },
 ]
 
 const BOT_FEATURES = [

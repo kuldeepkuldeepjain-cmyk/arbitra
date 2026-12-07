@@ -18,10 +18,10 @@ export function BotSubscriptionCard({ isActivated }: { isActivated: boolean }) {
   }, [])
 
   const fallbackPlans = [
-    { id: 1, name: '1 Month', durationMonths: 1, priceInr: '999', description: 'Best for getting started' },
-    { id: 2, name: '3 Months', durationMonths: 3, priceInr: '1999', description: 'Save on quarterly access' },
-    { id: 3, name: '6 Months', durationMonths: 6, priceInr: '2999', description: 'Popular trader plan' },
-    { id: 4, name: '12 Months', durationMonths: 12, priceInr: '4999', description: 'Best annual value' },
+    { id: 1, name: '1 Month', durationMonths: 1, priceInr: '25000', description: 'Best for getting started' },
+    { id: 2, name: '3 Months', durationMonths: 3, priceInr: '50000', description: 'Save on quarterly access' },
+    { id: 3, name: '6 Months', durationMonths: 6, priceInr: '85000', description: 'Popular trader plan' },
+    { id: 4, name: '12 Months', durationMonths: 12, priceInr: '125000', description: 'Best annual value' },
   ]
 
   if (isActivated) return null

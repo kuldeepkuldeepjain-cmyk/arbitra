@@ -102,9 +102,9 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
     }
   }
 
-  const selectedAmount = Number(plans.find(plan => plan.id === selectedPlanId)?.priceInr ?? (selectedPlanId === 2 ? 1999 : selectedPlanId === 3 ? 2999 : selectedPlanId === 4 ? 4999 : 999))
+  const selectedAmount = Number(plans.find(plan => plan.id === selectedPlanId)?.priceInr ?? (selectedPlanId === 2 ? 50000 : selectedPlanId === 3 ? 85000 : selectedPlanId === 4 ? 125000 : 25000))
   const selectedPaymentMethod = paymentMethods.find((method) => method.method === selectedMethod)
-  const cryptoAmount = selectedAmount === 999 ? 10 : selectedAmount === 1999 ? 20 : selectedAmount === 2999 ? 30 : selectedAmount === 4999 ? 50 : Math.ceil(selectedAmount / 100)
+  const cryptoAmount = Math.ceil(selectedAmount / 100)
   const isCryptoPayment = selectedPaymentMethod?.currency === 'USDT'
 
   useEffect(() => {
@@ -269,10 +269,10 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
                     </p>
                     <div className="grid grid-cols-2 gap-2 mb-3">
                       {(plans.length ? plans : [
-                        { id: 1, name: '1 Month', durationMonths: 1, priceInr: '999', description: 'Starter access' },
-                        { id: 2, name: '3 Months', durationMonths: 3, priceInr: '1999', description: 'Quarterly access' },
-                        { id: 3, name: '6 Months', durationMonths: 6, priceInr: '2999', description: 'Popular plan' },
-                        { id: 4, name: '12 Months', durationMonths: 12, priceInr: '4999', description: 'Annual value' },
+                        { id: 1, name: '1 Month', durationMonths: 1, priceInr: '25000', description: 'Starter access' },
+                        { id: 2, name: '3 Months', durationMonths: 3, priceInr: '50000', description: 'Quarterly access' },
+                        { id: 3, name: '6 Months', durationMonths: 6, priceInr: '85000', description: 'Popular plan' },
+                        { id: 4, name: '12 Months', durationMonths: 12, priceInr: '125000', description: 'Annual value' },
                       ]).map(plan => (
                         <button key={plan.id} type="button" onClick={() => setSelectedPlanId(plan.id)} className={`rounded-xl border p-3 text-left transition ${selectedPlanId === plan.id ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40' : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'}`}>
                           <span className="block text-xs font-semibold text-slate-300">{plan.name}</span>

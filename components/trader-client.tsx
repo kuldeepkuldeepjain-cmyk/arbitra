@@ -252,13 +252,13 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
       {/* ── Header ─────────────────────────────────────────────── */}
       <header className="border-b border-slate-800/80 bg-[#050816]/95 backdrop-blur-md sticky top-0 z-40">
         {/* Main header row */}
-        <div className="max-w-screen-xl mx-auto px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2">
+        <div className="max-w-screen-xl mx-auto px-2.5 sm:px-4 md:px-6 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-2">
 
           {/* Left: logo + status */}
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2">
-                <img src="/algobot-logo.png" alt="AlgoBot" className="h-9 w-auto max-w-[132px] shrink-0 object-contain" />
+                <img src="/algobot-logo.png" alt="AlgoBot" className="h-8 w-auto max-w-[92px] shrink-0 object-contain sm:h-9 sm:max-w-[132px]" />
                 <div className="hidden sm:block">
                   <p className="text-white font-bold text-sm leading-none tracking-tight">AlgoBot</p>
                   <p className="text-slate-500 text-[10px] leading-none mt-0.5 font-medium">TRADING TERMINAL</p>
@@ -280,7 +280,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
             {/* Wallet chip */}
             <button
               onClick={() => setActiveTab('wallet')}
-              className="flex items-center gap-2 px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700/80 rounded-lg border border-slate-700 hover:border-amber-500/40 transition-all group"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-1.5 py-1.5 transition-all hover:border-amber-500/40 hover:bg-slate-700/80 group sm:gap-2 sm:px-2.5"
             >
               <Wallet className="w-3.5 h-3.5 text-primary shrink-0" />
               <div className="flex flex-col items-start leading-none">
@@ -310,7 +310,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
             <button
               type="button"
               onClick={() => setActiveTab('activation')}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1.5 text-left transition-colors hover:border-amber-400/70 hover:bg-amber-500/20"
+              className="flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-1.5 py-1.5 text-left transition-colors hover:border-amber-400/70 hover:bg-amber-500/20 sm:gap-1.5 sm:px-2"
               aria-label="Open bot activation plans"
             >
               <Bot className="h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -379,7 +379,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
       })()}
 
       {/* ── Tab Navigation ─────────────────────────���───────������──── */}
-      <div className="border-b border-slate-800/60 bg-[#0a0f1e]/80 backdrop-blur-sm sticky top-14 z-30">
+      <div className="border-b border-slate-800/60 bg-[#0a0f1e]/80 backdrop-blur-sm sticky top-[4.75rem] sm:top-[5.25rem] lg:top-14 z-30">
         <div className="max-w-screen-xl mx-auto overflow-x-auto scrollbar-none">
           <div className="flex min-w-max px-3 sm:px-4 md:px-6">
             {([
@@ -400,7 +400,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`relative flex items-center gap-1.5 px-3 sm:px-4 py-3 text-xs sm:text-[13px] font-medium transition-all whitespace-nowrap border-b-2 -mb-px ${
+                  className={`relative flex items-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-[13px] font-medium transition-all whitespace-nowrap border-b-2 -mb-px ${
                     isActive
                       ? 'border-primary text-primary'
                       : 'border-transparent text-slate-500 hover:text-slate-300 hover:border-slate-700'
@@ -423,17 +423,17 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
         </div>
       </div>
 
-      <main className="flex-1 max-w-screen-xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 w-full">
+      <main className="flex-1 max-w-screen-xl mx-auto px-2.5 sm:px-4 md:px-6 py-3 sm:py-6 w-full">
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
               <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="max-w-2xl">
                   <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
                     <Activity className="size-3.5" aria-hidden="true" />
                     Trader workspace
                   </div>
-                  <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  <h1 className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-3xl">
                     Welcome back, {user.name?.trim().split(/\s+/)[0] || 'trader'}.
                   </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -454,7 +454,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
             </section>
 
             <section aria-label="Account overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <article className="flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-5">
+              <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:min-h-36 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Available balance</p>
                   <Wallet className="size-4 text-primary" aria-hidden="true" />
@@ -477,7 +477,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
                 </button>
               </article>
 
-              <article className="flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-5">
+              <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:min-h-36 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Bot access</p>
                   <Bot className="size-4 text-primary" aria-hidden="true" />

@@ -453,7 +453,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
               </div>
             </section>
 
-            <section aria-label="Account overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <section aria-label="Account overview" className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
               <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:min-h-36 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Available balance</p>
@@ -493,7 +493,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
                 </button>
               </article>
 
-              <article className="flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-5 sm:col-span-2 xl:col-span-1">
+              <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:col-span-2 sm:min-h-36 sm:p-5 md:col-span-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Market scanner</p>
                   <TrendingUp className="size-4 text-primary" aria-hidden="true" />

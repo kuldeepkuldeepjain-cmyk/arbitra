@@ -5,6 +5,7 @@ import { user, activationFees, referralCommissions, referralIncomeCommissions, d
 import { eq, desc, and, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
+import { getActivationExpiryDate, getActivationMonths, isActivationCurrentlyActive } from '@/lib/activation-expiry'
 
 // Commission amounts by level (activation fee flat amounts)
 const LEVEL_COMMISSIONS: Record<number, number> = { 1: 30, 2: 10, 3: 5 }
@@ -120,6 +121,7 @@ export async function getMyReferralData() {
   // All data fetched in parallel — activationFee, commissions, directReferrals, L2/L3 counts
   const [
     activationFeeRows,
+    confirmedActivationRows,
     commissionsRaw,
     directReferrals,
     l2CountRows,
@@ -127,6 +129,10 @@ export async function getMyReferralData() {
   ] = await Promise.all([
     db.select().from(activationFees)
       .where(eq(activationFees.userId, session.user.id))
+      .orderBy(desc(activationFees.createdAt)).limit(1),
+    db.select({ amount: activationFees.amount, reviewedAt: activationFees.reviewedAt, createdAt: activationFees.createdAt })
+      .from(activationFees)
+      .where(and(eq(activationFees.userId, session.user.id), eq(activationFees.status, 'confirmed')))
       .orderBy(desc(activationFees.createdAt)).limit(1),
     db.select({
       id: referralCommissions.id,
@@ -149,6 +155,7 @@ export async function getMyReferralData() {
       .where(sql`referred_by IN (SELECT id FROM "user" WHERE referred_by IN (SELECT id FROM "user" WHERE referred_by = ${session.user.id}))`),
   ])
   const activationFee = activationFeeRows[0]
+  const latestConfirmedActivation = confirmedActivationRows[0]
 
   // Income commissions (bot + auto-trade %) — raw SQL to avoid quoted column name issues
   let incomeCommissions: {
@@ -231,7 +238,11 @@ export async function getMyReferralData() {
 
   return {
     referralCode,
-    isActivated: me.isActivated,
+    isActivated: isActivationCurrentlyActive(
+      me.isActivated,
+      me.activationPaidAt ?? latestConfirmedActivation?.reviewedAt ?? latestConfirmedActivation?.createdAt,
+      latestConfirmedActivation?.amount,
+    ),
     activationFee: activationFee ?? null,
     commissions,
     incomeCommissions,
@@ -260,40 +271,38 @@ export async function getActivationStatus() {
 
   if (!me) throw new Error('User not found')
 
-  // Latest activation fee submission (any status)
-  const [latestFee] = await db
-    .select()
-    .from(activationFees)
-    .where(eq(activationFees.userId, session.user.id))
-    .orderBy(desc(activationFees.createdAt))
-    .limit(1)
+  const [[latestFee], [latestConfirmedFee], addresses] = await Promise.all([
+    db.select()
+      .from(activationFees)
+      .where(eq(activationFees.userId, session.user.id))
+      .orderBy(desc(activationFees.createdAt))
+      .limit(1),
+    db.select({ amount: activationFees.amount, reviewedAt: activationFees.reviewedAt, createdAt: activationFees.createdAt })
+      .from(activationFees)
+      .where(and(eq(activationFees.userId, session.user.id), eq(activationFees.status, 'confirmed')))
+      .orderBy(desc(activationFees.createdAt))
+      .limit(1),
+    db.select()
+      .from(depositAddressesTable)
+      .where(eq(depositAddressesTable.isActive, true))
+      .orderBy(depositAddressesTable.network),
+  ])
 
-  // Admin-configured deposit addresses
-  const addresses = await db
-    .select()
-    .from(depositAddressesTable)
-    .where(eq(depositAddressesTable.isActive, true))
-    .orderBy(depositAddressesTable.network)
-
-  const monthsForAmount = (amount: string | number) => {
-    const value = Number(amount)
-    if (value === 4999) return 12
-    if (value === 2999) return 6
-    if (value === 1999) return 3
-    if (value === 999) return 1
-    return value >= 125000 ? 12 : value >= 85000 ? 6 : value >= 50000 ? 3 : value >= 25000 ? 1 : 0
-  }
-  const activationMonths = latestFee?.status === 'confirmed' ? monthsForAmount(latestFee.amount) : 0
-  const activationExpiresAt = me.activationPaidAt && activationMonths > 0
-    ? new Date(new Date(me.activationPaidAt).setMonth(new Date(me.activationPaidAt).getMonth() + activationMonths))
-    : null
+  const activationStartAt = me.activationPaidAt ?? latestConfirmedFee?.reviewedAt ?? latestConfirmedFee?.createdAt ?? null
+  const activationMonths = getActivationMonths(latestConfirmedFee?.amount)
+  const activationExpiresAt = getActivationExpiryDate(activationStartAt, latestConfirmedFee?.amount)
   const remainingDays = activationExpiresAt
     ? Math.max(0, Math.ceil((activationExpiresAt.getTime() - Date.now()) / 86400000))
     : null
+  const isActivated = isActivationCurrentlyActive(me.isActivated, activationStartAt, latestConfirmedFee?.amount)
+
+  if (me.isActivated && !isActivated && activationExpiresAt) {
+    await db.update(user).set({ isActivated: false }).where(eq(user.id, session.user.id))
+  }
 
   return {
-    isActivated: me.isActivated,
-    activationPaidAt: me.activationPaidAt,
+    isActivated,
+    activationPaidAt: activationStartAt,
     activationMonths,
     activationExpiresAt,
     remainingDays,
@@ -309,7 +318,20 @@ export async function submitActivationFee(txHash: string, amount = ACTIVATION_FE
 
   const [me] = await db.select().from(user).where(eq(user.id, session.user.id)).limit(1)
   if (!me) throw new Error('User not found')
-  if (me.isActivated) return { success: false, message: 'Your account is already activated. No additional payment is needed.' }
+
+  const [latestConfirmedFee] = await db.select({ amount: activationFees.amount, reviewedAt: activationFees.reviewedAt, createdAt: activationFees.createdAt })
+    .from(activationFees)
+    .where(and(eq(activationFees.userId, session.user.id), eq(activationFees.status, 'confirmed')))
+    .orderBy(desc(activationFees.createdAt))
+    .limit(1)
+  const activationStartAt = me.activationPaidAt ?? latestConfirmedFee?.reviewedAt ?? latestConfirmedFee?.createdAt ?? null
+  const isCurrentlyActive = isActivationCurrentlyActive(me.isActivated, activationStartAt, latestConfirmedFee?.amount)
+  if (isCurrentlyActive) return { success: false, message: 'Your account is already activated. No additional payment is needed.' }
+
+  const activationExpiresAt = getActivationExpiryDate(activationStartAt, latestConfirmedFee?.amount)
+  if (me.isActivated && activationExpiresAt && activationExpiresAt.getTime() <= Date.now()) {
+    await db.update(user).set({ isActivated: false }).where(eq(user.id, session.user.id))
+  }
 
   const existing = await db
     .select()

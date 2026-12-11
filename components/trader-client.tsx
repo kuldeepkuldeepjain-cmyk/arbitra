@@ -89,6 +89,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
   const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const [walletBalanceVisible, setWalletBalanceVisible] = useState(true)
   const [activationStatus, setActivationStatus] = useState<Awaited<ReturnType<typeof getActivationStatus>> | null>(null)
+  const hasActiveBotAccess = activationStatus?.isActivated ?? isActivated
 
   useEffect(() => {
     getActivationStatus().then(setActivationStatus).catch(() => setActivationStatus(null))
@@ -240,7 +241,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
   return (
     <div className="flex flex-col min-h-screen bg-[#050816] font-sans">
       {/* Activation Fee Modal */}
-      <ActivationFeeModal serverIsActivated={isActivated} createdAt={createdAt} />
+              <ActivationFeeModal serverIsActivated={hasActiveBotAccess} createdAt={createdAt} />
 
       {/* AI Arbitrage Advisor Modal */}
       <TraderAiArbitrageModal
@@ -316,11 +317,15 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
               <Bot className="h-3.5 w-3.5 shrink-0 text-amber-400" />
               <span className="hidden sm:block text-[9px] font-bold uppercase leading-none tracking-wide text-amber-300">Activate</span>
               <span className="text-[10px] font-bold leading-none text-white">INR</span>
-              {activationStatus?.latestFee && (
-                <span className={`hidden md:inline-flex rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase leading-none tracking-wide ${activationStatus.latestFee.status === 'confirmed' ? 'bg-emerald-400/20 text-emerald-300' : activationStatus.latestFee.status === 'rejected' ? 'bg-red-400/20 text-red-300' : 'bg-amber-400/20 text-amber-300'}`}>
-                  {activationStatus.latestFee.status === 'confirmed' ? 'Active' : activationStatus.latestFee.status === 'rejected' ? 'Rejected' : 'Pending'}
-                </span>
-              )}
+              {activationStatus?.latestFee && (() => {
+                const feeStatus = activationStatus.latestFee.status
+                const active = feeStatus === 'confirmed' && hasActiveBotAccess
+                return (
+                  <span className={`hidden md:inline-flex rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase leading-none tracking-wide ${active ? 'bg-emerald-400/20 text-emerald-300' : feeStatus === 'rejected' ? 'bg-red-400/20 text-red-300' : 'bg-amber-400/20 text-amber-300'}`}>
+                    {feeStatus === 'confirmed' ? active ? 'Active' : 'Expired' : feeStatus === 'rejected' ? 'Rejected' : 'Pending'}
+                  </span>
+                )
+              })()}
             </button>
 
             {/* User badge */}
@@ -357,20 +362,23 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
         const feeAmount = Number(activationStatus.latestFee.amount)
         const planLabel = feeAmount === 4999 ? '12 Month' : feeAmount === 2999 ? '6 Month' : feeAmount === 1999 ? '3 Month' : feeAmount === 999 ? '1 Month' : feeAmount >= 125000 ? '12 Month' : feeAmount >= 85000 ? '6 Month' : feeAmount >= 50000 ? '3 Month' : '1 Month'
         const approved = feeStatus === 'confirmed'
+        const active = approved && hasActiveBotAccess
+        const expired = approved && !active
+        const statusLabel = active ? 'Active' : expired ? 'Expired' : feeStatus === 'rejected' ? 'Action required' : 'Pending review'
         return (
           <button type="button" onClick={() => setActiveTab('activation')} className="w-full border-b border-slate-800/80 bg-slate-900/50 px-4 py-2.5 text-left transition-colors hover:bg-slate-800/60">
             <div className="mx-auto flex max-w-screen-2xl items-center gap-3">
-              <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${approved ? 'border-emerald-400/30 bg-emerald-400/10' : feeStatus === 'rejected' ? 'border-red-400/30 bg-red-400/10' : 'border-amber-400/30 bg-amber-400/10'}`}>
-                {approved ? <CheckCircle2 className="size-4 text-emerald-300" /> : feeStatus === 'rejected' ? <XCircle className="size-4 text-red-300" /> : <Clock className="size-4 text-amber-300" />}
+              <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${active ? 'border-emerald-400/30 bg-emerald-400/10' : feeStatus === 'rejected' ? 'border-red-400/30 bg-red-400/10' : 'border-amber-400/30 bg-amber-400/10'}`}>
+                {active ? <CheckCircle2 className="size-4 text-emerald-300" /> : feeStatus === 'rejected' ? <XCircle className="size-4 text-red-300" /> : <Clock className="size-4 text-amber-300" />}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="text-xs font-semibold text-slate-300">Bot access</span>
-                  <span className={`text-sm font-bold ${approved ? 'text-emerald-300' : feeStatus === 'rejected' ? 'text-red-300' : 'text-amber-300'}`}>{approved ? 'Active' : feeStatus === 'rejected' ? 'Action required' : 'Pending review'}</span>
+                  <span className={`text-sm font-bold ${active ? 'text-emerald-300' : feeStatus === 'rejected' ? 'text-red-300' : 'text-amber-300'}`}>{statusLabel}</span>
                   <span className="text-xs text-slate-600">·</span>
                   <span className="text-xs text-slate-400">{planLabel} plan</span>
                 </div>
-                {approved && activationStatus.remainingDays !== null && <p className="mt-0.5 text-[11px] text-slate-500">Expires {activationStatus.activationExpiresAt ? new Date(activationStatus.activationExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'soon'} <span className="text-slate-600">·</span> <span className="text-emerald-300">{activationStatus.remainingDays} days remaining</span></p>}
+                {approved && activationStatus.remainingDays !== null && <p className="mt-0.5 text-[11px] text-slate-500">{expired ? 'Expired' : 'Expires'} {activationStatus.activationExpiresAt ? new Date(activationStatus.activationExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'soon'} <span className="text-slate-600">·</span> <span className={active ? 'text-emerald-300' : 'text-amber-300'}>{expired ? 'Renew to restore bot access' : `${activationStatus.remainingDays} days remaining`}</span></p>}
               </div>
               <span className="hidden shrink-0 text-xs font-medium text-slate-500 sm:block">View activation</span>
             </div>
@@ -484,9 +492,9 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
                 </div>
                 <div className="mt-5">
                   <p className="text-xl font-bold text-foreground">
-                    {isActivated ? 'Active' : activationStatus?.latestFee?.status === 'confirmed' ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}
+                    {hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}
                   </p>
-                  <p className="mt-1 text-sm text-muted-foreground">{isActivated || activationStatus?.latestFee?.status === 'confirmed' ? 'Your trading bots are available.' : activationStatus?.latestFee?.status === 'pending' ? 'Your activation request is being reviewed.' : 'Review plans to unlock bot access.'}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{hasActiveBotAccess ? 'Your trading bots are available.' : activationStatus?.latestFee?.status === 'pending' ? 'Your activation request is being reviewed.' : activationStatus?.latestFee?.status === 'confirmed' ? 'Your plan has expired. Renew to restore bot access.' : 'Review plans to unlock bot access.'}</p>
                 </div>
                 <button type="button" onClick={() => setActiveTab('activation')} className="mt-3 flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline">
                   View activation <Shield className="size-3.5" aria-hidden="true" />
@@ -542,7 +550,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
 {activeTab === 'wallet' && (
             <Suspense fallback={<TabLoader />}><TraderWallet /></Suspense>
           )}
-          {activeTab === 'activation' && <TraderActivationPage isActivated={isActivated} />}
+          {activeTab === 'activation' && <TraderActivationPage isActivated={hasActiveBotAccess} />}
 
         {/* ── TAB: AUTO TRADE ── */}
         {activeTab === 'auto-trade' && (
@@ -554,7 +562,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
         {/* ── TAB: TRADING BOTS ── */}
         {activeTab === 'trading-bot' && (
           <Suspense fallback={<TabLoader />}>
-            <TradingBot isActivated={isActivated} />
+                    <TradingBot isActivated={hasActiveBotAccess} />
           </Suspense>
         )}
 

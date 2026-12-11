@@ -70,7 +70,11 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
     setSubmitting(true)
     setSubmitError(null)
     try {
-      await submitActivationFee(txHash.trim(), selectedAmount, { paymentMethod: selectedMethod ?? undefined, network: isCryptoPayment ? selectedPaymentMethod?.label : 'UPI', planId: selectedPlanId ?? undefined })
+      const result = await submitActivationFee(txHash.trim(), selectedAmount, { paymentMethod: selectedMethod ?? undefined, network: isCryptoPayment ? selectedPaymentMethod?.label : 'UPI', planId: selectedPlanId ?? undefined })
+      if (!result.success) {
+        setSubmitError(result.message)
+        return
+      }
       setSubmitted(true)
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Submission failed. Please try again.')

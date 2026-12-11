@@ -123,7 +123,11 @@ export function PassiveIncome() {
     if (!txHash.trim()) return
     try {
       setSubmitting(true)
-      await submitActivationFee(txHash.trim())
+      const result = await submitActivationFee(txHash.trim())
+      if (!result.success) {
+        showMsg(result.message, 'error')
+        return
+      }
       await load()
       setShowTxInput(false)
       setTxHash('')

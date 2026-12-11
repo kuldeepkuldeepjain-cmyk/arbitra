@@ -542,7 +542,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
 {activeTab === 'wallet' && (
             <Suspense fallback={<TabLoader />}><TraderWallet /></Suspense>
           )}
-          {activeTab === 'activation' && <TraderActivationPage />}
+          {activeTab === 'activation' && <TraderActivationPage isActivated={isActivated} />}
 
         {/* ── TAB: AUTO TRADE ── */}
         {activeTab === 'auto-trade' && (

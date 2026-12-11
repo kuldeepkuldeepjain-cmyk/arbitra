@@ -303,21 +303,20 @@ export async function getActivationStatus() {
 }
 
 // Submit a $100 activation fee payment (trader submits tx hash for admin review)
-export async function submitActivationFee(txHash: string, amount = ACTIVATION_FEE, details?: { paymentMethod?: string; network?: string; planId?: number }) {
+export async function submitActivationFee(txHash: string, amount = ACTIVATION_FEE, details?: { paymentMethod?: string; network?: string; planId?: number }): Promise<{ success: true } | { success: false; message: string }> {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) throw new Error('Unauthorized')
 
   const [me] = await db.select().from(user).where(eq(user.id, session.user.id)).limit(1)
   if (!me) throw new Error('User not found')
-  if (me.isActivated) throw new Error('Account already activated')
+  if (me.isActivated) return { success: false, message: 'Your account is already activated. No additional payment is needed.' }
 
-  // Check no pending/confirmed fee already
   const existing = await db
     .select()
     .from(activationFees)
     .where(and(eq(activationFees.userId, session.user.id), eq(activationFees.status, 'pending')))
     .limit(1)
-  if (existing.length > 0) throw new Error('You already have a pending activation fee submission')
+  if (existing.length > 0) return { success: false, message: 'Your activation payment is already pending review.' }
 
   await db.insert(activationFees).values({
     userId: session.user.id,

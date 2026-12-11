@@ -17,7 +17,7 @@ const fallbackPlans: Plan[] = [
   { id: 4, name: '12 Months', durationMonths: 12, priceInr: '125000', description: 'Annual value' },
 ]
 
-export function TraderActivationPage() {
+export function TraderActivationPage({ isActivated }: { isActivated: boolean }) {
   const [plans, setPlans] = useState<Plan[]>(fallbackPlans)
   const [methods, setMethods] = useState<Method[]>([])
   const [selectedPlan, setSelectedPlan] = useState(fallbackPlans[0])
@@ -52,9 +52,32 @@ export function TraderActivationPage() {
   async function submit() {
     if (!utr.trim()) return setMessage('Enter the UTR or transaction reference.')
     setSaving(true); setMessage(null)
-    try { await submitActivationFee(utr.trim(), Number(selectedPlan.priceInr), { paymentMethod: selectedMethod?.method, network: isCrypto ? selectedMethod?.label : 'UPI', planId: selectedPlan.id }); setMessage('Payment submitted. Admin will review your activation shortly.'); setUtr('') }
-    catch (error) { setMessage(error instanceof Error ? error.message : 'Payment submission failed.') }
+    try {
+      const result = await submitActivationFee(utr.trim(), Number(selectedPlan.priceInr), { paymentMethod: selectedMethod?.method, network: isCrypto ? selectedMethod?.label : 'UPI', planId: selectedPlan.id })
+      if (!result.success) {
+        setMessage(result.message)
+        return
+      }
+      setMessage('Payment submitted. Admin will review your activation shortly.')
+      setUtr('')
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Payment submission failed.') }
     finally { setSaving(false) }
+  }
+
+  if (isActivated) {
+    return (
+      <section className="mx-auto max-w-7xl pb-8">
+        <div role="status" className="rounded-2xl border border-emerald-500/20 bg-slate-900 p-6 text-white shadow-xl shadow-slate-950/20 md:p-8">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-1 h-6 w-6 shrink-0 text-emerald-400" aria-hidden="true" />
+            <div>
+              <h1 className="text-xl font-bold">Your account is active</h1>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">No additional activation payment is needed. You can continue using your trading workspace.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
   }
 
   return <section className="mx-auto max-w-7xl space-y-5 pb-8">

@@ -35,14 +35,13 @@ const NETWORK_META: Record<string, { color: string; bg: string; border: string; 
 const GRACE_PERIOD_DAYS = 7
 const GRACE_PERIOD_MS = GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000
 
-export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsActivated: boolean; createdAt: string }) {
+export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose }: { serverIsActivated: boolean; createdAt: string; open: boolean; onClose: () => void }) {
   const router = useRouter()
   const [status, setStatus] = useState<ActivationStatus | null>(null)
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
   const [plans, setPlans] = useState<Array<{ id: number; name: string; durationMonths: number; priceInr: string; description: string | null }>>([])
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
-  const [dismissed, setDismissed] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
 
   const registeredAt = new Date(createdAt).getTime()
@@ -86,9 +85,9 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
   useEffect(() => {
     // If the server already confirmed activated, or the 7-day grace period
     // hasn't elapsed yet, skip the async fetch entirely — nothing to show.
-    if (serverIsActivated || inGracePeriod) return
+    if (!open || serverIsActivated || inGracePeriod) return
     load()
-  }, [serverIsActivated, inGracePeriod])
+  }, [open, serverIsActivated, inGracePeriod])
 
   const load = async () => {
     setLoading(true)
@@ -127,6 +126,9 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
     return () => { cancelled = true }
   }, [selectedPaymentMethod?.upiId, selectedAmount])
 
+  // Never show until the trader explicitly opens activation.
+  if (!open) return null
+
   // Never show for already-activated traders (server-authoritative check)
   if (serverIsActivated) return null
 
@@ -140,8 +142,6 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
   // Don't show if the fresh DB check also confirms activation
   if (status?.isActivated) return null
 
-  // If dismissed after a pending submission, allow dashboard use
-  if (dismissed) return null
 
   const hasPending  = status?.latestFee?.status === 'pending'
   const hasRejected = status?.latestFee?.status === 'rejected'
@@ -154,17 +154,16 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
         {/* Top accent bar */}
         <div className="h-1 w-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600" />
 
-        {/* Top-right controls — sign out is always available; dismiss when pending */}
+        {/* Top-right controls */}
         <div className="absolute top-4 right-4 flex items-center gap-1">
-          {(hasPending || submitted) && (
-            <button
-              onClick={() => setDismissed(true)}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-colors"
-              title="Continue to dashboard"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-colors"
+            title="Close activation"
+            aria-label="Close activation"
+          >
+            <X className="w-4 h-4" />
+          </button>
           <button
             onClick={handleSignOut}
             disabled={signingOut}
@@ -231,7 +230,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt }: { serverIsA
                   </div>
                 )}
                 <Button
-                  onClick={() => setDismissed(true)}
+                  onClick={onClose}
                   className="mt-3 h-8 px-4 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold gap-1.5"
                 >
                   Continue to Dashboard <ChevronRight className="w-3.5 h-3.5" />

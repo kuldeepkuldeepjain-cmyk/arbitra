@@ -241,7 +241,12 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
   return (
     <div className="flex flex-col min-h-screen bg-[#050816] font-sans">
       {/* Activation Fee Modal */}
-              <ActivationFeeModal serverIsActivated={hasActiveBotAccess} createdAt={createdAt} />
+              <ActivationFeeModal
+                serverIsActivated={hasActiveBotAccess}
+                createdAt={createdAt}
+                open={activeTab === 'activation'}
+                onClose={() => setActiveTab('overview')}
+              />
 
       {/* AI Arbitrage Advisor Modal */}
       <TraderAiArbitrageModal

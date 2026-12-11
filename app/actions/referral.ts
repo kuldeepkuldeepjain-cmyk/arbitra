@@ -389,60 +389,74 @@ export async function approveActivationFee(feeId: number) {
   if (!session?.user) throw new Error('Unauthorized')
   const [admin] = await db.select().from(user).where(eq(user.id, session.user.id)).limit(1)
   if (admin?.role !== 'admin') throw new Error('Forbidden')
+  if (!Number.isSafeInteger(feeId) || feeId <= 0) throw new Error('Invalid fee ID')
 
-  const [fee] = await db.select().from(activationFees).where(eq(activationFees.id, feeId)).limit(1)
-  if (!fee) throw new Error('Fee not found')
-  if (fee.status !== 'pending') throw new Error('Already reviewed')
+  return db.transaction(async (tx) => {
+    const [fee] = await tx.select().from(activationFees).where(eq(activationFees.id, feeId)).limit(1)
+    if (!fee) throw new Error('Fee not found')
+    if (fee.status === 'confirmed') return { success: true }
+    if (fee.status !== 'pending') throw new Error('Already reviewed')
 
-  // 1. Mark fee confirmed
-  await db.update(activationFees).set({
-    status: 'confirmed',
-    reviewedBy: session.user.id,
-    reviewedAt: new Date(),
-  }).where(eq(activationFees.id, feeId))
-
-  // 2. Activate the trader account
-  await db.update(user).set({
-    isActivated: true,
-    activationPaidAt: new Date(),
-  }).where(eq(user.id, fee.userId))
-
-  // 3. Walk up 3 levels via CTE and credit commissions in parallel
-  const chainResult = await db.execute(sql`
-    WITH RECURSIVE chain AS (
-      SELECT id, "referredBy", 1 AS level
-      FROM "user" WHERE id = ${fee.userId}
-      UNION ALL
-      SELECT u.id, u."referredBy", c.level + 1
-      FROM "user" u JOIN chain c ON u.id = c."referredBy"
-      WHERE c.level < 3
-    )
-    SELECT u.id, u."isActivated", chain.level
-    FROM chain
-    JOIN "user" u ON u.id = chain."referredBy"
-    WHERE chain."referredBy" IS NOT NULL
-    ORDER BY chain.level
-  `)
-  const chainRows = (chainResult as { rows?: unknown[] }).rows ?? (chainResult as unknown as unknown[])
-
-  await Promise.all(chainRows.map((row) => {
-    const r = row as Record<string, unknown>
-    const referrerId = r.id as string
-    const isActivated = r.isActivated as boolean
-    const level = r.level as number
-    const commissionAmount = LEVEL_COMMISSIONS[level]
-    if (!commissionAmount) return Promise.resolve()
-    return db.insert(referralCommissions).values({
-      userId: referrerId,
-      fromUserId: fee.userId,
-      level,
-      amount: commissionAmount.toString(),
-      status: isActivated ? 'paid' : 'pending',
-      paidAt: isActivated ? new Date() : null,
+    const reviewedAt = new Date()
+    const [claimedFee] = await tx.update(activationFees).set({
+      status: 'confirmed',
+      reviewedBy: session.user.id,
+      reviewedAt,
+    }).where(and(eq(activationFees.id, feeId), eq(activationFees.status, 'pending'))).returning({
+      userId: activationFees.userId,
     })
-  }))
 
-  return { success: true }
+    if (!claimedFee) {
+      const [currentFee] = await tx.select({ status: activationFees.status })
+        .from(activationFees)
+        .where(eq(activationFees.id, feeId))
+        .limit(1)
+      if (currentFee?.status === 'confirmed') return { success: true }
+      throw new Error('Already reviewed')
+    }
+
+    const [activatedUser] = await tx.update(user).set({
+      isActivated: true,
+      activationPaidAt: reviewedAt,
+    }).where(eq(user.id, claimedFee.userId)).returning({ id: user.id })
+    if (!activatedUser) throw new Error('Trader not found')
+
+    const chainResult = await tx.execute(sql`
+      WITH RECURSIVE chain AS (
+        SELECT id, "referredBy", 1 AS level
+        FROM "user" WHERE id = ${claimedFee.userId}
+        UNION ALL
+        SELECT u.id, u."referredBy", c.level + 1
+        FROM "user" u JOIN chain c ON u.id = c."referredBy"
+        WHERE c.level < 3
+      )
+      SELECT u.id, u."isActivated", chain.level
+      FROM chain
+      JOIN "user" u ON u.id = chain."referredBy"
+      WHERE chain."referredBy" IS NOT NULL
+      ORDER BY chain.level
+    `)
+    const chainRows = (chainResult as { rows?: unknown[] }).rows ?? (chainResult as unknown as unknown[])
+
+    for (const row of chainRows) {
+      const r = row as Record<string, unknown>
+      const referrerId = r.id as string
+      const isActivated = r.isActivated as boolean
+      const level = r.level as number
+      const commissionAmount = LEVEL_COMMISSIONS[level]
+      if (!commissionAmount) continue
+      await tx.insert(referralCommissions).values({
+        userId: referrerId,
+        fromUserId: claimedFee.userId,
+        level,
+        amount: commissionAmount.toString(),
+        status: isActivated ? 'paid' : 'pending',
+        paidAt: isActivated ? reviewedAt : null,
+      })
+    }
+
+    return { success: true }
+  })
 }
 
 // ADMIN: Reject activation fee

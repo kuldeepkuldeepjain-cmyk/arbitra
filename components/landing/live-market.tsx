@@ -188,6 +188,13 @@ export function LiveMarket() {
                     ))}
                   </tr>
                 ))}
+                {mounted && pageData.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-12 text-center text-sm text-[#A7B4C8]">
+                      No strategies match “{query}”. Try another strategy, market, or status.
+                    </td>
+                  </tr>
+                )}
                 {mounted && pageData.map((row, i) => {
                   const isUpdating = pulse.includes(data.indexOf(row))
                   return (
@@ -219,8 +226,10 @@ export function LiveMarket() {
 
           {/* Pagination */}
           <div className="flex items-center justify-between p-4 border-t border-white/[0.06]">
-            <span className="text-xs text-[#98A2B3]">
-              Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
+            <span className="text-xs text-[#A7B4C8]" aria-live="polite">
+              {filtered.length === 0
+                ? 'No matching strategies'
+                : `Showing ${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
             </span>
             <div className="flex items-center gap-2">
               <button

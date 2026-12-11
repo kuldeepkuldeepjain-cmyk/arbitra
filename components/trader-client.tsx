@@ -252,7 +252,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
       {/* ── Header ─────────────────────────────────────────────── */}
       <header className="border-b border-slate-800/80 bg-[#050816]/95 backdrop-blur-md sticky top-0 z-40">
         {/* Main header row */}
-        <div className="max-w-screen-xl mx-auto px-2.5 sm:px-4 md:px-6 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="max-w-screen-2xl mx-auto px-2.5 sm:px-4 md:px-6 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-2">
 
           {/* Left: logo + status */}
           <div className="flex items-center gap-3 min-w-0">
@@ -359,7 +359,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
         const approved = feeStatus === 'confirmed'
         return (
           <button type="button" onClick={() => setActiveTab('activation')} className="w-full border-b border-slate-800/80 bg-slate-900/50 px-4 py-2.5 text-left transition-colors hover:bg-slate-800/60">
-            <div className="mx-auto flex max-w-screen-xl items-center gap-3">
+            <div className="mx-auto flex max-w-screen-2xl items-center gap-3">
               <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${approved ? 'border-emerald-400/30 bg-emerald-400/10' : feeStatus === 'rejected' ? 'border-red-400/30 bg-red-400/10' : 'border-amber-400/30 bg-amber-400/10'}`}>
                 {approved ? <CheckCircle2 className="size-4 text-emerald-300" /> : feeStatus === 'rejected' ? <XCircle className="size-4 text-red-300" /> : <Clock className="size-4 text-amber-300" />}
               </div>
@@ -380,7 +380,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
 
       {/* ── Tab Navigation ─────────────────────────���───────������──── */}
       <div className="border-b border-slate-800/60 bg-[#0a0f1e]/80 backdrop-blur-sm sticky top-[4.75rem] sm:top-[5.25rem] lg:top-14 z-30">
-        <div className="max-w-screen-xl mx-auto overflow-x-auto scrollbar-none">
+        <div className="max-w-screen-2xl mx-auto overflow-x-auto scrollbar-none">
           <div className="flex min-w-max px-3 sm:px-4 md:px-6">
             {([
               { key: 'overview'       as Tab, label: 'Overview',   icon: Activity,      count: null },
@@ -423,7 +423,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
         </div>
       </div>
 
-      <main className="flex-1 max-w-screen-xl mx-auto px-2.5 sm:px-4 md:px-6 py-3 sm:py-6 w-full">
+      <main className="flex-1 max-w-screen-2xl mx-auto px-2.5 sm:px-4 md:px-6 py-3 sm:py-6 w-full">
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">

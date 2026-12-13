@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import {
   CandlestickSeries,
   ColorType,
+  HistogramSeries,
   createChart,
   type IChartApi,
   type ISeriesApi,
@@ -49,6 +50,7 @@ export function TechnicalCandlestickChart({
   const chartContainer = useRef<HTMLDivElement>(null)
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: timeframe === '5m' || timeframe === '15m' ? 60_000 : 120_000,
@@ -88,6 +90,13 @@ export function TechnicalCandlestickChart({
       priceLineVisible: true,
       lastValueVisible: true,
     })
+    volumeSeries.current = chart.addSeries(HistogramSeries, {
+      priceFormat: { type: 'volume' },
+      priceScaleId: '',
+      lastValueVisible: false,
+      priceLineVisible: false,
+    })
+    chart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } })
     chartApi.current = chart
     const observer = new ResizeObserver(() => chart.timeScale().fitContent())
     observer.observe(chartContainer.current)
@@ -95,18 +104,24 @@ export function TechnicalCandlestickChart({
       observer.disconnect()
       chartApi.current = null
       candleSeries.current = null
+      volumeSeries.current = null
       chart.remove()
     }
   }, [])
 
   useEffect(() => {
-    if (!data || !chartApi.current || !candleSeries.current) return
+    if (!data || !chartApi.current || !candleSeries.current || !volumeSeries.current) return
     candleSeries.current.setData(data.candles.map(candle => ({
       time: candle.time as UTCTimestamp,
       open: candle.open,
       high: candle.high,
       low: candle.low,
       close: candle.close,
+    })))
+    volumeSeries.current.setData(data.candles.map(candle => ({
+      time: candle.time as UTCTimestamp,
+      value: candle.volume,
+      color: candle.close >= candle.open ? 'rgba(38,201,154,0.48)' : 'rgba(239,89,106,0.48)',
     })))
     chartApi.current.timeScale().fitContent()
   }, [data])
@@ -155,6 +170,7 @@ export function TechnicalCandlestickChart({
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
         <span>{data?.name ?? symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Yahoo Finance</span>
+        <span>Volume · green up / red down</span>
         {latest && <span className="font-mono text-foreground">Last close {formattedPrice.format(latest.close)}</span>}
       </footer>
     </section>

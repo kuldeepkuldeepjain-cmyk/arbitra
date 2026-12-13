@@ -112,6 +112,28 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
           <Metric label="20-day support" value={usd.format(asset.support20d)} />
           <Metric label="20-day resistance" value={usd.format(asset.resistance20d)} />
         </div>
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-foreground">Entry, stop & targets</p>
+            <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              {asset.tradePlan.bias}
+            </span>
+          </div>
+          {asset.tradePlan.entry !== null && asset.tradePlan.stopLoss !== null && asset.tradePlan.targets ? (
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <Metric label="Entry point" value={usd.format(asset.tradePlan.entry)} />
+              <Metric label="Stop loss · SL" value={usd.format(asset.tradePlan.stopLoss)} />
+              {asset.tradePlan.targets.map((target, index) => (
+                <Metric key={`target-${index + 1}`} label={`Target · T${index + 1}`} value={usd.format(target)} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">No entry, stop, or targets suggested until the indicators align.</p>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            <span className="font-semibold text-foreground">Technical reason:</span> {asset.tradePlan.reason}
+          </p>
+        </div>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Activity className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           MACD momentum: <span className="font-medium text-foreground">{asset.macdDirection}</span>

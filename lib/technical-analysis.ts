@@ -2,6 +2,13 @@ export type MarketTrend = 'Bullish' | 'Bearish' | 'Mixed'
 
 export type TechnicalAsset = {
   symbol: string
+  tradePlan: {
+    bias: 'Long scenario' | 'Short scenario' | 'No clear setup'
+    entry: number | null
+    stopLoss: number | null
+    targets: [number, number, number] | null
+    reason: string
+  }
   name: string
   instrument: string
   price: number
@@ -176,15 +183,38 @@ async function fetchAsset(config: AssetConfig): Promise<TechnicalAsset> {
   const recentCandles = candles.slice(-20)
   const lows20 = recentCandles.map(candle => candle.low)
   const highs20 = recentCandles.map(candle => candle.high)
+  const support20d = Math.min(...lows20)
+  const resistance20d = Math.max(...highs20)
   const trend: MarketTrend = price > sma20 && sma20 > sma50
     ? 'Bullish'
     : price < sma20 && sma20 < sma50
       ? 'Bearish'
       : 'Mixed'
   const marketTimestamp = meta.regularMarketTime ?? lastCandle.timestamp
+  const longConfirmed = trend === 'Bullish' && macd >= signal && rsi14 < 70 && price > support20d
+  const shortConfirmed = trend === 'Bearish' && macd < signal && rsi14 > 30 && price < resistance20d
+  const bias: TechnicalAsset['tradePlan']['bias'] = longConfirmed
+    ? 'Long scenario'
+    : shortConfirmed
+      ? 'Short scenario'
+      : 'No clear setup'
+  const entry = bias === 'No clear setup' ? null : price
+  const stopLoss = bias === 'Long scenario' ? support20d : bias === 'Short scenario' ? resistance20d : null
+  const risk = entry !== null && stopLoss !== null ? Math.abs(entry - stopLoss) : 0
+  const targets: [number, number, number] | null = risk > 0
+    ? bias === 'Long scenario'
+      ? [entry! + risk, entry! + risk * 2, entry! + risk * 3]
+      : [entry! - risk, entry! - risk * 2, entry! - risk * 3]
+    : null
+  const reason = bias === 'Long scenario'
+    ? `Price is above the 20-day and 50-day averages, MACD is bullish, and RSI (${rsi14.toFixed(1)}) is not overbought; the 20-day low is used as the scenario invalidation level.`
+    : bias === 'Short scenario'
+      ? `Price is below the 20-day and 50-day averages, MACD is bearish, and RSI (${rsi14.toFixed(1)}) is not oversold; the 20-day high is used as the scenario invalidation level.`
+      : `Trend, MACD, and RSI do not currently align for a directional setup (trend: ${trend.toLowerCase()}, MACD: ${macd >= signal ? 'bullish' : 'bearish'}, RSI: ${rsi14.toFixed(1)}).`
 
   return {
     symbol: config.symbol,
+    tradePlan: { bias, entry, stopLoss, targets, reason },
     name: config.name,
     instrument: config.instrument,
     price,
@@ -199,8 +229,8 @@ async function fetchAsset(config: AssetConfig): Promise<TechnicalAsset> {
     macd,
     macdSignal: signal,
     macdDirection: macd >= signal ? 'Bullish' : 'Bearish',
-    support20d: Math.min(...lows20),
-    resistance20d: Math.max(...highs20),
+    support20d,
+    resistance20d,
   }
 }
 

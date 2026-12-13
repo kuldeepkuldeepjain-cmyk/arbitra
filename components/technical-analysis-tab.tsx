@@ -18,6 +18,8 @@ type AnalysisResult = {
   analysis: string
   market: ChartMarketData
   generatedAt: string
+  source?: 'ai' | 'live-market-fallback'
+  warning?: string
 }
 
 type Report = {
@@ -25,6 +27,8 @@ type Report = {
   generatedAt: string
   symbol: string
   timeframe: AnalysisTimeframe
+  source: 'ai' | 'live-market-fallback'
+  warning?: string
 }
 
 async function fetchSnapshot(url: string): Promise<TechnicalAnalysisSnapshot> {
@@ -175,6 +179,8 @@ export function TechnicalAnalysisTab() {
         generatedAt: result.generatedAt,
         symbol: result.market.symbol,
         timeframe: result.market.timeframe,
+        source: result.source ?? 'ai',
+        warning: result.warning,
       })
     } catch (cause) {
       setAnalysisError(cause instanceof Error ? cause.message : 'Unable to generate analysis right now.')
@@ -251,8 +257,9 @@ export function TechnicalAnalysisTab() {
           {report ? (
             <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
               <p className="mb-3 text-xs text-muted-foreground">
-                {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()}
+                {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()} · {report.source === 'ai' ? 'AI report' : 'Live-candle report'}
               </p>
+              {report.warning && <p role="status" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">{report.warning}</p>}
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{report.text}</p>
             </div>
           ) : (

@@ -32,6 +32,7 @@ const PassiveIncome = lazy(() => import('@/components/passive-income').then(m =>
 const TraderWallet = lazy(() => import('@/components/trader-wallet').then(m => ({ default: m.TraderWallet })))
 const TradingBot = lazy(() => import('@/components/trading-bot').then(m => ({ default: m.TradingBot })))
 const ArbitrageBotPanel = lazy(() => import('@/components/arbitrage-bot-panel').then(m => ({ default: m.ArbitrageBotPanel })))
+const TechnicalAnalysisTab = lazy(() => import('@/components/technical-analysis-tab').then(m => ({ default: m.TechnicalAnalysisTab })))
 
 const TabLoader = () => (
   <div className="flex items-center justify-center py-12">
@@ -44,7 +45,7 @@ type DepositAddress = Awaited<ReturnType<typeof getDepositAddresses>>[number]
 type FundRequest = Awaited<ReturnType<typeof getMyFundRequests>>[number]
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
-type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot'
+type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol'
 type SortDir = 'asc' | 'desc'
 
@@ -404,6 +405,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
               { key: 'arb-bot'        as Tab, label: 'Arb Bot',    icon: ArrowRightLeft,  count: null },
               { key: 'passive-income' as Tab, label: 'Passive',    icon: Gift,            count: null },
               { key: 'opportunities'  as Tab, label: 'Markets',    icon: TrendingUp,      count: null },
+              { key: 'technical-analysis' as Tab, label: 'Technical Analysis', icon: BarChart3, count: null },
               { key: 'trade'          as Tab, label: 'Trade',      icon: ArrowRightLeft,  count: null },
               { key: 'exchanges'      as Tab, label: 'Exchanges',  icon: Link2,           count: null },
               { key: 'funds'          as Tab, label: 'Deposits',   icon: ArrowDownCircle, count: pendingCount || null },
@@ -585,6 +587,11 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
           </Suspense>
         )}
 
+        {activeTab === 'technical-analysis' && (
+          <Suspense fallback={<TabLoader />}>
+            <TechnicalAnalysisTab />
+          </Suspense>
+        )}
 
         {/* ��─ TAB: TRADE OPPORTUNITIES ── */}
         {activeTab === 'opportunities' && (

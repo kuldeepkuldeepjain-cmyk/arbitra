@@ -9,7 +9,7 @@ import { isActivationCurrentlyActive } from '@/lib/activation-expiry'
 
 export const metadata = {
   title: 'Trader Dashboard - Arbitrage IQ',
-  description: 'Manage your funds and trade arbitrage opportunities',
+  description: 'Manage funds, trading tools, and AI-powered technical analysis for Bitcoin, Ether, and gold.',
 }
 
 export default async function TraderPage() {

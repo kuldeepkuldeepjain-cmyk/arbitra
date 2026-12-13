@@ -1,0 +1,254 @@
+'use client'
+
+import { useState } from 'react'
+import useSWR from 'swr'
+import { Activity, AlertTriangle, BarChart3, Bot, Loader, RefreshCw, Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import type { TechnicalAnalysisSnapshot, TechnicalAsset } from '@/lib/technical-analysis'
+
+type AnalysisResult = {
+  analysis: string
+  snapshot: TechnicalAnalysisSnapshot
+  generatedAt: string
+}
+
+type Report = {
+  text: string
+  generatedAt: string
+  snapshotUpdatedAt: string
+}
+
+async function fetchSnapshot(url: string): Promise<TechnicalAnalysisSnapshot> {
+  const response = await fetch(url)
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error ?? 'Unable to load market data.')
+  return result as TechnicalAnalysisSnapshot
+}
+
+const usd = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+function signedPercent(value: number) {
+  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`
+}
+
+function trendStyle(trend: TechnicalAsset['trend']) {
+  if (trend === 'Bullish') return 'border-primary/25 bg-primary/10 text-primary'
+  if (trend === 'Bearish') return 'border-destructive/25 bg-destructive/10 text-destructive'
+  return 'border-secondary/25 bg-secondary/10 text-secondary'
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-background p-3">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="truncate font-mono text-sm font-semibold text-foreground">{value}</span>
+    </div>
+  )
+}
+
+function AssetCard({ asset }: { asset: TechnicalAsset }) {
+  return (
+    <Card className="border-border bg-card">
+      <CardHeader className="gap-3 p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-mono text-xs font-semibold tracking-wide text-primary">{asset.symbol}</p>
+            <CardTitle className="mt-1 text-lg font-semibold text-foreground">{asset.name}</CardTitle>
+            <CardDescription className="mt-1 text-xs">{asset.instrument}</CardDescription>
+          </div>
+          <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${trendStyle(asset.trend)}`}>
+            {asset.trend} trend
+          </span>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-2 border-t border-border pt-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Latest price</p>
+            <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground">{usd.format(asset.price)}</p>
+          </div>
+          <span className={`font-mono text-sm font-semibold ${asset.dailyChangePercent >= 0 ? 'text-primary' : 'text-destructive'}`}>
+            {signedPercent(asset.dailyChangePercent)} today
+          </span>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+        <div className="grid grid-cols-2 gap-2">
+          <Metric label="SMA · 20 day" value={usd.format(asset.sma20)} />
+          <Metric label="SMA · 50 day" value={usd.format(asset.sma50)} />
+          <Metric label="MACD" value={asset.macd.toFixed(2)} />
+          <Metric label="MACD signal" value={asset.macdSignal.toFixed(2)} />
+        </div>
+        <div className="rounded-lg border border-border bg-background p-3" aria-label={`RSI 14 is ${asset.rsi14.toFixed(1)}, ${asset.rsiSignal}`}>
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-muted-foreground">RSI · 14 day</span>
+            <span className="font-mono font-semibold text-foreground">{asset.rsi14.toFixed(1)} · {asset.rsiSignal}</span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label={`${asset.name} RSI`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(asset.rsi14)}
+          >
+            <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.min(100, Math.max(0, asset.rsi14))}%` }} />
+          </div>
+          <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
+            <span>0</span><span>30 oversold</span><span>70 overbought</span><span>100</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Metric label="20-day support" value={usd.format(asset.support20d)} />
+          <Metric label="20-day resistance" value={usd.format(asset.resistance20d)} />
+        </div>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Activity className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          MACD momentum: <span className="font-medium text-foreground">{asset.macdDirection}</span>
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function TechnicalAnalysisTab() {
+  const { data, error, isLoading, isValidating, mutate } = useSWR<TechnicalAnalysisSnapshot>(
+    '/api/trader/technical-analysis',
+    fetchSnapshot,
+    { refreshInterval: 120_000, revalidateOnFocus: true },
+  )
+  const [report, setReport] = useState<Report | null>(null)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
+  const [generating, setGenerating] = useState(false)
+
+  async function generateReport() {
+    setGenerating(true)
+    setAnalysisError(null)
+    try {
+      const response = await fetch('/api/trader/technical-analysis', { method: 'POST' })
+      const result = (await response.json()) as AnalysisResult | { error?: string }
+      if (!response.ok || !('analysis' in result)) {
+        throw new Error('error' in result ? result.error : undefined)
+      }
+      setReport({
+        text: result.analysis,
+        generatedAt: result.generatedAt,
+        snapshotUpdatedAt: result.snapshot.updatedAt,
+      })
+      await mutate(result.snapshot, false)
+    } catch (cause) {
+      setAnalysisError(cause instanceof Error ? cause.message : 'Unable to generate analysis right now.')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  const marketError = error instanceof Error ? error.message : 'Unable to load market data.'
+
+  return (
+    <section aria-labelledby="technical-analysis-title" className="flex flex-col gap-5 sm:gap-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+            <BarChart3 className="size-3.5" aria-hidden="true" />
+            Market intelligence
+          </div>
+          <h1 id="technical-analysis-title" className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Technical Analysis
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Daily trend, momentum, and key levels for Bitcoin, Ether, and gold—grounded in current market candles.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {data && <span className="text-xs text-muted-foreground">Updated {new Date(data.updatedAt).toLocaleTimeString()}</span>}
+          <Button type="button" variant="outline" size="sm" onClick={() => void mutate()} disabled={isValidating}>
+            {isValidating ? <Loader data-icon="inline-start" className="animate-spin" /> : <RefreshCw data-icon="inline-start" />}
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      {error && (
+        <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className="flex-1">{marketError}</div>
+          <button type="button" className="font-semibold underline underline-offset-4" onClick={() => void mutate()}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isLoading && !data ? (
+        <div role="status" className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm text-muted-foreground">
+          <Loader className="size-4 animate-spin text-primary" aria-hidden="true" />
+          Loading daily market data…
+        </div>
+      ) : data ? (
+        <>
+          <div className="grid gap-3 lg:grid-cols-3">
+            {data.assets.map(asset => <AssetCard key={asset.symbol} asset={asset} />)}
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Source: {data.source} · {data.timeframe}. Gold is represented by COMEX gold futures (GC=F), not spot gold; quotes may be delayed.
+          </p>
+        </>
+      ) : null}
+
+      <Card className="border-border bg-card">
+        <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <Bot className="size-5 text-primary" aria-hidden="true" />
+              AI market read
+            </CardTitle>
+            <CardDescription className="mt-1 leading-relaxed">
+              Generate a concise interpretation of the latest trend, momentum, and support/resistance readings.
+            </CardDescription>
+          </div>
+          <Button type="button" onClick={generateReport} disabled={generating || !data} className="shrink-0">
+            {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
+            {generating ? 'Analyzing…' : report ? 'Refresh analysis' : 'Generate analysis'}
+          </Button>
+        </CardHeader>
+        <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+          {analysisError && (
+            <p role="alert" className="mb-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+              {analysisError}
+            </p>
+          )}
+          {report ? (
+            <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
+              <p className="mb-3 text-xs text-muted-foreground">
+                Generated {new Date(report.generatedAt).toLocaleString()} · Market snapshot {new Date(report.snapshotUpdatedAt).toLocaleTimeString()}
+              </p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{report.text}</p>
+            </div>
+          ) : (
+            <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">
+              <Sparkles className="size-5 text-primary" aria-hidden="true" />
+              <p className="text-sm font-medium text-foreground">Ready to read the market</p>
+              <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
+                Start an on-demand AI report when you want an interpretation. It uses the indicators shown above and does not execute trades.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Technical indicators are informational estimates, not a guarantee of future performance or personalized financial advice.
+      </p>
+    </section>
+  )
+}

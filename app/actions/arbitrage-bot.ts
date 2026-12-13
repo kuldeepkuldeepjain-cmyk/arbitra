@@ -6,6 +6,7 @@ import { arbitrageBotTrades, exchangeApiKeys } from '@/lib/db/schema'
 import { headers } from 'next/headers'
 import { eq, desc, and } from 'drizzle-orm'
 import { computeProfitBreakdown, type BotTradeInput } from '@/lib/arb-bot-utils'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 // ── Auth helper ───────────────────────────────────────────────────────────────
 async function getUserId() {
@@ -29,6 +30,7 @@ const DISPLAY_TO_CCXT: Record<string, string> = {
 
 // ── Helpers: load API key from env or DB ──────────────────────────────────────
 function getEnvKey(exchange: string): { apiKey: string; secret: string; passphrase?: string } | null {
+  if (isPaperOnlyRuntime()) return null
   const id = DISPLAY_TO_CCXT[exchange]?.toUpperCase() ?? exchange.toUpperCase().replace(/[^A-Z]/g, '_')
   const apiKey = process.env[`${id}_API_KEY`]
   const secret = process.env[`${id}_SECRET`]
@@ -37,6 +39,7 @@ function getEnvKey(exchange: string): { apiKey: string; secret: string; passphra
 }
 
 async function getDbKey(exchange: string): Promise<{ apiKey: string; secret: string; passphrase?: string | null } | null> {
+  if (isPaperOnlyRuntime()) return null
   const ccxtId = DISPLAY_TO_CCXT[exchange] ?? exchange.toLowerCase()
   const rows = await db.select().from(exchangeApiKeys)
     .where(and(eq(exchangeApiKeys.exchange, ccxtId), eq(exchangeApiKeys.isEnabled, true)))

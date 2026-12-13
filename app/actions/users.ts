@@ -232,7 +232,7 @@ export async function createAdminUser(name: string, email: string, password: str
 
   // Use Better Auth's sign-up endpoint server-side to get proper password hashing
   const result = await auth.api.signUpEmail({
-    body: { name, email, password, role: 'admin' },
+    body: { name, email, password },
   })
 
   if (!result?.user) throw new Error('Failed to create admin account')
@@ -264,7 +264,7 @@ export async function createProTraderUser(name: string, email: string, password:
   if (existing[0]) throw new Error('An account with this email already exists')
 
   const result = await auth.api.signUpEmail({
-    body: { name, email, password, role: 'protrader' },
+    body: { name, email, password },
   })
 
   if (!result?.user) throw new Error('Failed to create Pro Trader account')

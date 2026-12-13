@@ -14,9 +14,10 @@ interface ProtraderClientProps {
   user: { id: string; name?: string | null; email?: string }
   isActivated: boolean
   createdAt: string
+  paperOnly: boolean
 }
 
-export function ProtraderClient({ user, isActivated, createdAt }: ProtraderClientProps) {
+export function ProtraderClient({ user, isActivated, createdAt, paperOnly }: ProtraderClientProps) {
   const [mode, setMode] = useState<Mode>('arbitrage')
   const router = useRouter()
 
@@ -113,7 +114,7 @@ export function ProtraderClient({ user, isActivated, createdAt }: ProtraderClien
           </div>
         ) : (
           /* Full trader dashboard — identical to /trader */
-          <TraderClient user={user} isActivated={isActivated} createdAt={createdAt} />
+          <TraderClient user={user} isActivated={isActivated} createdAt={createdAt} paperOnly={paperOnly} />
         )}
       </div>
     </div>

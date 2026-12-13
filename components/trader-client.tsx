@@ -61,7 +61,7 @@ const STATUS_META = {
   rejected:  { icon: XCircle,        color: 'text-red-400',    bg: 'bg-red-500/10 border-red-500/20',       label: 'Rejected' },
 }
 
-export function TraderClient({ user, isActivated, createdAt }: { user: { id: string; name?: string | null; email?: string }; isActivated: boolean; createdAt: string }) {
+export function TraderClient({ user, isActivated, createdAt, paperOnly = false }: { user: { id: string; name?: string | null; email?: string }; isActivated: boolean; createdAt: string; paperOnly?: boolean }) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<Tab>('overview')
 
@@ -90,7 +90,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
   const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const [walletBalanceVisible, setWalletBalanceVisible] = useState(true)
   const [activationStatus, setActivationStatus] = useState<Awaited<ReturnType<typeof getActivationStatus>> | null>(null)
-  const hasActiveBotAccess = activationStatus?.isActivated ?? isActivated
+  const hasActiveBotAccess = paperOnly || (activationStatus?.isActivated ?? isActivated)
 
   useEffect(() => {
     getActivationStatus().then(setActivationStatus).catch(() => setActivationStatus(null))
@@ -272,10 +272,9 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
                 </div>
               </div>
             </div>
-            {/* Live indicator */}
-            <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-emerald-400 text-[10px] font-semibold tracking-wide">LIVE</span>
+            <div className={`hidden md:flex items-center gap-1.5 px-2 py-1 rounded-md border ${paperOnly ? 'bg-blue-500/10 border-blue-500/20' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${paperOnly ? 'bg-blue-400' : 'bg-emerald-400 animate-pulse'}`} />
+              <span className={`text-[10px] font-semibold tracking-wide ${paperOnly ? 'text-blue-300' : 'text-emerald-400'}`}>{paperOnly ? 'PAPER TEST' : 'LIVE'}</span>
             </div>
           </div>
 
@@ -361,6 +360,12 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
         </div>
 
       </header>
+
+      {paperOnly && (
+        <div role="status" className="border-b border-blue-500/20 bg-blue-500/5 px-4 py-2.5 text-sm text-blue-200">
+          Paper-only preview: this account and its trades use the isolated test database. No exchange orders or transfers can be sent.
+        </div>
+      )}
 
       {/* Selected and approved activation status */}
       {activationStatus?.latestFee && (() => {
@@ -1106,7 +1111,7 @@ export function TraderClient({ user, isActivated, createdAt }: { user: { id: str
           <Suspense fallback={<TabLoader />}>
             <div className="space-y-6">
               <ExchangeConnectionManager />
-              <MetaTraderBridgeManager />
+              {!paperOnly && <MetaTraderBridgeManager />}
             </div>
           </Suspense>
         )}

@@ -3,17 +3,18 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { copyToClipboard } from '@/lib/utils'
 import {
   Plus, Trash2, Zap, CheckCircle2, XCircle, AlertCircle,
   Eye, EyeOff, RefreshCw, ExternalLink, Shield, ChevronDown,
-  Wifi, WifiOff, Copy, Check,
+  Wifi, WifiOff,
 } from 'lucide-react'
 import {
   saveExchangeAccount,
   testExchangeConnection,
   getExchangeAccounts,
   deleteExchangeAccount,
+  createPaperSimulatorAccount,
+  getTradingEnvironment,
 } from '@/app/actions/exchanges'
 import { getUserLoginIp } from '@/app/actions/user-session'
 import { authClient } from '@/lib/auth-client'
@@ -23,7 +24,9 @@ type Account = {
   id: number
   exchange: string
   label: string | null
-  apiKey: string
+  apiKeyHint: string | null
+  hasApiKey: boolean
+  isPaperSimulator: boolean
   tradeMode: string
   isActive: boolean | null
   testStatus: string | null
@@ -41,6 +44,8 @@ const EXCHANGE_LOGOS: Record<string, string> = {
 export function ExchangeConnectionManager() {
   const { data: session } = authClient.useSession()
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [paperOnly, setPaperOnly] = useState(false)
+  const [creatingSimulator, setCreatingSimulator] = useState(false)
   const supportedExchanges: Record<string, { name: string; hasPassphrase: boolean; docsUrl: string }> = SUPPORTED_EXCHANGES
   const [loading, setLoading] = useState(true)
   const [userIp, setUserIp] = useState<string | null>(null)
@@ -64,39 +69,38 @@ export function ExchangeConnectionManager() {
   const [showPass, setShowPass] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-  const [copied, setCopied] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
 
   const loadAccounts = useCallback(async () => {
     setLoading(true)
     try {
       setLoadError('')
-      const accs = await getExchangeAccounts()
+      const [accs, environment] = await Promise.all([getExchangeAccounts(), getTradingEnvironment()])
       setAccounts(accs as Account[])
+      setPaperOnly(environment.paperOnly)
+      return environment.paperOnly
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Unable to load exchange connections.')
+      setPaperOnly(true)
+      return true
     } finally {
       setLoading(false)
     }
   }, [])
 
-  // Load user's login IP when session is available
   useEffect(() => {
-    const fetchUserIp = async () => {
+    loadAccounts().then(async isPaperOnly => {
+      if (isPaperOnly || !session?.user?.id) return
       try {
-        if (session?.user?.id) {
-          const ipData = await getUserLoginIp(session.user.id)
-          if (ipData) {
-            setUserIp(ipData.ip)
-            setLoginTimestamp(ipData.timestamp)
-          }
+        const ipData = await getUserLoginIp(session.user.id)
+        if (ipData) {
+          setUserIp(ipData.ip)
+          setLoginTimestamp(ipData.timestamp)
         }
       } catch (err) {
         console.error('Failed to load user IP:', err)
       }
-    }
-    fetchUserIp()
-    loadAccounts()
+    })
   }, [session?.user?.id, loadAccounts])
 
   const selectedExchangeMeta = supportedExchanges[form.exchangeId]
@@ -134,6 +138,21 @@ export function ExchangeConnectionManager() {
     }
   }
 
+  const handleCreatePaperSimulator = async () => {
+    setCreatingSimulator(true)
+    setFormError('')
+    try {
+      const account = await createPaperSimulatorAccount()
+      const result = await testExchangeConnection(account.id)
+      setTestResults(previous => ({ ...previous, [account.id]: result }))
+      await loadAccounts()
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Could not create the paper simulator.')
+    } finally {
+      setCreatingSimulator(false)
+    }
+  }
+
   const handleTest = async (id: number) => {
     setTestingId(id)
     try {
@@ -155,33 +174,42 @@ export function ExchangeConnectionManager() {
     }
   }
 
-  const copyKey = (key: string, label: string) => {
-    copyToClipboard(key)
-    setCopied(label)
-    setTimeout(() => setCopied(null), 1500)
-  }
-
-  const maskKey = (key: string) => key.slice(0, 6) + '••••••••••••' + key.slice(-4)
-
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-white font-bold text-base sm:text-lg">Exchange API Connections</h2>
-          <p className="text-slate-400 text-xs sm:text-sm mt-0.5 hidden sm:block">Connect exchange accounts to enable live trading and balance monitoring</p>
+          <h2 className="text-white font-bold text-base sm:text-lg">{paperOnly ? 'Paper Trading Simulator' : 'Exchange API Connections'}</h2>
+          <p className="text-slate-400 text-xs sm:text-sm mt-0.5 hidden sm:block">{paperOnly ? 'Isolated test mode uses simulated fills and never submits exchange orders.' : 'Connect exchange accounts to enable live trading and balance monitoring'}</p>
         </div>
-        <Button
-          onClick={() => setShowForm(v => !v)}
-          className="bg-amber-500 hover:bg-amber-600 text-black font-semibold gap-1.5 text-xs sm:text-sm shrink-0 px-3 sm:px-4"
-        >
-          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          Add Exchange
-        </Button>
+        {!loading && !paperOnly && (
+          <Button
+            onClick={() => setShowForm(v => !v)}
+            className="bg-amber-500 hover:bg-amber-600 text-black font-semibold gap-1.5 text-xs sm:text-sm shrink-0 px-3 sm:px-4"
+          >
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            Add Exchange
+          </Button>
+        )}
       </div>
 
+      {!loading && paperOnly && (
+        <Card className="border-blue-500/20 bg-blue-500/5 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold text-blue-200">Preview is paper-only</p>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">This test database is isolated from production. Exchange credentials and transfers are disabled; simulated orders use public market prices only.</p>
+            </div>
+            <Button onClick={handleCreatePaperSimulator} disabled={creatingSimulator} className="shrink-0 bg-blue-500 text-slate-950 hover:bg-blue-400">
+              {creatingSimulator ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              {creatingSimulator ? 'Preparing...' : accounts.some(account => account.isPaperSimulator) ? 'Refresh simulator' : 'Add paper simulator'}
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Add Exchange Form */}
-      {showForm && (
+      {!loading && !paperOnly && showForm && (
         <Card className="bg-slate-900 border-amber-500/30 p-4 sm:p-6 space-y-4 sm:space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-white font-bold text-base flex items-center gap-2">
@@ -405,7 +433,7 @@ export function ExchangeConnectionManager() {
                         </span>
                         {lastTest === 'ok' && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-semibold border border-green-500/30 bg-green-500/10 text-green-400">
-                            <Wifi className="w-3 h-3" /> Connected
+                            <Wifi className="w-3 h-3" /> {acc.isPaperSimulator ? 'Simulator Ready' : 'Connected'}
                           </span>
                         )}
                         {lastTest && lastTest !== 'ok' && (
@@ -414,12 +442,9 @@ export function ExchangeConnectionManager() {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <span className="text-slate-500 text-xs font-mono truncate max-w-[140px] sm:max-w-none">{maskKey(acc.apiKey)}</span>
-                        <button onClick={() => copyKey(acc.apiKey, `key-${acc.id}`)} className="text-slate-600 hover:text-slate-400 transition-colors shrink-0">
-                          {copied === `key-${acc.id}` ? <Check className="w-3 h-3 text-green-400" /> : <Copy className="w-3 h-3" />}
-                        </button>
-                      </div>
+                      <p className="mt-1 truncate text-xs font-mono text-slate-500">
+                        {acc.isPaperSimulator ? 'No exchange credentials · public prices only' : acc.apiKeyHint ? `Key ${acc.apiKeyHint}` : 'No exchange key'}
+                      </p>
                       {acc.lastTestedAt && (
                         <p className="text-slate-600 text-xs mt-0.5 hidden sm:block">
                           Last tested: {new Date(acc.lastTestedAt).toLocaleString()}
@@ -505,7 +530,7 @@ export function ExchangeConnectionManager() {
         <div className="min-w-0">
           <p className="text-slate-300 text-sm font-semibold">API Key Security</p>
           <p className="text-slate-500 text-xs mt-0.5 leading-relaxed">
-            Keys are stored encrypted. Create API keys with IP whitelisting and disable withdrawal permissions unless needed. Never share your secret keys.
+            Exchange credentials stay on the server and are never returned to the browser. In production, use least-privilege keys with withdrawals disabled; Preview uses the credential-free simulator.
           </p>
         </div>
       </div>

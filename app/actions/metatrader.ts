@@ -5,6 +5,7 @@ import { exchangeAccounts } from '@/lib/db/schema'
 import { eq, and, desc, inArray } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 async function requireSession() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -33,6 +34,9 @@ export async function saveMetaTraderAccount(data: {
   tradeMode: 'read_only' | 'live'
 }) {
   const user = await requireSession()
+  if (isPaperOnlyRuntime()) {
+    throw new Error('MetaTrader credentials cannot be saved in a paper-only environment.')
+  }
 
   if (!isPlatform(data.platform)) throw new Error('Platform must be MT4 or MT5')
   if (!data.broker.trim()) throw new Error('Broker name is required')
@@ -62,6 +66,9 @@ export async function saveMetaTraderAccount(data: {
 // user to complete the EA attachment step in their terminal.
 export async function testMetaTraderConnection(accountId: number): Promise<{ ok: boolean; message: string; pendingEa?: boolean }> {
   const user = await requireSession()
+  if (isPaperOnlyRuntime()) {
+    return { ok: false, message: 'MetaTrader connections are disabled in this paper-only environment.' }
+  }
 
   const [acc] = await db
     .select()

@@ -13,9 +13,10 @@ import {
   placeTradeOrder,
   transferBetweenExchanges,
   getTradeHistory,
+  getTradingEnvironment,
 } from '@/app/actions/exchanges'
 
-type Account = { id: number; exchange: string; label: string | null; tradeMode: string }
+type Account = { id: number; exchange: string; label: string | null; tradeMode: string; isPaperSimulator: boolean }
 type TradeOrder = {
   id: number
   symbol: string
@@ -52,6 +53,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 export function TradeExecutionPanel() {
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [paperOnly, setPaperOnly] = useState(true)
   const [history, setHistory] = useState<TradeOrder[]>([])
   const [loadingAccounts, setLoadingAccounts] = useState(true)
   const [loadingHistory, setLoadingHistory] = useState(true)
@@ -84,11 +86,13 @@ export function TradeExecutionPanel() {
   const load = useCallback(async () => {
     setLoadingAccounts(true)
     setLoadingHistory(true)
-    const [accs, hist] = await Promise.all([
+    const [accs, hist, environment] = await Promise.all([
       getExchangeAccounts(),
       getTradeHistory(50),
+      getTradingEnvironment(),
     ])
     setAccounts(accs as Account[])
+    setPaperOnly(environment.paperOnly)
     setHistory(hist as TradeOrder[])
     setLoadingAccounts(false)
     setLoadingHistory(false)
@@ -97,7 +101,7 @@ export function TradeExecutionPanel() {
   useEffect(() => { load() }, [load])
 
   const selectedAccount = accounts.find(a => a.id === Number(orderForm.accountId))
-  const isLive = selectedAccount?.tradeMode === 'live'
+  const isLive = !paperOnly && selectedAccount?.tradeMode === 'live'
   const finalSymbol = orderForm.symbol === '__custom__' ? orderForm.customSymbol : orderForm.symbol
 
   const handlePlaceOrder = async () => {
@@ -168,10 +172,16 @@ export function TradeExecutionPanel() {
 
   return (
     <div className="space-y-6">
+      {paperOnly && (
+        <Card role="status" className="border-blue-500/20 bg-blue-500/5 p-4 text-sm text-blue-100">
+          Paper-only preview: orders are simulated at public market prices. No exchange credentials, live orders, or transfers are used.
+        </Card>
+      )}
+
       {/* Header */}
       <div>
-        <h2 className="text-white font-bold text-lg">Trade & Transfer</h2>
-        <p className="text-slate-400 text-sm mt-0.5">Place orders and transfer coins between connected exchanges</p>
+        <h2 className="text-white font-bold text-lg">{paperOnly ? 'Paper Trading' : 'Trade & Transfer'}</h2>
+        <p className="text-slate-400 text-sm mt-0.5">{paperOnly ? 'Test order workflows against your isolated preview account.' : 'Place orders and transfer coins between connected exchanges'}</p>
       </div>
 
       {/* Stat row */}
@@ -200,7 +210,7 @@ export function TradeExecutionPanel() {
           { id: 'order',    label: 'Place Order',  icon: TrendingUp },
           { id: 'transfer', label: 'Transfer',      icon: ArrowRightLeft },
           { id: 'history',  label: 'Order History', icon: FileText },
-        ] as const).map(tab => (
+        ] as const).filter(tab => !paperOnly || tab.id !== 'transfer').map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
@@ -245,7 +255,7 @@ export function TradeExecutionPanel() {
                       <option value="">Select account...</option>
                       {accounts.map(a => (
                         <option key={a.id} value={a.id}>
-                          {a.label ?? a.exchange} — {a.tradeMode === 'live' ? 'LIVE' : 'Read Only'}
+                          {a.label ?? a.exchange} — {a.isPaperSimulator ? 'PAPER SIMULATOR' : a.tradeMode === 'live' ? 'LIVE' : 'Read Only'}
                         </option>
                       ))}
                     </select>
@@ -423,7 +433,7 @@ export function TradeExecutionPanel() {
       )}
 
       {/* ── TRANSFER ── */}
-      {activeTab === 'transfer' && (
+      {activeTab === 'transfer' && !paperOnly && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="bg-slate-900 border-slate-800 p-6 space-y-5">
             <div className="flex items-center gap-2 mb-1">

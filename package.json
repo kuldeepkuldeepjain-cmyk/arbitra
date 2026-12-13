@@ -13,6 +13,7 @@
     "@radix-ui/react-label": "^2.1.11",
     "@vercel/analytics": "1.6.1",
     "@vercel/blob": "^2.6.1",
+    "ai": "^7.1.5",
     "axios": "^1.18.1",
     "better-auth": "^1.6.23",
     "ccxt": "^4.5.65",

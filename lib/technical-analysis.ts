@@ -34,6 +34,24 @@ export type TechnicalAnalysisSnapshot = {
   assets: TechnicalAsset[]
 }
 
+export type AnalysisTimeframe = '5m' | '15m' | '1h' | '4h' | '1d'
+export type MarketCandle = { time: number; open: number; high: number; low: number; close: number; volume: number }
+export type ChartMarketData = {
+  symbol: string
+  name: string
+  timeframe: AnalysisTimeframe
+  candles: MarketCandle[]
+  updatedAt: string
+}
+
+const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; label: string }> = {
+  '5m': { interval: '5m', range: '5d', label: '5 minutes' },
+  '15m': { interval: '15m', range: '1mo', label: '15 minutes' },
+  '1h': { interval: '60m', range: '1mo', label: '1 hour' },
+  '4h': { interval: '60m', range: '3mo', label: '4 hours' },
+  '1d': { interval: '1d', range: '1y', label: 'Daily' },
+}
+
 type AssetConfig = {
   symbol: string
   name: string
@@ -55,9 +73,11 @@ type YahooChartResponse = {
       timestamp?: number[]
       indicators?: {
         quote?: Array<{
+          open?: Array<number | null>
           close?: Array<number | null>
           high?: Array<number | null>
           low?: Array<number | null>
+          volume?: Array<number | null>
         }>
       }
     }>
@@ -258,4 +278,66 @@ export async function getTechnicalAnalysisSnapshot(): Promise<TechnicalAnalysisS
   } finally {
     if (pendingSnapshot === request) pendingSnapshot = null
   }
+}
+
+export function isAnalysisTimeframe(value: unknown): value is AnalysisTimeframe {
+  return typeof value === 'string' && Object.hasOwn(TIMEFRAMES, value)
+}
+
+export function getAnalysisAsset(symbol: unknown) {
+  return ASSETS.find(asset => asset.symbol === symbol) ?? null
+}
+
+export async function getChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {
+  const asset = getAnalysisAsset(symbol)
+  if (!asset) throw new Error('Unsupported market symbol')
+  const config = TIMEFRAMES[timeframe]
+  const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(asset.yahooSymbol)}`)
+  url.searchParams.set('range', config.range)
+  url.searchParams.set('interval', config.interval)
+
+  const response = await fetch(url, {
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+    signal: AbortSignal.timeout(12_000),
+  })
+  if (!response.ok) throw new Error(`Market data provider returned ${response.status}`)
+
+  const payload = (await response.json()) as YahooChartResponse
+  const chart = payload.chart?.result?.[0]
+  const quote = chart?.indicators?.quote?.[0]
+  if (!chart || !quote) throw new Error(payload.chart?.error?.description ?? `No chart data for ${asset.symbol}`)
+
+  const candles: MarketCandle[] = (chart.timestamp ?? []).flatMap((time, index) => {
+    const open = quote.open?.[index]
+    const high = quote.high?.[index]
+    const low = quote.low?.[index]
+    const close = quote.close?.[index]
+    const volume = quote.volume?.[index] ?? 0
+    if ([open, high, low, close].some(value => typeof value !== 'number' || !Number.isFinite(value))) return []
+    if ((open as number) <= 0 || (high as number) <= 0 || (low as number) <= 0 || (close as number) <= 0) return []
+    return [{ time, open: open as number, high: high as number, low: low as number, close: close as number, volume: typeof volume === 'number' && Number.isFinite(volume) ? volume : 0 }]
+  })
+
+  const normalizedCandles = timeframe === '4h' ? aggregateFourHourCandles(candles) : candles
+  if (normalizedCandles.length < 20) throw new Error(`Not enough ${config.label} candles for ${asset.symbol}`)
+  return { symbol: asset.symbol, name: asset.name, timeframe, candles: normalizedCandles.slice(-1500), updatedAt: new Date().toISOString() }
+}
+
+function aggregateFourHourCandles(candles: MarketCandle[]): MarketCandle[] {
+  const groups = new Map<number, MarketCandle[]>()
+  for (const candle of candles) {
+    const bucket = Math.floor(candle.time / 14_400) * 14_400
+    const group = groups.get(bucket) ?? []
+    group.push(candle)
+    groups.set(bucket, group)
+  }
+  return Array.from(groups.entries()).map(([time, group]) => ({
+    time,
+    open: group[0].open,
+    high: Math.max(...group.map(candle => candle.high)),
+    low: Math.min(...group.map(candle => candle.low)),
+    close: group[group.length - 1].close,
+    volume: group.reduce((sum, candle) => sum + candle.volume, 0),
+  }))
 }

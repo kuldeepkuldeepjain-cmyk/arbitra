@@ -11,18 +11,20 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import type { TechnicalAnalysisSnapshot, TechnicalAsset } from '@/lib/technical-analysis'
+import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset } from '@/lib/technical-analysis'
+import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
 
 type AnalysisResult = {
   analysis: string
-  snapshot: TechnicalAnalysisSnapshot
+  market: ChartMarketData
   generatedAt: string
 }
 
 type Report = {
   text: string
   generatedAt: string
-  snapshotUpdatedAt: string
+  symbol: string
+  timeframe: AnalysisTimeframe
 }
 
 async function fetchSnapshot(url: string): Promise<TechnicalAnalysisSnapshot> {
@@ -152,12 +154,18 @@ export function TechnicalAnalysisTab() {
   const [report, setReport] = useState<Report | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
+  const [symbol, setSymbol] = useState('BTC')
+  const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('1h')
 
   async function generateReport() {
     setGenerating(true)
     setAnalysisError(null)
     try {
-      const response = await fetch('/api/trader/technical-analysis', { method: 'POST' })
+      const response = await fetch('/api/trader/technical-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol, timeframe }),
+      })
       const result = (await response.json()) as AnalysisResult | { error?: string }
       if (!response.ok || !('analysis' in result)) {
         throw new Error('error' in result ? result.error : undefined)
@@ -165,9 +173,9 @@ export function TechnicalAnalysisTab() {
       setReport({
         text: result.analysis,
         generatedAt: result.generatedAt,
-        snapshotUpdatedAt: result.snapshot.updatedAt,
+        symbol: result.market.symbol,
+        timeframe: result.market.timeframe,
       })
-      await mutate(result.snapshot, false)
     } catch (cause) {
       setAnalysisError(cause instanceof Error ? cause.message : 'Unable to generate analysis right now.')
     } finally {
@@ -189,7 +197,7 @@ export function TechnicalAnalysisTab() {
             Technical Analysis
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Daily trend, momentum, and key levels for Bitcoin, Ether, and gold—grounded in current market candles.
+            Explore live candlesticks and generate an AI technical read on 5m, 15m, 1h, 4h, or daily charts.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -211,6 +219,54 @@ export function TechnicalAnalysisTab() {
         </div>
       )}
 
+      <TechnicalCandlestickChart
+        symbol={symbol}
+        timeframe={timeframe}
+        onSymbolChange={nextSymbol => { setSymbol(nextSymbol); setReport(null); setAnalysisError(null) }}
+        onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
+      />
+
+      <Card className="border-border bg-card">
+        <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <Bot className="size-5 text-primary" aria-hidden="true" />
+              AI technical analysis
+            </CardTitle>
+            <CardDescription className="mt-1 leading-relaxed">
+              Analyze {symbol} on the selected {timeframe === '1d' ? 'daily' : timeframe} timeframe using the chart candles.
+            </CardDescription>
+          </div>
+          <Button type="button" onClick={generateReport} disabled={generating} className="shrink-0">
+            {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
+            {generating ? 'Analyzing…' : report ? 'Refresh analysis' : 'Generate analysis'}
+          </Button>
+        </CardHeader>
+        <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+          {analysisError && (
+            <p role="alert" className="mb-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+              {analysisError}
+            </p>
+          )}
+          {report ? (
+            <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
+              <p className="mb-3 text-xs text-muted-foreground">
+                {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()}
+              </p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{report.text}</p>
+            </div>
+          ) : (
+            <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">
+              <Sparkles className="size-5 text-primary" aria-hidden="true" />
+              <p className="text-sm font-medium text-foreground">Ready to read the market</p>
+              <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
+                Generate an on-demand AI read for the selected chart and timeframe. It does not execute trades.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {isLoading && !data ? (
         <div role="status" className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm text-muted-foreground">
           <Loader className="size-4 animate-spin text-primary" aria-hidden="true" />
@@ -226,47 +282,6 @@ export function TechnicalAnalysisTab() {
           </p>
         </>
       ) : null}
-
-      <Card className="border-border bg-card">
-        <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
-              <Bot className="size-5 text-primary" aria-hidden="true" />
-              AI market read
-            </CardTitle>
-            <CardDescription className="mt-1 leading-relaxed">
-              Generate a concise interpretation of the latest trend, momentum, and support/resistance readings.
-            </CardDescription>
-          </div>
-          <Button type="button" onClick={generateReport} disabled={generating || !data} className="shrink-0">
-            {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
-            {generating ? 'Analyzing…' : report ? 'Refresh analysis' : 'Generate analysis'}
-          </Button>
-        </CardHeader>
-        <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
-          {analysisError && (
-            <p role="alert" className="mb-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
-              {analysisError}
-            </p>
-          )}
-          {report ? (
-            <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
-              <p className="mb-3 text-xs text-muted-foreground">
-                Generated {new Date(report.generatedAt).toLocaleString()} · Market snapshot {new Date(report.snapshotUpdatedAt).toLocaleTimeString()}
-              </p>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{report.text}</p>
-            </div>
-          ) : (
-            <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">
-              <Sparkles className="size-5 text-primary" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">Ready to read the market</p>
-              <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
-                Start an on-demand AI report when you want an interpretation. It uses the indicators shown above and does not execute trades.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Technical indicators are informational estimates, not a guarantee of future performance or personalized financial advice.

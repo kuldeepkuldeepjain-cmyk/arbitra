@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { activationFees, user as userTable } from '@/lib/db/schema'
 import { and, desc, eq } from 'drizzle-orm'
 import { isActivationCurrentlyActive } from '@/lib/activation-expiry'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 export const metadata = {
   title: 'Trader Dashboard - Arbitrage IQ',
@@ -47,6 +48,7 @@ export default async function TraderPage() {
       }}
       isActivated={isActivated}
       createdAt={(dbUser?.createdAt ?? new Date()).toISOString()}
+      paperOnly={isPaperOnlyRuntime()}
     />
   )
 }

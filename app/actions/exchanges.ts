@@ -6,10 +6,28 @@ import { eq, and, desc } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { SUPPORTED_EXCHANGES } from '@/lib/exchange-constants'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 // ccxt is loaded dynamically to avoid bundling the entire library
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CCXTExchange = any
+
+const PAPER_SIMULATOR_CREDENTIAL = 'paper-simulator-no-credentials'
+
+function isPaperSimulatorAccount(account: { apiKey: string; apiSecret: string }) {
+  return account.apiKey === PAPER_SIMULATOR_CREDENTIAL && account.apiSecret === PAPER_SIMULATOR_CREDENTIAL
+}
+
+async function fetchPublicTickerPrice(exchangeId: string, symbol: string): Promise<number> {
+  const ccxt = await getCCXT()
+  const ExchangeClass = (ccxt as CCXTExchange)[exchangeId]
+  if (!ExchangeClass) throw new Error('Unsupported exchange for public market data')
+  const exchange = new ExchangeClass({ enableRateLimit: true })
+  const ticker = await exchange.fetchTicker(symbol)
+  const price = Number(ticker.last ?? ticker.close ?? ticker.bid ?? 0)
+  if (!Number.isFinite(price) || price <= 0) throw new Error(`No public price available for ${symbol}`)
+  return price
+}
 
 async function getUserId(): Promise<string> {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -43,6 +61,16 @@ export async function saveExchangeAccount(data: {
   tradeMode: 'read_only' | 'live'
 }) {
   const userId = await getUserId()
+  if (isPaperOnlyRuntime()) {
+    throw new Error('Exchange API credentials cannot be saved in a paper-only environment. Use the built-in simulator.')
+  }
+  if (!data || typeof data.exchangeId !== 'string' || typeof data.apiKey !== 'string' || typeof data.apiSecret !== 'string' || typeof data.label !== 'string') {
+    throw new Error('Invalid exchange account details')
+  }
+  if (data.tradeMode !== 'read_only' && data.tradeMode !== 'live') throw new Error('Invalid trade mode')
+  if (data.label.length > 80 || data.apiKey.length > 512 || data.apiSecret.length > 512 || (data.passphrase?.length ?? 0) > 512) {
+    throw new Error('Exchange account details exceed the allowed length')
+  }
   const info = SUPPORTED_EXCHANGES[data.exchangeId]
   if (!info) throw new Error('Unsupported exchange')
   const apiKey = data.apiKey.trim()
@@ -62,7 +90,42 @@ export async function saveExchangeAccount(data: {
     isActive: true,
   }).returning()
 
-  return row
+  return { id: row.id }
+}
+
+export async function createPaperSimulatorAccount() {
+  const userId = await getUserId()
+  if (!isPaperOnlyRuntime()) {
+    throw new Error('The paper simulator is available only in non-production environments.')
+  }
+
+  const [existing] = await db.select({ id: exchangeAccounts.id })
+    .from(exchangeAccounts)
+    .where(and(
+      eq(exchangeAccounts.userId, userId),
+      eq(exchangeAccounts.exchange, 'binance'),
+      eq(exchangeAccounts.apiKey, PAPER_SIMULATOR_CREDENTIAL),
+      eq(exchangeAccounts.apiSecret, PAPER_SIMULATOR_CREDENTIAL),
+      eq(exchangeAccounts.isActive, true),
+    ))
+    .limit(1)
+  if (existing) return existing
+
+  const [account] = await db.insert(exchangeAccounts).values({
+    userId,
+    exchange: 'binance',
+    label: 'Paper Trading Simulator',
+    apiKey: PAPER_SIMULATOR_CREDENTIAL,
+    apiSecret: PAPER_SIMULATOR_CREDENTIAL,
+    tradeMode: 'read_only',
+    isActive: true,
+  }).returning({ id: exchangeAccounts.id })
+
+  return account
+}
+
+export async function getTradingEnvironment() {
+  return { paperOnly: isPaperOnlyRuntime() }
 }
 
 // ─── Test / Validate API Connection ────────────────────────────────────────
@@ -76,6 +139,16 @@ export async function testExchangeConnection(accountId: number): Promise<{ ok: b
     .limit(1)
 
   if (!acc) throw new Error('Exchange account not found')
+
+  if (isPaperSimulatorAccount(acc)) {
+    await db.update(exchangeAccounts)
+      .set({ testStatus: 'ok', lastTestedAt: new Date() })
+      .where(eq(exchangeAccounts.id, accountId))
+    return { ok: true, message: 'Paper simulator ready; no private exchange connection was made.', balances: { USDT: 10000 } }
+  }
+  if (isPaperOnlyRuntime()) {
+    return { ok: false, message: 'Private exchange connections are disabled in this paper-only environment.' }
+  }
 
   try {
     const ccxt = await getCCXT()
@@ -106,11 +179,30 @@ export async function testExchangeConnection(accountId: number): Promise<{ ok: b
 // ─── Get All Connected Accounts ─────────────────────────────────────────────
 export async function getExchangeAccounts() {
   const userId = await getUserId()
-  return db
-    .select()
+  const accounts = await db
+    .select({
+      id: exchangeAccounts.id,
+      exchange: exchangeAccounts.exchange,
+      label: exchangeAccounts.label,
+      tradeMode: exchangeAccounts.tradeMode,
+      isActive: exchangeAccounts.isActive,
+      testStatus: exchangeAccounts.testStatus,
+      lastTestedAt: exchangeAccounts.lastTestedAt,
+      createdAt: exchangeAccounts.createdAt,
+      apiKey: exchangeAccounts.apiKey,
+      apiSecret: exchangeAccounts.apiSecret,
+    })
     .from(exchangeAccounts)
     .where(and(eq(exchangeAccounts.userId, userId), eq(exchangeAccounts.isActive, true)))
     .orderBy(desc(exchangeAccounts.createdAt))
+
+  return accounts.map(({ apiKey, apiSecret, ...account }) => ({
+    ...account,
+    apiKeyHint: apiKey ? `${apiKey.slice(0, 4)}••••${apiKey.slice(-4)}` : null,
+    hasApiKey: Boolean(apiKey),
+    isPaperSimulator: isPaperSimulatorAccount({ apiKey, apiSecret }),
+    tradeMode: isPaperOnlyRuntime() ? 'paper' : account.tradeMode,
+  }))
 }
 
 // ─── Delete Exchange Account ─────────────────────────────────────────────────
@@ -133,6 +225,10 @@ export async function fetchExchangeBalance(accountId: number): Promise<Record<st
     .limit(1)
 
   if (!acc) throw new Error('Exchange account not found')
+  if (isPaperSimulatorAccount(acc)) return { USDT: 10000 }
+  if (isPaperOnlyRuntime()) {
+    throw new Error('Private exchange balances are disabled in this paper-only environment.')
+  }
 
   const ccxt = await getCCXT()
   const exchange = buildCCXTInstance(ccxt, acc.exchange, acc.apiKey, acc.apiSecret, acc.passphrase)
@@ -150,13 +246,7 @@ export async function fetchLiveTickerPrice(accountId: number, symbol: string): P
   const userId = await getUserId()
   const [acc] = await db.select().from(exchangeAccounts).where(and(eq(exchangeAccounts.id, accountId), eq(exchangeAccounts.userId, userId))).limit(1)
   if (!acc) throw new Error('Exchange account not found')
-  if (acc.tradeMode !== 'live') throw new Error('Selected exchange account is not in live mode')
-  const ccxt = await getCCXT()
-  const exchange = buildCCXTInstance(ccxt, acc.exchange, acc.apiKey, acc.apiSecret, acc.passphrase)
-  const ticker = await exchange.fetchTicker(symbol)
-  const price = Number(ticker.last ?? ticker.close ?? ticker.bid ?? 0)
-  if (!Number.isFinite(price) || price <= 0) throw new Error(`No live price available for ${symbol}`)
-  return price
+  return fetchPublicTickerPrice(acc.exchange, symbol)
 }
 
 // ─── Place Order ─────────────────────────────────────────────────────────────
@@ -169,6 +259,16 @@ export async function placeTradeOrder(data: {
   price?: number      // required for limit orders
 }): Promise<{ ok: boolean; orderId?: string; message: string }> {
   const userId = await getUserId()
+  if (!Number.isInteger(data.accountId) || data.accountId <= 0) throw new Error('Invalid exchange account')
+  if (!Number.isFinite(data.amount) || data.amount <= 0 || data.amount > 999999999999) throw new Error('Order amount must be a valid positive number')
+  if (!data.symbol || data.symbol.length > 32 || !/^[A-Z0-9]{2,12}\/[A-Z0-9]{2,12}$/.test(data.symbol)) {
+    throw new Error('Invalid trading pair')
+  }
+  if (data.side !== 'buy' && data.side !== 'sell') throw new Error('Invalid order side')
+  if (data.orderType !== 'market' && data.orderType !== 'limit') throw new Error('Invalid order type')
+  if (data.orderType === 'limit' && (!Number.isFinite(data.price) || Number(data.price) <= 0 || Number(data.price) > 999999999999)) {
+    throw new Error('Limit orders require a valid positive price')
+  }
 
   const [acc] = await db
     .select()
@@ -178,7 +278,7 @@ export async function placeTradeOrder(data: {
 
   if (!acc) throw new Error('Exchange account not found')
 
-  const isPaper = acc.tradeMode !== 'live'
+  const isPaper = isPaperOnlyRuntime() || acc.tradeMode !== 'live'
 
   // Always log to trade_orders
   const orderRow = await db.insert(tradeOrders).values({
@@ -195,13 +295,28 @@ export async function placeTradeOrder(data: {
   }).returning()
 
   if (isPaper) {
-    // Paper trade — simulate fill immediately
-    const fillPrice = data.price ?? 0
+    let fillPrice = data.price
+    if (data.orderType === 'market') {
+      try {
+        fillPrice = await fetchPublicTickerPrice(acc.exchange, data.symbol)
+      } catch {
+        await db.update(tradeOrders).set({ status: 'failed', note: 'Public market price unavailable for paper fill.' })
+          .where(eq(tradeOrders.id, orderRow[0].id))
+        return { ok: false, message: 'Could not get a public market price. No exchange order was sent.' }
+      }
+    }
+    if (!fillPrice || !Number.isFinite(fillPrice) || fillPrice <= 0) {
+      await db.update(tradeOrders).set({ status: 'failed', note: 'Invalid paper fill price.' })
+        .where(eq(tradeOrders.id, orderRow[0].id))
+      return { ok: false, message: 'No valid fill price was available. No exchange order was sent.' }
+    }
+    const cost = data.amount * fillPrice
     await db.update(tradeOrders).set({
       status: 'closed',
       filled: String(data.amount),
-      cost: String(data.amount * fillPrice),
-      fee: String(data.amount * fillPrice * 0.001),
+      price: String(fillPrice),
+      cost: String(cost),
+      fee: String(cost * 0.001),
       note: 'Paper trade — simulated fill',
     }).where(eq(tradeOrders.id, orderRow[0].id))
 
@@ -245,6 +360,9 @@ export async function transferBetweenExchanges(data: {
   toAddress?: string  // if not provided, fetches deposit address from destination exchange
 }): Promise<{ ok: boolean; txId?: string; message: string }> {
   const userId = await getUserId()
+  if (isPaperOnlyRuntime()) {
+    return { ok: false, message: 'Exchange transfers are disabled in this paper-only environment.' }
+  }
 
   const accounts = await db
     .select()

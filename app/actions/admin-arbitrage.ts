@@ -2,6 +2,7 @@
 
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 import { db } from '@/lib/db'
 import { exchangeApiKeys, arbitrageConfig, exchangeTransferLogs, arbitrageOpportunities, exchangeAccounts, user as userTable } from '@/lib/db/schema'
 import { eq, desc } from 'drizzle-orm'
@@ -1641,6 +1642,7 @@ export async function adminGetTradersWithExchanges(): Promise<TraderWithExchange
 /** Test a specific trader's exchange account connection (admin-scoped — bypasses userId check). */
 export async function adminTestTraderExchange(accountId: number): Promise<{ ok: boolean; message: string; balances?: Record<string, number> }> {
   await requireAdmin()
+  if (isPaperOnlyRuntime()) return { ok: false, message: 'Private exchange connections are disabled in paper-only environments.' }
 
   const [acc] = await db
     .select()
@@ -1674,6 +1676,7 @@ export async function adminTestTraderExchange(accountId: number): Promise<{ ok: 
 /** Fetch live balances for a specific trader exchange account (admin-scoped). */
 export async function adminFetchTraderBalance(accountId: number): Promise<{ ok: boolean; balances?: Record<string, number>; message: string }> {
   await requireAdmin()
+  if (isPaperOnlyRuntime()) return { ok: false, message: 'Private exchange balances are disabled in paper-only environments.' }
 
   const [acc] = await db
     .select()

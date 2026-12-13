@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { user as userTable } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { ProtraderClient } from '@/components/protrader-client'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 export const metadata = {
   title: 'Pro Trader Dashboard — Arbitrage IQ',
@@ -36,6 +37,7 @@ export default async function ProtraderPage() {
       }}
       isActivated={dbUser?.isActivated ?? false}
       createdAt={(dbUser?.createdAt ?? new Date()).toISOString()}
+      paperOnly={isPaperOnlyRuntime()}
     />
   )
 }

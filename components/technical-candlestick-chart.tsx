@@ -6,6 +6,7 @@ import {
   CandlestickSeries,
   ColorType,
   HistogramSeries,
+  LineSeries,
   createChart,
   createSeriesMarkers,
   type IChartApi,
@@ -16,7 +17,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { AlertTriangle, BarChart3, Loader, RefreshCw, X } from 'lucide-react'
+import { AlertTriangle, BarChart3, Loader, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Button } from '@/components/ui/button'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
@@ -59,12 +60,18 @@ export function TechnicalCandlestickChart({
   const chartContainer = useRef<HTMLDivElement>(null)
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const sma20Series = useRef<ISeriesApi<'Line'> | null>(null)
+  const sma50Series = useRef<ISeriesApi<'Line'> | null>(null)
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
   const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const livePriceLine = useRef<IPriceLine | null>(null)
   const smartMoneyLines = useRef<IPriceLine[]>([])
   const lastDataKey = useRef<string | null>(null)
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
+  const [volumeEnabled, setVolumeEnabled] = useState(true)
+  const [sma20Enabled, setSma20Enabled] = useState(false)
+  const [sma50Enabled, setSma50Enabled] = useState(false)
+  const [chartHeight, setChartHeight] = useState(420)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: 5000,
@@ -114,9 +121,11 @@ export function TechnicalCandlestickChart({
         vertLines: { color: 'rgba(255,255,255,0.055)' },
         horzLines: { color: 'rgba(255,255,255,0.055)' },
       },
-      rightPriceScale: { borderColor: 'rgba(255,255,255,0.12)' },
-      timeScale: { borderColor: 'rgba(255,255,255,0.12)', timeVisible: true, secondsVisible: false },
-      crosshair: { vertLine: { color: 'rgba(98,169,232,0.45)' }, horzLine: { color: 'rgba(98,169,232,0.45)' } },
+      rightPriceScale: { borderColor: 'rgba(255,255,255,0.12)', autoScale: true },
+      timeScale: { borderColor: 'rgba(255,255,255,0.12)', timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+      crosshair: { vertLine: { color: 'rgba(98,169,232,0.55)' }, horzLine: { color: 'rgba(98,169,232,0.55)' } },
     })
     candleSeries.current = chart.addSeries(CandlestickSeries, {
       upColor: '#26c99a',
@@ -128,6 +137,22 @@ export function TechnicalCandlestickChart({
       priceLineVisible: true,
       lastValueVisible: true,
     })
+    sma20Series.current = chart.addSeries(LineSeries, {
+      color: '#62a9e8',
+      lineWidth: 2,
+      title: 'SMA 20',
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    })
+    sma50Series.current = chart.addSeries(LineSeries, {
+      color: '#b7bdc7',
+      lineWidth: 2,
+      title: 'SMA 50',
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    })
     markerPlugin.current = createSeriesMarkers(candleSeries.current, [])
     volumeSeries.current = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
@@ -137,12 +162,11 @@ export function TechnicalCandlestickChart({
     })
     chart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } })
     chartApi.current = chart
-    const observer = new ResizeObserver(() => chart.timeScale().fitContent())
-    observer.observe(chartContainer.current)
     return () => {
-      observer.disconnect()
       chartApi.current = null
       candleSeries.current = null
+      sma20Series.current = null
+      sma50Series.current = null
       volumeSeries.current = null
       markerPlugin.current = null
       livePriceLine.current = null
@@ -161,6 +185,16 @@ export function TechnicalCandlestickChart({
       low: candle.low,
       close: candle.close,
     })))
+    const makeAverage = (period: number) => data.candles.flatMap((candle, index) => {
+      if (index < period - 1) return []
+      const window = data.candles.slice(index - period + 1, index + 1)
+      return [{
+        time: candle.time as UTCTimestamp,
+        value: window.reduce((sum, item) => sum + item.close, 0) / period,
+      }]
+    })
+    sma20Series.current?.setData(makeAverage(20))
+    sma50Series.current?.setData(makeAverage(50))
     livePriceLine.current = candleSeries.current.createPriceLine({
       price: data.livePrice,
       title: 'Live price',
@@ -230,6 +264,12 @@ export function TechnicalCandlestickChart({
       lastDataKey.current = dataKey
     }
   }, [data, smartMoney, smartMoneyEnabled])
+
+  useEffect(() => {
+    volumeSeries.current?.applyOptions({ visible: volumeEnabled })
+    sma20Series.current?.applyOptions({ visible: sma20Enabled })
+    sma50Series.current?.applyOptions({ visible: sma50Enabled })
+  }, [volumeEnabled, sma20Enabled, sma50Enabled])
 
   const first = data?.candles[0]
   const change = data && first ? ((data.livePrice - first.open) / first.open) * 100 : 0
@@ -378,6 +418,36 @@ export function TechnicalCandlestickChart({
           </button>
         ))}
       </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/40 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart indicators">
+          <Button type="button" size="sm" variant={volumeEnabled ? 'default' : 'outline'} aria-pressed={volumeEnabled} onClick={() => setVolumeEnabled(enabled => !enabled)}>
+            Volume
+          </Button>
+          <Button type="button" size="sm" variant={sma20Enabled ? 'default' : 'outline'} aria-pressed={sma20Enabled} onClick={() => setSma20Enabled(enabled => !enabled)}>
+            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />SMA 20
+          </Button>
+          <Button type="button" size="sm" variant={sma50Enabled ? 'default' : 'outline'} aria-pressed={sma50Enabled} onClick={() => setSma50Enabled(enabled => !enabled)}>
+            <span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />SMA 50
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Chart height</label>
+          <select
+            id="market-chart-height"
+            value={chartHeight}
+            onChange={event => setChartHeight(Number(event.target.value))}
+            className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value={340}>Compact</option>
+            <option value={420}>Standard</option>
+            <option value={520}>Expanded</option>
+          </select>
+          <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} aria-label="Fit all candles in chart">
+            <RotateCcw data-icon="inline-start" aria-hidden="true" />Fit
+          </Button>
+        </div>
+        <p className="w-full text-[11px] leading-relaxed text-muted-foreground sm:w-auto">Drag to pan · scroll or pinch to zoom · drag price scale to adjust</p>
+      </div>
       {liveStats && data && (
         <section aria-label="Live chart summary" className="grid grid-cols-2 border-b border-border bg-background/40 sm:grid-cols-4">
           <div className="border-b border-r border-border px-4 py-3 sm:border-b-0 sm:px-5">
@@ -402,7 +472,7 @@ export function TechnicalCandlestickChart({
         </section>
       )}
       <div className="relative">
-        <div ref={chartContainer} className="h-[320px] w-full sm:h-[390px]" />
+        <div ref={chartContainer} className="w-full" style={{ height: `${chartHeight}px` }} />
         {isLoading && <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-background/75 text-sm text-muted-foreground"><Loader className="size-4 animate-spin text-primary" />Loading candles</div>}
         {error && !data && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>

@@ -133,6 +133,7 @@ export function TechnicalCandlestickChart({
   const [ema20Enabled, setEma20Enabled] = useState(false)
   const [bollingerEnabled, setBollingerEnabled] = useState(false)
   const [chartHeight, setChartHeight] = useState(420)
+  const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(110)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: 5000,
@@ -295,7 +296,7 @@ export function TechnicalCandlestickChart({
     chart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } })
 
     const rsiPaneIndex = chart.addPane().paneIndex()
-    chart.panes()[rsiPaneIndex].setHeight(105)
+    chart.panes()[rsiPaneIndex].setHeight(110)
     rsiSeries.current = chart.addSeries(LineSeries, {
       color: '#62a9e8',
       lineWidth: 2,
@@ -319,7 +320,7 @@ export function TechnicalCandlestickChart({
     }))
 
     const macdPaneIndex = chart.addPane().paneIndex()
-    chart.panes()[macdPaneIndex].setHeight(115)
+    chart.panes()[macdPaneIndex].setHeight(110)
     macdHistogramSeries.current = chart.addSeries(HistogramSeries, {
       color: '#26c99a',
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
@@ -366,6 +367,12 @@ export function TechnicalCandlestickChart({
       chart.remove()
     }
   }, [])
+
+  useEffect(() => {
+    const panes = chartApi.current?.panes()
+    panes?.[1]?.setHeight(indicatorPaneHeight)
+    panes?.[2]?.setHeight(indicatorPaneHeight)
+  }, [indicatorPaneHeight])
 
   useEffect(() => {
     if (!data || !chartApi.current || !candleSeries.current || !volumeSeries.current) return
@@ -683,6 +690,17 @@ export function TechnicalCandlestickChart({
             <option value={420}>Standard</option>
             <option value={520}>Expanded</option>
           </select>
+          <label htmlFor="market-indicator-height" className="text-xs font-medium text-muted-foreground">Indicator panes</label>
+          <select
+            id="market-indicator-height"
+            value={indicatorPaneHeight}
+            onChange={event => setIndicatorPaneHeight(Number(event.target.value))}
+            className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value={80}>Compact</option>
+            <option value={110}>Standard</option>
+            <option value={150}>Expanded</option>
+          </select>
           <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} aria-label="Fit all candles in chart">
             <RotateCcw data-icon="inline-start" aria-hidden="true" />Fit
           </Button>
@@ -713,12 +731,12 @@ export function TechnicalCandlestickChart({
         </section>
       )}
       <div className="relative">
-        <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + 220}px` }} />
+        <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + indicatorPaneHeight * 2}px` }} />
         <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>
           <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">RSI · 14</span>
           <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats ? liveStats.rsi.toFixed(1) : '—'}</span>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 110}px` }}>
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + indicatorPaneHeight + 5}px` }}>
           <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">MACD · 12 / 26 / 9</span>
           <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats?.macd === null || liveStats?.macd === undefined ? '—' : formattedPrice.format(liveStats.macd)}</span>
         </div>

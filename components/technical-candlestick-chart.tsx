@@ -34,6 +34,8 @@ const symbols = [
   { value: 'BTC', label: 'Bitcoin · BTC' },
   { value: 'ETH', label: 'Ether · ETH' },
   { value: 'GOLD', label: 'Gold · COMEX futures' },
+  { value: 'NIFTY50', label: 'NIFTY 50 · NSE' },
+  { value: 'BANKNIFTY', label: 'BANK NIFTY · NSE' },
 ]
 
 async function loadChart(url: string): Promise<ChartMarketData> {
@@ -93,9 +95,9 @@ export function TechnicalCandlestickChart({
     }
   }, [data])
 
-  const formattedPrice = useMemo(() => new Intl.NumberFormat('en-US', {
-    style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2,
-  }), [])
+  const formattedPrice = useMemo(() => new Intl.NumberFormat(data?.currency === 'INR' ? 'en-IN' : 'en-US', {
+    style: 'currency', currency: data?.currency ?? 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }), [data?.currency])
 
   useEffect(() => {
     if (!chartContainer.current) return
@@ -277,7 +279,7 @@ export function TechnicalCandlestickChart({
 
                   {data && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
                     <span className="text-xs font-medium text-muted-foreground">Latest live quote</span>
-                    <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)} {data.symbol === 'GOLD' ? 'USD / troy oz' : 'USD'}</span>
+                    <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)}{data.symbol === 'GOLD' ? ' / troy oz' : ''}</span>
                   </div>}
 
                   {smartMoney ? (
@@ -428,7 +430,7 @@ export function TechnicalCandlestickChart({
           ? <span role="status" className="font-mono text-destructive">Showing last successful quote · refresh failed</span>
           : data
             ? <time className="font-mono text-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
-              Quote {formattedPrice.format(data.livePrice)} {data.symbol === 'GOLD' ? 'USD/oz' : 'USD'} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+              Quote {formattedPrice.format(data.livePrice)}{data.symbol === 'GOLD' ? ' / oz' : ''} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
             </time>
             : null}
       </footer>

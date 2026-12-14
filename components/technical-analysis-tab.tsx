@@ -38,12 +38,14 @@ async function fetchSnapshot(url: string): Promise<TechnicalAnalysisSnapshot> {
   return result as TechnicalAnalysisSnapshot
 }
 
-const usd = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+function formatCurrency(value: number, currency: string) {
+  return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
+}
 
 function signedPercent(value: number) {
   return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`
@@ -104,7 +106,7 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
         <div className="flex flex-wrap items-end justify-between gap-2 border-t border-border pt-3">
           <div>
             <p className="text-xs text-muted-foreground">Latest price</p>
-            <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground">{usd.format(asset.price)}</p>
+            <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground">{formatCurrency(asset.price, asset.currency)}</p>
           </div>
           <span className={`font-mono text-sm font-semibold ${asset.dailyChangePercent >= 0 ? 'text-primary' : 'text-destructive'}`}>
             {signedPercent(asset.dailyChangePercent)} today
@@ -113,8 +115,8 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
         <div className="grid grid-cols-2 gap-2">
-          <Metric label="SMA · 20 day" value={usd.format(asset.sma20)} />
-          <Metric label="SMA · 50 day" value={usd.format(asset.sma50)} />
+          <Metric label="SMA · 20 day" value={formatCurrency(asset.sma20, asset.currency)} />
+          <Metric label="SMA · 50 day" value={formatCurrency(asset.sma50, asset.currency)} />
           <Metric label="MACD" value={asset.macd.toFixed(2)} />
           <Metric label="MACD signal" value={asset.macdSignal.toFixed(2)} />
         </div>
@@ -138,8 +140,8 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Metric label="20-day support" value={usd.format(asset.support20d)} />
-          <Metric label="20-day resistance" value={usd.format(asset.resistance20d)} />
+          <Metric label="20-day support" value={formatCurrency(asset.support20d, asset.currency)} />
+          <Metric label="20-day resistance" value={formatCurrency(asset.resistance20d, asset.currency)} />
         </div>
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -150,10 +152,10 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
           </div>
           {asset.tradePlan.entry !== null && asset.tradePlan.stopLoss !== null && asset.tradePlan.targets ? (
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <Metric label="Entry point" value={usd.format(asset.tradePlan.entry)} />
-              <Metric label="Stop loss · SL" value={usd.format(asset.tradePlan.stopLoss)} />
+              <Metric label="Entry point" value={formatCurrency(asset.tradePlan.entry, asset.currency)} />
+              <Metric label="Stop loss · SL" value={formatCurrency(asset.tradePlan.stopLoss, asset.currency)} />
               {asset.tradePlan.targets.map((target, index) => (
-                <Metric key={`target-${index + 1}`} label={`Target · T${index + 1}`} value={usd.format(target)} />
+                <Metric key={`target-${index + 1}`} label={`Target · T${index + 1}`} value={formatCurrency(target, asset.currency)} />
               ))}
             </div>
           ) : (
@@ -316,7 +318,7 @@ export function TechnicalAnalysisTab() {
               {data.assets.map(asset => <AssetCard key={asset.symbol} asset={asset} />)}
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Source: {data.source} · {data.timeframe}. Gold is represented by COMEX gold futures (GC=F), not spot gold; provider quotes may be delayed.
+              Source: {data.source} · {data.timeframe}. Gold is represented by COMEX gold futures (GC=F), not spot gold; NIFTY 50 and BANK NIFTY use NSE index symbols. Provider quotes may be delayed.
             </p>
           </>
         ) : null}

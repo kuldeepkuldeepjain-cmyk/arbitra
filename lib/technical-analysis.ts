@@ -46,6 +46,7 @@ export type ChartMarketData = {
   livePrice: number
   marketTime: number
   source: 'Yahoo Finance'
+  currency: string
   updatedAt: string
 }
 
@@ -94,6 +95,8 @@ const ASSETS: AssetConfig[] = [
   { symbol: 'BTC', name: 'Bitcoin', instrument: 'Bitcoin / U.S. Dollar', yahooSymbol: 'BTC-USD' },
   { symbol: 'ETH', name: 'Ether', instrument: 'Ethereum / U.S. Dollar', yahooSymbol: 'ETH-USD' },
   { symbol: 'GOLD', name: 'Gold', instrument: 'COMEX Gold Futures', yahooSymbol: 'GC=F' },
+  { symbol: 'NIFTY50', name: 'NIFTY 50', instrument: 'NSE Nifty 50 Index', yahooSymbol: '^NSEI' },
+  { symbol: 'BANKNIFTY', name: 'BANK NIFTY', instrument: 'NSE Bank Nifty Index', yahooSymbol: '^NSEBANK' },
 ]
 
 const CACHE_TTL_MS = 60_000
@@ -347,6 +350,7 @@ export async function getChartMarketData(symbol: string, timeframe: AnalysisTime
     livePrice,
     marketTime,
     source: 'Yahoo Finance',
+    currency: meta?.currency ?? 'USD',
     updatedAt: new Date().toISOString(),
   }
 }

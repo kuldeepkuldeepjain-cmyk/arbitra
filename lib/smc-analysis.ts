@@ -22,6 +22,8 @@ export type SmartMoneyAnalysis = {
 
 const PIVOT_RADIUS = 2
 const LOOKBACK = 120
+const SWEEP_SCAN_CANDLES = 30
+const MAX_DISPLAYED_SWEEPS = 5
 
 export function analyzeSmartMoney(candles: MarketCandle[]): SmartMoneyAnalysis | null {
   if (candles.length < PIVOT_RADIUS * 2 + 4) return null
@@ -48,13 +50,35 @@ export function analyzeSmartMoney(candles: MarketCandle[]): SmartMoneyAnalysis |
   const bearishBreak = Boolean(swingLow && latest.close < swingLow.price)
   const bias: SmartMoneyAnalysis['bias'] = bullishBreak ? 'Bullish' : bearishBreak ? 'Bearish' : 'Neutral'
   const liquiditySweeps: LiquiditySweep[] = []
+  const sweepStart = Math.max(PIVOT_RADIUS + 1, latestIndex - SWEEP_SCAN_CANDLES + 1)
 
-  if (swingHigh && latest.high > swingHigh.price && latest.close < swingHigh.price) {
-    liquiditySweeps.push({ side: 'Buy-side', level: swingHigh.price, wick: latest.high, time: latest.time })
+  for (let candleIndex = sweepStart; candleIndex <= latestIndex; candleIndex += 1) {
+    let priorSwingHigh: SmartMoneyAnalysis['swingHigh'] = null
+    let priorSwingLow: SmartMoneyAnalysis['swingLow'] = null
+    const pivotStart = Math.max(PIVOT_RADIUS, candleIndex - LOOKBACK)
+    const pivotEnd = candleIndex - PIVOT_RADIUS
+
+    for (let pivotIndex = pivotStart; pivotIndex <= pivotEnd; pivotIndex += 1) {
+      const pivot = candles[pivotIndex]
+      const neighbors = candles.slice(pivotIndex - PIVOT_RADIUS, pivotIndex + PIVOT_RADIUS + 1)
+      if (neighbors.every((neighbor, neighborIndex) => neighborIndex === PIVOT_RADIUS || pivot.high > neighbor.high)) {
+        priorSwingHigh = { price: pivot.high, time: pivot.time }
+      }
+      if (neighbors.every((neighbor, neighborIndex) => neighborIndex === PIVOT_RADIUS || pivot.low < neighbor.low)) {
+        priorSwingLow = { price: pivot.low, time: pivot.time }
+      }
+    }
+
+    const candle = candles[candleIndex]
+    if (priorSwingHigh && candle.high > priorSwingHigh.price && candle.close < priorSwingHigh.price) {
+      liquiditySweeps.push({ side: 'Buy-side', level: priorSwingHigh.price, wick: candle.high, time: candle.time })
+    }
+    if (priorSwingLow && candle.low < priorSwingLow.price && candle.close > priorSwingLow.price) {
+      liquiditySweeps.push({ side: 'Sell-side', level: priorSwingLow.price, wick: candle.low, time: candle.time })
+    }
   }
-  if (swingLow && latest.low < swingLow.price && latest.close > swingLow.price) {
-    liquiditySweeps.push({ side: 'Sell-side', level: swingLow.price, wick: latest.low, time: latest.time })
-  }
+
+  const recentLiquiditySweeps = liquiditySweeps.slice(-MAX_DISPLAYED_SWEEPS)
 
   let fairValueGap: SmartMoneyAnalysis['fairValueGap'] = null
   const gapStart = Math.max(2, candles.length - 40)
@@ -90,7 +114,7 @@ export function analyzeSmartMoney(candles: MarketCandle[]): SmartMoneyAnalysis |
     structure: bullishBreak ? 'Bullish break' : bearishBreak ? 'Bearish break' : 'Range',
     swingHigh,
     swingLow,
-    liquiditySweeps,
+    liquiditySweeps: recentLiquiditySweeps,
     fairValueGap,
     entry,
     stopLoss,

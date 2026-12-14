@@ -182,6 +182,7 @@ export function TechnicalCandlestickChart({
         })
       }
     }
+    markers.sort((left, right) => Number(left.time) - Number(right.time))
     markerPlugin.current?.setMarkers(markers)
     chartApi.current.timeScale().fitContent()
   }, [data, smartMoney, smartMoneyEnabled])
@@ -265,12 +266,16 @@ export function TechnicalCandlestickChart({
               <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.swingLow ? formattedPrice.format(smartMoney.swingLow.price) : '—'}</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
-              <p className="text-xs text-muted-foreground">Latest liquidity sweep</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+              <p className="text-xs text-muted-foreground">Recent liquidity sweeps · 30 candles</p>
+              <div className="mt-1 flex flex-col gap-1 font-mono text-xs font-semibold text-foreground">
                 {smartMoney.liquiditySweeps.length > 0
-                  ? smartMoney.liquiditySweeps.map(sweep => `${sweep.side} · ${formattedPrice.format(sweep.level)}`).join(' / ')
-                  : 'None on latest candle'}
-              </p>
+                  ? smartMoney.liquiditySweeps.map(sweep => (
+                    <span key={`${sweep.time}-${sweep.side}`}>
+                      {sweep.side} · {formattedPrice.format(sweep.level)} · {new Date(sweep.time * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                    </span>
+                  ))
+                  : <span>None in the last 30 candles</span>}
+              </div>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Recent FVG</p>
@@ -297,7 +302,7 @@ export function TechnicalCandlestickChart({
             {smartMoney.structure === 'Range'
               ? 'No close-through of the latest confirmed swing level; wait for a structure break before treating entry, SL, or TP values as a setup.'
               : 'Scenario uses the latest candle close as entry, the opposite confirmed swing as invalidation, and 1R / 2R / 3R targets. Check candle close and spread before acting.'}
-            {' '}A sweep is flagged when the latest candle wicks past a confirmed swing level and closes back through it; earlier candles are not labeled as current sweeps.
+            {' '}Sweeps are scanned across the latest 30 candles against swing levels confirmed before each candle; the five most recent events are marked. A sweep requires a wick through the level and a close back inside.
             {' '}SMC marks are educational estimates and do not execute orders. The latest candle may still be forming and can change.
           </p>
         </section>

@@ -55,6 +55,29 @@ function trendStyle(trend: TechnicalAsset['trend']) {
   return 'border-secondary/25 bg-secondary/10 text-secondary'
 }
 
+function ReportText({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col gap-3 text-sm leading-relaxed text-foreground">
+      {text.split('\n').map((line, index) => {
+        const content = line.trim()
+        if (!content) return null
+        if (content.startsWith('## ')) {
+          return <h3 key={index} className="mt-2 text-sm font-semibold tracking-tight text-foreground">{content.slice(3)}</h3>
+        }
+        if (content.startsWith('- ') || content.startsWith('* ')) {
+          return (
+            <p key={index} className="flex gap-2 pl-1 text-muted-foreground">
+              <span aria-hidden="true" className="text-primary">•</span>
+              <span>{content.slice(2)}</span>
+            </p>
+          )
+        }
+        return <p key={index} className="text-muted-foreground">{content}</p>
+      })}
+    </div>
+  )
+}
+
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-background p-3">
@@ -260,7 +283,7 @@ export function TechnicalAnalysisTab() {
                 {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()} · {report.source === 'ai' ? 'AI report' : 'Live-candle report'}
               </p>
               {report.warning && <p role="status" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">{report.warning}</p>}
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{report.text}</p>
+              <ReportText text={report.text} />
             </div>
           ) : (
             <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">

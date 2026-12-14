@@ -7,6 +7,7 @@ import {
   ColorType,
   HistogramSeries,
   LineSeries,
+  LineStyle,
   createChart,
   createSeriesMarkers,
   type IChartApi,
@@ -59,6 +60,43 @@ function exponentialMovingAverage(values: number[], period: number): Array<numbe
   return output
 }
 
+function relativeStrengthIndex(values: number[], period: number): Array<number | null> {
+  const output: Array<number | null> = Array(values.length).fill(null)
+  for (let index = period; index < values.length; index += 1) {
+    let gains = 0
+    let losses = 0
+    for (let changeIndex = index - period + 1; changeIndex <= index; changeIndex += 1) {
+      const change = values[changeIndex] - values[changeIndex - 1]
+      if (change > 0) gains += change
+      else losses -= change
+    }
+    const averageGain = gains / period
+    const averageLoss = losses / period
+    output[index] = averageLoss === 0 ? (averageGain === 0 ? 50 : 100) : 100 - 100 / (1 + averageGain / averageLoss)
+  }
+  return output
+}
+
+function macdIndicators(values: number[]) {
+  const fast = exponentialMovingAverage(values, 12)
+  const slow = exponentialMovingAverage(values, 26)
+  const macd: Array<number | null> = values.map((_, index) =>
+    fast[index] === null || slow[index] === null ? null : (fast[index] as number) - (slow[index] as number),
+  )
+  const availableMacd = macd.filter((value): value is number => value !== null)
+  const compactSignal = exponentialMovingAverage(availableMacd, 9)
+  const signal: Array<number | null> = Array(values.length).fill(null)
+  let compactIndex = 0
+  for (let index = 0; index < values.length; index += 1) {
+    if (macd[index] !== null) {
+      signal[index] = compactSignal[compactIndex]
+      compactIndex += 1
+    }
+  }
+  const histogram = macd.map((value, index) => value === null || signal[index] === null ? null : value - (signal[index] as number))
+  return { macd, signal, histogram }
+}
+
 export function TechnicalCandlestickChart({
   symbol,
   timeframe,
@@ -79,6 +117,11 @@ export function TechnicalCandlestickChart({
   const bollingerUpperSeries = useRef<ISeriesApi<'Line'> | null>(null)
   const bollingerLowerSeries = useRef<ISeriesApi<'Line'> | null>(null)
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const rsiSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const macdSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const macdSignalSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const macdHistogramSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const rsiGuides = useRef<IPriceLine[]>([])
   const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const livePriceLine = useRef<IPriceLine | null>(null)
   const smartMoneyLines = useRef<IPriceLine[]>([])
@@ -102,27 +145,16 @@ export function TechnicalCandlestickChart({
     const candles = data.candles
     const closes = candles.map(candle => candle.close)
     const recent = candles.slice(-20)
-    const recentCloses = closes.slice(-15)
-    const changes = recentCloses.slice(1).map((close, index) => close - recentCloses[index])
-    const gains = changes.reduce((sum, change) => sum + Math.max(0, change), 0)
-    const losses = changes.reduce((sum, change) => sum + Math.max(0, -change), 0)
-    const rsi = losses === 0 ? (gains === 0 ? 50 : 100) : 100 - 100 / (1 + gains / losses)
+    const rsiValues = relativeStrengthIndex(closes, 14)
+    const rsi = rsiValues[rsiValues.length - 1] ?? 50
     const sma20 = closes.length >= 20 ? closes.slice(-20).reduce((sum, close) => sum + close, 0) / 20 : null
     const sma50 = closes.length >= 50 ? closes.slice(-50).reduce((sum, close) => sum + close, 0) / 50 : null
     const ema20Values = exponentialMovingAverage(closes, 20)
     const ema20 = ema20Values[ema20Values.length - 1]
-    const fastEma = exponentialMovingAverage(closes, 12)
-    const slowEma = exponentialMovingAverage(closes, 26)
-    const macdValues: number[] = []
-    for (let index = 0; index < closes.length; index += 1) {
-      if (fastEma[index] !== null && slowEma[index] !== null) {
-        macdValues.push((fastEma[index] as number) - (slowEma[index] as number))
-      }
-    }
-    const macdSignalValues = exponentialMovingAverage(macdValues, 9)
-    const macd = macdValues[macdValues.length - 1] ?? null
-    const macdSignal = macdSignalValues[macdSignalValues.length - 1] ?? null
-    const macdHistogram = macd !== null && macdSignal !== null ? macd - macdSignal : null
+    const macdValues = macdIndicators(closes)
+    const macd = macdValues.macd[macdValues.macd.length - 1] ?? null
+    const macdSignal = macdValues.signal[macdValues.signal.length - 1] ?? null
+    const macdHistogram = macdValues.histogram[macdValues.histogram.length - 1] ?? null
     const bollingerMiddle = sma20
     const bollingerDeviation = bollingerMiddle === null ? null : Math.sqrt(
       closes.slice(-20).reduce((sum, close) => sum + (close - bollingerMiddle) ** 2, 0) / 20,
@@ -261,6 +293,58 @@ export function TechnicalCandlestickChart({
       priceLineVisible: false,
     })
     chart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } })
+
+    const rsiPaneIndex = chart.addPane().paneIndex()
+    chart.panes()[rsiPaneIndex].setHeight(105)
+    rsiSeries.current = chart.addSeries(LineSeries, {
+      color: '#62a9e8',
+      lineWidth: 2,
+      title: 'RSI 14',
+      priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    }, rsiPaneIndex)
+    rsiGuides.current = [
+      { price: 70, color: 'rgba(239,89,106,0.55)', title: '70' },
+      { price: 50, color: 'rgba(183,189,199,0.3)', title: '' },
+      { price: 30, color: 'rgba(38,201,154,0.55)', title: '30' },
+    ].map(guide => rsiSeries.current!.createPriceLine({
+      price: guide.price,
+      color: guide.color,
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: guide.title !== '',
+      title: guide.title,
+    }))
+
+    const macdPaneIndex = chart.addPane().paneIndex()
+    chart.panes()[macdPaneIndex].setHeight(115)
+    macdHistogramSeries.current = chart.addSeries(HistogramSeries, {
+      color: '#26c99a',
+      priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+      lastValueVisible: false,
+      priceLineVisible: false,
+    }, macdPaneIndex)
+    macdSeries.current = chart.addSeries(LineSeries, {
+      color: '#62a9e8',
+      lineWidth: 2,
+      title: 'MACD',
+      priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    }, macdPaneIndex)
+    macdSignalSeries.current = chart.addSeries(LineSeries, {
+      color: '#b7bdc7',
+      lineWidth: 1,
+      title: 'Signal',
+      priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    }, macdPaneIndex)
+
     chartApi.current = chart
     return () => {
       chartApi.current = null
@@ -271,6 +355,11 @@ export function TechnicalCandlestickChart({
       bollingerUpperSeries.current = null
       bollingerLowerSeries.current = null
       volumeSeries.current = null
+      rsiSeries.current = null
+      macdSeries.current = null
+      macdSignalSeries.current = null
+      macdHistogramSeries.current = null
+      rsiGuides.current = []
       markerPlugin.current = null
       livePriceLine.current = null
       smartMoneyLines.current = []
@@ -303,6 +392,28 @@ export function TechnicalCandlestickChart({
     ema20Series.current?.setData(data.candles.flatMap((candle, index) => {
       const value = ema20Values[index]
       return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    const rsiValues = relativeStrengthIndex(closes, 14)
+    rsiSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = rsiValues[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    const macdValues = macdIndicators(closes)
+    macdSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = macdValues.macd[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    macdSignalSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = macdValues.signal[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    macdHistogramSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = macdValues.histogram[index]
+      return value === null ? [] : [{
+        time: candle.time as UTCTimestamp,
+        value,
+        color: value >= 0 ? 'rgba(38,201,154,0.65)' : 'rgba(239,89,106,0.65)',
+      }]
     }))
     const bollingerBand = (direction: 'upper' | 'lower') => data.candles.flatMap((candle, index) => {
       if (index < 19) return []
@@ -561,7 +672,7 @@ export function TechnicalCandlestickChart({
           </Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Chart height</label>
+          <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Price panel height</label>
           <select
             id="market-chart-height"
             value={chartHeight}
@@ -602,7 +713,15 @@ export function TechnicalCandlestickChart({
         </section>
       )}
       <div className="relative">
-        <div ref={chartContainer} className="w-full" style={{ height: `${chartHeight}px` }} />
+        <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + 220}px` }} />
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>
+          <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">RSI · 14</span>
+          <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats ? liveStats.rsi.toFixed(1) : '—'}</span>
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 110}px` }}>
+          <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">MACD · 12 / 26 / 9</span>
+          <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats?.macd === null || liveStats?.macd === undefined ? '—' : formattedPrice.format(liveStats.macd)}</span>
+        </div>
         {isLoading && <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-background/75 text-sm text-muted-foreground"><Loader className="size-4 animate-spin text-primary" />Loading candles</div>}
         {error && !data && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>

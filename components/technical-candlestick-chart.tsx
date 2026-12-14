@@ -61,6 +61,7 @@ export function TechnicalCandlestickChart({
   const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const livePriceLine = useRef<IPriceLine | null>(null)
   const smartMoneyLines = useRef<IPriceLine[]>([])
+  const lastDataKey = useRef<string | null>(null)
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
@@ -69,6 +70,28 @@ export function TechnicalCandlestickChart({
     dedupingInterval: 4000,
   })
   const smartMoney = useMemo(() => data ? analyzeSmartMoney(data.candles) : null, [data])
+  const liveStats = useMemo(() => {
+    if (!data?.candles.length) return null
+    const candles = data.candles
+    const closes = candles.map(candle => candle.close)
+    const recent = candles.slice(-20)
+    const changes = closes.slice(-15).slice(1).map((close, index) => close - closes.slice(-15)[index])
+    const gains = changes.reduce((sum, change) => sum + Math.max(0, change), 0)
+    const losses = changes.reduce((sum, change) => sum + Math.max(0, -change), 0)
+    const rsi = losses === 0 ? (gains === 0 ? 50 : 100) : 100 - 100 / (1 + gains / losses)
+    const sma20 = closes.length >= 20 ? closes.slice(-20).reduce((sum, close) => sum + close, 0) / 20 : null
+    const sma50 = closes.length >= 50 ? closes.slice(-50).reduce((sum, close) => sum + close, 0) / 50 : null
+    return {
+      current: candles[candles.length - 1],
+      high20: Math.max(...recent.map(candle => candle.high)),
+      low20: Math.min(...recent.map(candle => candle.low)),
+      rsi,
+      sma20,
+      sma50,
+      volume: candles[candles.length - 1].volume,
+      trend: sma20 === null || sma50 === null ? 'Building history' : sma20 > sma50 ? 'Bullish structure' : sma20 < sma50 ? 'Bearish structure' : 'Neutral structure',
+    }
+  }, [data])
 
   const formattedPrice = useMemo(() => new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -199,7 +222,11 @@ export function TechnicalCandlestickChart({
     }
     markers.sort((left, right) => Number(left.time) - Number(right.time))
     markerPlugin.current?.setMarkers(markers)
-    chartApi.current.timeScale().fitContent()
+    const dataKey = `${data.symbol}:${data.timeframe}`
+    if (lastDataKey.current !== dataKey) {
+      chartApi.current.timeScale().fitContent()
+      lastDataKey.current = dataKey
+    }
   }, [data, smartMoney, smartMoneyEnabled])
 
   const first = data?.candles[0]
@@ -218,7 +245,10 @@ export function TechnicalCandlestickChart({
           >
             {symbols.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-          {data && <span className={`font-mono text-sm font-semibold ${change >= 0 ? 'text-primary' : 'text-destructive'}`}>{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span>}
+          {data && <span className={`font-mono text-sm font-semibold ${change >= 0 ? 'text-primary' : 'text-destructive'}`}>{change >= 0 ? '+' : ''}{change.toFixed(2)}% <span className="font-sans font-normal text-muted-foreground">range</span></span>}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Market feed
+          </span>
           {isValidating && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader className="size-3 animate-spin" aria-hidden="true" />Updating</span>}
         </div>
         <div className="flex items-center gap-2">
@@ -346,19 +376,61 @@ export function TechnicalCandlestickChart({
           </button>
         ))}
       </nav>
+      {liveStats && data && (
+        <section aria-label="Live chart summary" className="grid grid-cols-2 border-b border-border bg-background/40 sm:grid-cols-4">
+          <div className="border-b border-r border-border px-4 py-3 sm:border-b-0 sm:px-5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Latest price</p>
+            <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-foreground">{formattedPrice.format(data.livePrice)}</p>
+          </div>
+          <div className="border-b border-border px-4 py-3 sm:border-b-0 sm:border-r sm:px-5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Current candle</p>
+            <p className="mt-1 font-mono text-xs text-foreground">O {formattedPrice.format(liveStats.current.open)} · H {formattedPrice.format(liveStats.current.high)}</p>
+            <p className="font-mono text-xs text-muted-foreground">L {formattedPrice.format(liveStats.current.low)} · C {formattedPrice.format(liveStats.current.close)}</p>
+          </div>
+          <div className="border-r border-border px-4 py-3 sm:px-5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">20-candle range</p>
+            <p className="mt-1 font-mono text-xs text-foreground">H {formattedPrice.format(liveStats.high20)}</p>
+            <p className="font-mono text-xs text-muted-foreground">L {formattedPrice.format(liveStats.low20)}</p>
+          </div>
+          <div className="px-4 py-3 sm:px-5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Feed timestamp</p>
+            <p className="mt-1 font-mono text-sm font-medium text-foreground">{new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</p>
+            <p className="text-[11px] text-muted-foreground">{data.source} · refreshes every 5s</p>
+          </div>
+        </section>
+      )}
       <div className="relative">
         <div ref={chartContainer} className="h-[320px] w-full sm:h-[390px]" />
         {isLoading && <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-background/75 text-sm text-muted-foreground"><Loader className="size-4 animate-spin text-primary" />Loading candles</div>}
-        {error && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
+        {error && !data && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>
+      {liveStats && (
+        <section aria-label="Technical indicators" className="border-t border-border bg-background/40 px-4 py-4 sm:px-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Technical snapshot</h3>
+              <p className="text-xs text-muted-foreground">Calculated from the selected live candles · {timeframes.find(item => item.value === timeframe)?.label}</p>
+            </div>
+            <span className="rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">{liveStats.trend}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">SMA · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma20 === null ? 'Building history' : formattedPrice.format(liveStats.sma20)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">SMA · 50</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma50 === null ? 'Building history' : formattedPrice.format(liveStats.sma50)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">RSI · 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.rsi.toFixed(1)} <span className="font-sans text-xs font-normal text-muted-foreground">{liveStats.rsi >= 70 ? 'Overbought' : liveStats.rsi <= 30 ? 'Oversold' : 'Neutral'}</span></p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Latest volume</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(liveStats.volume)}</p></div>
+          </div>
+        </section>
+      )}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
-        <span>{data ? `${data.name} · ${data.instrument} (${data.providerSymbol})` : symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Live API: {data?.source ?? 'Yahoo Finance'}</span>
-        <span>Volume · green up / red down</span>
-        {data && !error
-          ? <time className="font-mono text-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
-            Live price {formattedPrice.format(data.livePrice)} {data.symbol === 'GOLD' ? 'USD/oz' : 'USD'} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-          </time>
-          : error ? <span className="font-mono text-destructive">Live price unavailable</span> : null}
+        <span>{data ? `${data.name} · ${data.instrument} (${data.providerSymbol})` : symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Source: {data?.source ?? 'Yahoo Finance'}</span>
+        <span>Auto-refresh · 5 seconds</span>
+        {data && error
+          ? <span role="status" className="font-mono text-destructive">Showing last successful quote · refresh failed</span>
+          : data
+            ? <time className="font-mono text-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
+              Quote {formattedPrice.format(data.livePrice)} {data.symbol === 'GOLD' ? 'USD/oz' : 'USD'} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+            </time>
+            : null}
       </footer>
       {smartMoneyEnabled && smartMoney && (
         <section aria-label="Smart Money Concepts analysis" className="border-t border-border bg-background/60 p-4 sm:p-5">

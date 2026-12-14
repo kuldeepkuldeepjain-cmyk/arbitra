@@ -143,6 +143,7 @@ export async function POST(request: Request) {
       asset: market.name,
       instrument: market.instrument,
       providerSymbol: market.providerSymbol,
+      currency: market.currency,
       timeframe: market.timeframe,
       candlesAvailable: candles.length,
       latestCandle: latest,

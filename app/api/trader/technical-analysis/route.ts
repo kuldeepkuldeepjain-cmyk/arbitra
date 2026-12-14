@@ -2,6 +2,7 @@ import { generateText, gateway } from 'ai'
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { auth } from '@/lib/auth'
+import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import {
   getAnalysisAsset,
   getChartMarketData,
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
     const closes = candles.map(candle => candle.close)
     const latest = candles[candles.length - 1]
     const recent = candles.slice(-20)
+    const smartMoney = analyzeSmartMoney(candles)
     const sma = (period: number) => closes.length >= period
       ? closes.slice(-period).reduce((sum, close) => sum + close, 0) / period
       : null
@@ -121,6 +123,8 @@ export async function POST(request: Request) {
       source: 'Yahoo Finance',
       symbol: market.symbol,
       asset: market.name,
+      instrument: market.instrument,
+      providerSymbol: market.providerSymbol,
       timeframe: market.timeframe,
       candlesAvailable: candles.length,
       latestCandle: latest,
@@ -129,6 +133,7 @@ export async function POST(request: Request) {
       sma50: sma(50),
       support20: Math.min(...recent.map(candle => candle.low)),
       resistance20: Math.max(...recent.map(candle => candle.high)),
+      smartMoney,
       recentCandles: candles.slice(-40),
       updatedAt: market.updatedAt,
     }
@@ -140,8 +145,9 @@ export async function POST(request: Request) {
         system: [
           'You are a cautious technical analyst. Interpret only the supplied market candles and calculated facts for the selected asset and timeframe.',
           'Never invent prices, indicators, events, or certainty. Use the supplied price levels exactly when referencing them.',
-          'Give a compact report with: directional bias (bullish, bearish, or neutral), trend and momentum, nearby support and resistance, and a conditional entry/stop/T1/T2/T3 scenario only if the data supports one.',
-          'Explain the technical reason and the invalidation risk. Do not tell the reader to buy or sell; this is not personalized financial advice and does not execute trades.',
+          'Give a compact report with: directional bias, trend and momentum, nearby support and resistance, and a conditional entry/stop/T1/T2/T3 scenario only if the supplied SMC analysis confirms one.',
+          'Use the supplied smartMoney entry, stopLoss, and targets exactly; never invent or recalculate these levels. If smartMoney.entry, stopLoss, or targets are null, state that there is no confirmed SMC entry and the trader should wait for structure plus a valid untouched fair value gap.',
+          'Explain the structure break, liquidity sweep/FVG context, entry condition, and invalidation risk. Do not tell the reader to buy or sell; this is not personalized financial advice and does not execute trades.',
           'If signals conflict, explicitly say there is no clear setup. Use concise bullets and end with a short uncertainty disclaimer.',
         ].join(' '),
         prompt: `Analyze this ${market.timeframe} chart snapshot. These are verified server-calculated values; candles are Unix timestamps and OHLCV.\n${JSON.stringify(marketFacts)}`,

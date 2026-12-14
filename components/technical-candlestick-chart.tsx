@@ -69,8 +69,8 @@ export function TechnicalCandlestickChart({
   const lastDataKey = useRef<string | null>(null)
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
   const [volumeEnabled, setVolumeEnabled] = useState(true)
-  const [sma20Enabled, setSma20Enabled] = useState(false)
-  const [sma50Enabled, setSma50Enabled] = useState(false)
+  const [sma20Enabled, setSma20Enabled] = useState(true)
+  const [sma50Enabled, setSma50Enabled] = useState(true)
   const [chartHeight, setChartHeight] = useState(420)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {

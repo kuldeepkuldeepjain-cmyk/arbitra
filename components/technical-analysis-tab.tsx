@@ -55,6 +55,29 @@ function trendStyle(trend: TechnicalAsset['trend']) {
   return 'border-secondary/25 bg-secondary/10 text-secondary'
 }
 
+function ReportText({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col gap-3 text-sm leading-relaxed text-foreground">
+      {text.split('\n').map((line, index) => {
+        const content = line.trim()
+        if (!content) return null
+        if (content.startsWith('## ')) {
+          return <h3 key={index} className="mt-2 text-sm font-semibold tracking-tight text-foreground">{content.slice(3)}</h3>
+        }
+        if (content.startsWith('- ') || content.startsWith('* ')) {
+          return (
+            <p key={index} className="flex gap-2 pl-1 text-muted-foreground">
+              <span aria-hidden="true" className="text-primary">•</span>
+              <span>{content.slice(2)}</span>
+            </p>
+          )
+        }
+        return <p key={index} className="text-muted-foreground">{content}</p>
+      })}
+    </div>
+  )
+}
+
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-background p-3">
@@ -203,7 +226,7 @@ export function TechnicalAnalysisTab() {
             Technical Analysis
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Explore live candlesticks and generate an AI technical read on 5m, 15m, 1h, 4h, or daily charts.
+            A clearer view of live price action, chart-based indicators, market structure, and on-demand analysis.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -237,10 +260,10 @@ export function TechnicalAnalysisTab() {
           <div>
             <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
               <Bot className="size-5 text-primary" aria-hidden="true" />
-              AI technical analysis
+              AI chart read
             </CardTitle>
             <CardDescription className="mt-1 leading-relaxed">
-              Analyze {symbol} on the selected {timeframe === '1d' ? 'daily' : timeframe} timeframe using the chart candles.
+              On-demand interpretation of {symbol} candles, structure, momentum, and key levels on the selected {timeframe === '1d' ? 'daily' : timeframe} timeframe.
             </CardDescription>
           </div>
           <Button type="button" onClick={generateReport} disabled={generating} className="shrink-0">
@@ -260,7 +283,7 @@ export function TechnicalAnalysisTab() {
                 {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()} · {report.source === 'ai' ? 'AI report' : 'Live-candle report'}
               </p>
               {report.warning && <p role="status" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">{report.warning}</p>}
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{report.text}</p>
+              <ReportText text={report.text} />
             </div>
           ) : (
             <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">
@@ -274,21 +297,30 @@ export function TechnicalAnalysisTab() {
         </CardContent>
       </Card>
 
-      {isLoading && !data ? (
-        <div role="status" className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm text-muted-foreground">
-          <Loader className="size-4 animate-spin text-primary" aria-hidden="true" />
-          Loading daily market data…
-        </div>
-      ) : data ? (
-        <>
-          <div className="grid gap-3 lg:grid-cols-3">
-            {data.assets.map(asset => <AssetCard key={asset.symbol} asset={asset} />)}
+      <section aria-labelledby="daily-overview-title" className="flex flex-col gap-3">
+        <header className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="daily-overview-title" className="text-lg font-semibold tracking-tight text-foreground">Daily market overview</h2>
+            <p className="text-sm text-muted-foreground">Cross-asset context from daily candles, separate from the selected chart timeframe.</p>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Source: {data.source} · {data.timeframe}. Gold is represented by COMEX gold futures (GC=F), not spot gold; quotes may be delayed.
-          </p>
-        </>
-      ) : null}
+          {data && <span className="text-xs text-muted-foreground">Updated {new Date(data.updatedAt).toLocaleTimeString()}</span>}
+        </header>
+        {isLoading && !data ? (
+          <div role="status" className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm text-muted-foreground">
+            <Loader className="size-4 animate-spin text-primary" aria-hidden="true" />
+            Loading daily market data…
+          </div>
+        ) : data ? (
+          <>
+            <div className="grid gap-3 lg:grid-cols-3">
+              {data.assets.map(asset => <AssetCard key={asset.symbol} asset={asset} />)}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Source: {data.source} · {data.timeframe}. Gold is represented by COMEX gold futures (GC=F), not spot gold; provider quotes may be delayed.
+            </p>
+          </>
+        ) : null}
+      </section>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Technical indicators are informational estimates, not a guarantee of future performance or personalized financial advice.

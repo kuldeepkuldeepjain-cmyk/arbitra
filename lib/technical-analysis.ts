@@ -39,6 +39,8 @@ export type MarketCandle = { time: number; open: number; high: number; low: numb
 export type ChartMarketData = {
   symbol: string
   name: string
+  instrument: string
+  providerSymbol: string
   timeframe: AnalysisTimeframe
   candles: MarketCandle[]
   livePrice: number
@@ -338,6 +340,8 @@ export async function getChartMarketData(symbol: string, timeframe: AnalysisTime
   return {
     symbol: asset.symbol,
     name: asset.name,
+    instrument: asset.instrument,
+    providerSymbol: asset.yahooSymbol,
     timeframe,
     candles: normalizedCandles.slice(-1500),
     livePrice,

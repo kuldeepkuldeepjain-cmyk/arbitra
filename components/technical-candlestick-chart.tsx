@@ -16,7 +16,8 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { AlertTriangle, Loader, RefreshCw } from 'lucide-react'
+import { AlertTriangle, BarChart3, Loader, RefreshCw, X } from 'lucide-react'
+import { Dialog } from '@base-ui/react/dialog'
 import { Button } from '@/components/ui/button'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import type { AnalysisTimeframe, ChartMarketData } from '@/lib/technical-analysis'
@@ -32,7 +33,7 @@ const timeframes: { value: AnalysisTimeframe; label: string }[] = [
 const symbols = [
   { value: 'BTC', label: 'Bitcoin · BTC' },
   { value: 'ETH', label: 'Ether · ETH' },
-  { value: 'GOLD', label: 'Gold · GC=F' },
+  { value: 'GOLD', label: 'Gold · COMEX futures' },
 ]
 
 async function loadChart(url: string): Promise<ChartMarketData> {
@@ -172,7 +173,9 @@ export function TechnicalCandlestickChart({
       }
       addLevel(smartMoney.entry, 'Entry', '#26c99a')
       addLevel(smartMoney.stopLoss, 'SL', '#ef596a')
-      addLevel(smartMoney.targets?.[0] ?? null, 'TP1', '#26c99a')
+      addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', '#26c99a')
+      addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', '#26c99a')
+      addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', '#26c99a')
 
       if (smartMoney.structure !== 'Range') {
         markers.push({
@@ -219,6 +222,103 @@ export function TechnicalCandlestickChart({
           {isValidating && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader className="size-3 animate-spin" aria-hidden="true" />Updating</span>}
         </div>
         <div className="flex items-center gap-2">
+          <Dialog.Root>
+            <Dialog.Trigger className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <BarChart3 data-icon="inline-start" aria-hidden="true" />
+              Analysis
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Backdrop className="fixed inset-0 bg-black/60 backdrop-blur-sm data-starting-style:opacity-0 data-ending-style:opacity-0" />
+              <Dialog.Viewport className="fixed inset-0 flex items-center justify-center overflow-y-auto p-3 sm:p-6">
+                <Dialog.Popup className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl outline-none sm:max-h-[calc(100dvh-3rem)] sm:p-6">
+                  <header className="flex items-start justify-between gap-4">
+                    <div>
+                      <Dialog.Title className="text-lg font-semibold text-foreground sm:text-xl">
+                        {data ? `${data.name} · SMC analysis` : 'SMC analysis'}
+                      </Dialog.Title>
+                      <Dialog.Description className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        {data ? `${data.instrument} (${data.providerSymbol}) · ${timeframes.find(item => item.value === timeframe)?.label} candles` : 'Calculated from the selected instrument and timeframe candles.'}
+                      </Dialog.Description>
+                    </div>
+                    <Dialog.Close aria-label="Close analysis" className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <X aria-hidden="true" />
+                    </Dialog.Close>
+                  </header>
+
+                  {data && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
+                    <span className="text-xs font-medium text-muted-foreground">Latest live quote</span>
+                    <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)} {data.symbol === 'GOLD' ? 'USD / troy oz' : 'USD'}</span>
+                  </div>}
+
+                  {smartMoney ? (
+                    <>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Structure and bias</p>
+                          <p className="mt-1 text-sm font-semibold text-foreground">{smartMoney.structure} · {smartMoney.bias}</p>
+                        </div>
+                        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${smartMoney.entry !== null ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border bg-muted text-muted-foreground'}`}>
+                          {smartMoney.entry !== null ? 'Conditional setup' : 'Wait for confirmation'}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                        <div className="rounded-lg border border-primary/25 bg-primary/5 p-3">
+                          <p className="text-xs text-muted-foreground">Entry · FVG midpoint</p>
+                          <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.entry === null ? '—' : formattedPrice.format(smartMoney.entry)}</p>
+                        </div>
+                        <div className="rounded-lg border border-destructive/25 bg-destructive/5 p-3">
+                          <p className="text-xs text-muted-foreground">Stop loss · SL</p>
+                          <p className="mt-1 font-mono text-sm font-semibold text-destructive">{smartMoney.stopLoss === null ? '—' : formattedPrice.format(smartMoney.stopLoss)}</p>
+                        </div>
+                        {smartMoney.targets?.map((target, index) => (
+                          <div key={`analysis-target-${index + 1}`} className="rounded-lg border border-primary/25 bg-primary/5 p-3">
+                            <p className="text-xs text-muted-foreground">Target · T{index + 1} ({index + 1}R)</p>
+                            <p className="mt-1 font-mono text-sm font-semibold text-primary">{formattedPrice.format(target)}</p>
+                          </div>
+                        ))}
+                        {!smartMoney.targets && <div className="col-span-2 rounded-lg border border-border bg-background p-3 sm:col-span-3">
+                          <p className="text-xs text-muted-foreground">Targets · T1 / T2 / T3</p>
+                          <p className="mt-1 text-sm font-medium text-muted-foreground">Not issued — no valid entry and structural stop combination.</p>
+                        </div>}
+                      </div>
+
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-lg border border-border bg-background p-3">
+                          <p className="text-xs font-medium text-muted-foreground">Entry zone · fair value gap</p>
+                          <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+                            {smartMoney.entryGap ? `${formattedPrice.format(smartMoney.entryGap.lower)} – ${formattedPrice.format(smartMoney.entryGap.upper)} · ${smartMoney.entryGap.direction}` : 'No untouched aligned gap'}
+                          </p>
+                        </div>
+                        <div className="rounded-lg border border-border bg-background p-3">
+                          <p className="text-xs font-medium text-muted-foreground">Confirmed swing levels</p>
+                          <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+                            H {smartMoney.swingHigh ? formattedPrice.format(smartMoney.swingHigh.price) : '—'} · L {smartMoney.swingLow ? formattedPrice.format(smartMoney.swingLow.price) : '—'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-border bg-background p-3.5">
+                        <p className="text-sm font-semibold text-foreground">SMC read</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{smartMoney.setupReason}</p>
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                          {smartMoney.liquiditySweeps.length
+                            ? `Recent liquidity sweeps: ${smartMoney.liquiditySweeps.map(sweep => `${sweep.side} at ${formattedPrice.format(sweep.level)}`).join('; ')}.`
+                            : 'No confirmed liquidity sweep in the recent candle scan.'}
+                          {' '}T1/T2/T3 are risk-multiple projections (1R/2R/3R), not guaranteed liquidity objectives. The entry is conditional, not a live order.
+                        </p>
+                      </div>
+                      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                        Estimates based on the latest fetched candles; the current candle can change. This is educational market information, not personalized financial advice or a promise of future performance.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-5 rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground">Load enough candles to calculate SMC levels.</p>
+                  )}
+                </Dialog.Popup>
+              </Dialog.Viewport>
+            </Dialog.Portal>
+          </Dialog.Root>
           <Button
             type="button"
             variant={smartMoneyEnabled ? 'default' : 'outline'}
@@ -252,11 +352,11 @@ export function TechnicalCandlestickChart({
         {error && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
-        <span>{data?.name ?? symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Live API: {data?.source ?? 'Yahoo Finance'}</span>
+        <span>{data ? `${data.name} · ${data.instrument} (${data.providerSymbol})` : symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Live API: {data?.source ?? 'Yahoo Finance'}</span>
         <span>Volume · green up / red down</span>
         {data && !error
           ? <time className="font-mono text-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
-            Live price {formattedPrice.format(data.livePrice)} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+            Live price {formattedPrice.format(data.livePrice)} {data.symbol === 'GOLD' ? 'USD/oz' : 'USD'} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
           </time>
           : error ? <span className="font-mono text-destructive">Live price unavailable</span> : null}
       </footer>
@@ -299,25 +399,22 @@ export function TechnicalCandlestickChart({
               </p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
-              <p className="text-xs text-muted-foreground">Entry scenario</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.entry !== null ? formattedPrice.format(smartMoney.entry) : 'Wait for break'}</p>
+              <p className="text-xs text-muted-foreground">Entry · FVG midpoint</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.entry !== null ? formattedPrice.format(smartMoney.entry) : 'Wait for setup'}</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Stop loss · SL</p>
               <p className="mt-1 font-mono text-sm font-semibold text-destructive">{smartMoney.stopLoss !== null ? formattedPrice.format(smartMoney.stopLoss) : 'Not confirmed'}</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
-              <p className="text-xs text-muted-foreground">Take profit · TP1 / TP2 / TP3</p>
+              <p className="text-xs text-muted-foreground">Targets · T1 / T2 / T3 (1R / 2R / 3R)</p>
               <p className="mt-1 font-mono text-sm font-semibold text-primary">
                 {smartMoney.targets ? smartMoney.targets.map(target => formattedPrice.format(target)).join(' / ') : 'Not confirmed'}
               </p>
             </div>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            {smartMoney.structure === 'Range'
-              ? 'No close-through of the latest confirmed swing level; wait for a structure break before treating entry, SL, or TP values as a setup.'
-              : 'Scenario uses the latest candle close as entry, the opposite confirmed swing as invalidation, and 1R / 2R / 3R targets. Check candle close and spread before acting.'}
-            {' '}Sweeps are scanned across the latest 30 candles against swing levels confirmed before each candle; the five most recent events are marked. A sweep requires a wick through the level and a close back inside.
+            {smartMoney.setupReason}{' '}Sweeps are scanned across the latest 30 candles against swing levels confirmed before each candle; a sweep requires a wick through the level and a close back inside.
             {' '}SMC marks are educational estimates and do not execute orders. The latest candle may still be forming and can change.
           </p>
         </section>

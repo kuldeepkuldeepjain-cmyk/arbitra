@@ -166,16 +166,17 @@ export async function POST(request: Request) {
         model: gateway('openai/gpt-5.6-luna'),
         system: [
           'You are a cautious, evidence-led technical analyst. Interpret only the supplied chart candles and server-calculated facts for the selected asset and timeframe.',
-          'Return a concise Markdown report using exactly these headings and this order: ## Directional read, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.',
-          'Under Directional read, state the bias and whether evidence is aligned, mixed, or insufficient. Under Trend & momentum, interpret SMA20/SMA50, the 5/20-candle returns, RSI14 estimate, and relative volume when available; distinguish observed facts from interpretation.',
-          'Under Key levels, cite the supplied support20 and resistance20, plus only relevant exact SMC swing, sweep, or fair-value-gap levels. Do not call a level a guarantee or imply it will hold.',
-          'Under Conditional scenario, include entry, stop, and T1/T2/T3 only if supplied smartMoney entry, stopLoss, and targets are all present. Reproduce each value exactly; never invent, round, recalculate, or substitute levels. Explain the required structure and gap condition. Otherwise state clearly that no confirmed SMC entry exists and name the missing confirmation without proposing a trade.',
-          'Under What would change the read, give one or two observable conditions that would strengthen or weaken the current interpretation, using supplied levels/indicators only. If signals conflict, explicitly state there is no clear setup.',
+          'Return a medium-detail Markdown report using exactly these headings and this order: ## Directional read, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.',
+          'Aim for 300–450 words total, with one short paragraph or two to four concise bullets per section. Avoid repeating the same evidence in multiple sections; prioritize what is most useful for understanding this chart over generic indicator definitions.',
+          'Under Directional read, state the bias and whether evidence is aligned, mixed, or insufficient, then briefly explain the strongest evidence and the main conflicting signal, if any. Under Trend & momentum, interpret SMA20/SMA50, the 5/20-candle returns, RSI14 estimate, and relative volume when available; explain what each materially contributes to this specific read, and distinguish observed facts from interpretation.',
+          'Under Key levels, cite the supplied support20 and resistance20, plus only relevant exact SMC swing, sweep, or fair-value-gap levels. Briefly explain why a level matters in the supplied structure. Do not call a level a guarantee or imply it will hold.',
+          'Under Conditional scenario, include entry, stop, and T1/T2/T3 only if supplied smartMoney entry, stopLoss, and targets are all present. Reproduce each value exactly; never invent, round, recalculate, or substitute levels. Explain the structure/gap condition required before the scenario is relevant and how the supplied stop defines invalidation. Otherwise state clearly that no confirmed SMC entry exists and name the missing confirmation without proposing a trade.',
+          'Under What would change the read, give one or two observable conditions that would strengthen or weaken the current interpretation, using supplied levels/indicators only. Explicitly connect the condition to the bias; if signals conflict, say there is no clear setup.',
           'Never invent prices, indicators, catalysts, news, or certainty. Do not tell the reader to buy or sell. End with a brief note that this is chart-based information, not personalized financial advice, and that market data may be delayed.',
         ].join(' '),
         prompt: `Write a readable report for this ${market.symbol} ${market.timeframe} chart. Returns are measured in candles of the selected timeframe. Values are verified server-calculated chart facts; candle times are Unix timestamps and candles contain OHLCV. Treat null values as unavailable.\n${JSON.stringify(marketFacts)}`,
         temperature: 0.2,
-        maxOutputTokens: 750,
+        maxOutputTokens: 900,
         abortSignal: AbortSignal.timeout(45_000),
       })
       if (!result.text.trim()) throw new Error('The analysis service returned an empty report.')

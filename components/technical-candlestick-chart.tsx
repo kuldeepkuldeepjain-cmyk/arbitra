@@ -6,6 +6,8 @@ import {
   CandlestickSeries,
   ColorType,
   HistogramSeries,
+  LineSeries,
+  LineStyle,
   createChart,
   createSeriesMarkers,
   type IChartApi,
@@ -16,7 +18,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { AlertTriangle, BarChart3, Loader, RefreshCw, X } from 'lucide-react'
+import { AlertTriangle, BarChart3, Loader, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { Dialog } from '@base-ui/react/dialog'
 import { Button } from '@/components/ui/button'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
@@ -45,6 +47,56 @@ async function loadChart(url: string): Promise<ChartMarketData> {
   return result as ChartMarketData
 }
 
+function exponentialMovingAverage(values: number[], period: number): Array<number | null> {
+  const output: Array<number | null> = Array(values.length).fill(null)
+  if (values.length < period) return output
+
+  const seed = values.slice(0, period).reduce((sum, value) => sum + value, 0) / period
+  output[period - 1] = seed
+  const multiplier = 2 / (period + 1)
+  for (let index = period; index < values.length; index += 1) {
+    output[index] = values[index] * multiplier + (output[index - 1] as number) * (1 - multiplier)
+  }
+  return output
+}
+
+function relativeStrengthIndex(values: number[], period: number): Array<number | null> {
+  const output: Array<number | null> = Array(values.length).fill(null)
+  for (let index = period; index < values.length; index += 1) {
+    let gains = 0
+    let losses = 0
+    for (let changeIndex = index - period + 1; changeIndex <= index; changeIndex += 1) {
+      const change = values[changeIndex] - values[changeIndex - 1]
+      if (change > 0) gains += change
+      else losses -= change
+    }
+    const averageGain = gains / period
+    const averageLoss = losses / period
+    output[index] = averageLoss === 0 ? (averageGain === 0 ? 50 : 100) : 100 - 100 / (1 + averageGain / averageLoss)
+  }
+  return output
+}
+
+function macdIndicators(values: number[]) {
+  const fast = exponentialMovingAverage(values, 12)
+  const slow = exponentialMovingAverage(values, 26)
+  const macd: Array<number | null> = values.map((_, index) =>
+    fast[index] === null || slow[index] === null ? null : (fast[index] as number) - (slow[index] as number),
+  )
+  const availableMacd = macd.filter((value): value is number => value !== null)
+  const compactSignal = exponentialMovingAverage(availableMacd, 9)
+  const signal: Array<number | null> = Array(values.length).fill(null)
+  let compactIndex = 0
+  for (let index = 0; index < values.length; index += 1) {
+    if (macd[index] !== null) {
+      signal[index] = compactSignal[compactIndex]
+      compactIndex += 1
+    }
+  }
+  const histogram = macd.map((value, index) => value === null || signal[index] === null ? null : value - (signal[index] as number))
+  return { macd, signal, histogram }
+}
+
 export function TechnicalCandlestickChart({
   symbol,
   timeframe,
@@ -59,12 +111,29 @@ export function TechnicalCandlestickChart({
   const chartContainer = useRef<HTMLDivElement>(null)
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const sma20Series = useRef<ISeriesApi<'Line'> | null>(null)
+  const sma50Series = useRef<ISeriesApi<'Line'> | null>(null)
+  const ema20Series = useRef<ISeriesApi<'Line'> | null>(null)
+  const bollingerUpperSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const bollingerLowerSeries = useRef<ISeriesApi<'Line'> | null>(null)
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const rsiSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const macdSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const macdSignalSeries = useRef<ISeriesApi<'Line'> | null>(null)
+  const macdHistogramSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const rsiGuides = useRef<IPriceLine[]>([])
   const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const livePriceLine = useRef<IPriceLine | null>(null)
   const smartMoneyLines = useRef<IPriceLine[]>([])
   const lastDataKey = useRef<string | null>(null)
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
+  const [volumeEnabled, setVolumeEnabled] = useState(true)
+  const [sma20Enabled, setSma20Enabled] = useState(true)
+  const [sma50Enabled, setSma50Enabled] = useState(true)
+  const [ema20Enabled, setEma20Enabled] = useState(false)
+  const [bollingerEnabled, setBollingerEnabled] = useState(false)
+  const [chartHeight, setChartHeight] = useState(420)
+  const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(110)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: 5000,
@@ -77,21 +146,65 @@ export function TechnicalCandlestickChart({
     const candles = data.candles
     const closes = candles.map(candle => candle.close)
     const recent = candles.slice(-20)
-    const changes = closes.slice(-15).slice(1).map((close, index) => close - closes.slice(-15)[index])
-    const gains = changes.reduce((sum, change) => sum + Math.max(0, change), 0)
-    const losses = changes.reduce((sum, change) => sum + Math.max(0, -change), 0)
-    const rsi = losses === 0 ? (gains === 0 ? 50 : 100) : 100 - 100 / (1 + gains / losses)
+    const rsiValues = relativeStrengthIndex(closes, 14)
+    const rsi = rsiValues[rsiValues.length - 1] ?? 50
     const sma20 = closes.length >= 20 ? closes.slice(-20).reduce((sum, close) => sum + close, 0) / 20 : null
     const sma50 = closes.length >= 50 ? closes.slice(-50).reduce((sum, close) => sum + close, 0) / 50 : null
+    const ema20Values = exponentialMovingAverage(closes, 20)
+    const ema20 = ema20Values[ema20Values.length - 1]
+    const macdValues = macdIndicators(closes)
+    const macd = macdValues.macd[macdValues.macd.length - 1] ?? null
+    const macdSignal = macdValues.signal[macdValues.signal.length - 1] ?? null
+    const macdHistogram = macdValues.histogram[macdValues.histogram.length - 1] ?? null
+    const bollingerMiddle = sma20
+    const bollingerDeviation = bollingerMiddle === null ? null : Math.sqrt(
+      closes.slice(-20).reduce((sum, close) => sum + (close - bollingerMiddle) ** 2, 0) / 20,
+    )
+    const bollingerUpper = bollingerMiddle !== null && bollingerDeviation !== null ? bollingerMiddle + 2 * bollingerDeviation : null
+    const bollingerLower = bollingerMiddle !== null && bollingerDeviation !== null ? bollingerMiddle - 2 * bollingerDeviation : null
+    const current = candles[candles.length - 1]
+    const trueRanges = candles.slice(1).map((candle, index) => Math.max(
+      candle.high - candle.low,
+      Math.abs(candle.high - candles[index].close),
+      Math.abs(candle.low - candles[index].close),
+    ))
+    const recentTrueRanges = trueRanges.slice(-14)
+    const atr14 = recentTrueRanges.length === 14
+      ? recentTrueRanges.reduce((sum, range) => sum + range, 0) / 14
+      : null
+    const priorVolumes = candles.slice(-21, -1).map(candle => candle.volume).filter(volume => volume > 0)
+    const averageVolume = priorVolumes.length ? priorVolumes.reduce((sum, volume) => sum + volume, 0) / priorVolumes.length : null
+    const relativeVolume = priorVolumes.length === 20 && averageVolume && current.volume > 0 ? current.volume / averageVolume : null
+    const bollingerPosition = bollingerUpper === null || bollingerLower === null
+      ? 'Building history'
+      : current.close > bollingerUpper
+        ? 'Above upper band'
+        : current.close < bollingerLower
+          ? 'Below lower band'
+          : 'Inside bands'
     return {
-      current: candles[candles.length - 1],
+      current,
       high20: Math.max(...recent.map(candle => candle.high)),
       low20: Math.min(...recent.map(candle => candle.low)),
       rsi,
       sma20,
       sma50,
-      volume: candles[candles.length - 1].volume,
+      ema20,
+      macd,
+      macdSignal,
+      macdHistogram,
+      atr14,
+      bollingerUpper,
+      bollingerLower,
+      bollingerPosition,
+      bollingerWidthPercent: bollingerMiddle && bollingerUpper !== null && bollingerLower !== null
+        ? ((bollingerUpper - bollingerLower) / bollingerMiddle) * 100
+        : null,
+      relativeVolume,
+      averageVolume,
+      volume: current.volume,
       trend: sma20 === null || sma50 === null ? 'Building history' : sma20 > sma50 ? 'Bullish structure' : sma20 < sma50 ? 'Bearish structure' : 'Neutral structure',
+      macdDirection: macd === null || macdSignal === null ? 'Building history' : macd >= macdSignal ? 'Bullish momentum' : 'Bearish momentum',
     }
   }, [data])
 
@@ -114,9 +227,11 @@ export function TechnicalCandlestickChart({
         vertLines: { color: 'rgba(255,255,255,0.055)' },
         horzLines: { color: 'rgba(255,255,255,0.055)' },
       },
-      rightPriceScale: { borderColor: 'rgba(255,255,255,0.12)' },
-      timeScale: { borderColor: 'rgba(255,255,255,0.12)', timeVisible: true, secondsVisible: false },
-      crosshair: { vertLine: { color: 'rgba(98,169,232,0.45)' }, horzLine: { color: 'rgba(98,169,232,0.45)' } },
+      rightPriceScale: { borderColor: 'rgba(255,255,255,0.12)', autoScale: true },
+      timeScale: { borderColor: 'rgba(255,255,255,0.12)', timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+      crosshair: { vertLine: { color: 'rgba(98,169,232,0.55)' }, horzLine: { color: 'rgba(98,169,232,0.55)' } },
     })
     candleSeries.current = chart.addSeries(CandlestickSeries, {
       upColor: '#26c99a',
@@ -128,6 +243,49 @@ export function TechnicalCandlestickChart({
       priceLineVisible: true,
       lastValueVisible: true,
     })
+    sma20Series.current = chart.addSeries(LineSeries, {
+      color: '#62a9e8',
+      lineWidth: 2,
+      title: 'SMA 20',
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    })
+    sma50Series.current = chart.addSeries(LineSeries, {
+      color: '#b7bdc7',
+      lineWidth: 2,
+      title: 'SMA 50',
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    })
+    ema20Series.current = chart.addSeries(LineSeries, {
+      color: '#26c99a',
+      lineWidth: 2,
+      title: 'EMA 20',
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+      visible: false,
+    })
+    bollingerUpperSeries.current = chart.addSeries(LineSeries, {
+      color: 'rgba(98,169,232,0.65)',
+      lineWidth: 1,
+      title: 'BB upper',
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      visible: false,
+    })
+    bollingerLowerSeries.current = chart.addSeries(LineSeries, {
+      color: 'rgba(98,169,232,0.65)',
+      lineWidth: 1,
+      title: 'BB lower',
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      visible: false,
+    })
     markerPlugin.current = createSeriesMarkers(candleSeries.current, [])
     volumeSeries.current = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
@@ -136,20 +294,85 @@ export function TechnicalCandlestickChart({
       priceLineVisible: false,
     })
     chart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } })
+
+    const rsiPaneIndex = chart.addPane().paneIndex()
+    chart.panes()[rsiPaneIndex].setHeight(110)
+    rsiSeries.current = chart.addSeries(LineSeries, {
+      color: '#62a9e8',
+      lineWidth: 2,
+      title: 'RSI 14',
+      priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    }, rsiPaneIndex)
+    rsiGuides.current = [
+      { price: 70, color: 'rgba(239,89,106,0.55)', title: '70' },
+      { price: 50, color: 'rgba(183,189,199,0.3)', title: '' },
+      { price: 30, color: 'rgba(38,201,154,0.55)', title: '30' },
+    ].map(guide => rsiSeries.current!.createPriceLine({
+      price: guide.price,
+      color: guide.color,
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: guide.title !== '',
+      title: guide.title,
+    }))
+
+    const macdPaneIndex = chart.addPane().paneIndex()
+    chart.panes()[macdPaneIndex].setHeight(110)
+    macdHistogramSeries.current = chart.addSeries(HistogramSeries, {
+      color: '#26c99a',
+      priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+      lastValueVisible: false,
+      priceLineVisible: false,
+    }, macdPaneIndex)
+    macdSeries.current = chart.addSeries(LineSeries, {
+      color: '#62a9e8',
+      lineWidth: 2,
+      title: 'MACD',
+      priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    }, macdPaneIndex)
+    macdSignalSeries.current = chart.addSeries(LineSeries, {
+      color: '#b7bdc7',
+      lineWidth: 1,
+      title: 'Signal',
+      priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
+      priceLineVisible: false,
+      lastValueVisible: true,
+      crosshairMarkerVisible: false,
+    }, macdPaneIndex)
+
     chartApi.current = chart
-    const observer = new ResizeObserver(() => chart.timeScale().fitContent())
-    observer.observe(chartContainer.current)
     return () => {
-      observer.disconnect()
       chartApi.current = null
       candleSeries.current = null
+      sma20Series.current = null
+      sma50Series.current = null
+      ema20Series.current = null
+      bollingerUpperSeries.current = null
+      bollingerLowerSeries.current = null
       volumeSeries.current = null
+      rsiSeries.current = null
+      macdSeries.current = null
+      macdSignalSeries.current = null
+      macdHistogramSeries.current = null
+      rsiGuides.current = []
       markerPlugin.current = null
       livePriceLine.current = null
       smartMoneyLines.current = []
       chart.remove()
     }
   }, [])
+
+  useEffect(() => {
+    const panes = chartApi.current?.panes()
+    panes?.[1]?.setHeight(indicatorPaneHeight)
+    panes?.[2]?.setHeight(indicatorPaneHeight)
+  }, [indicatorPaneHeight])
 
   useEffect(() => {
     if (!data || !chartApi.current || !candleSeries.current || !volumeSeries.current) return
@@ -161,6 +384,56 @@ export function TechnicalCandlestickChart({
       low: candle.low,
       close: candle.close,
     })))
+    const makeAverage = (period: number) => data.candles.flatMap((candle, index) => {
+      if (index < period - 1) return []
+      const window = data.candles.slice(index - period + 1, index + 1)
+      return [{
+        time: candle.time as UTCTimestamp,
+        value: window.reduce((sum, item) => sum + item.close, 0) / period,
+      }]
+    })
+    sma20Series.current?.setData(makeAverage(20))
+    sma50Series.current?.setData(makeAverage(50))
+    const closes = data.candles.map(candle => candle.close)
+    const ema20Values = exponentialMovingAverage(closes, 20)
+    ema20Series.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = ema20Values[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    const rsiValues = relativeStrengthIndex(closes, 14)
+    rsiSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = rsiValues[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    const macdValues = macdIndicators(closes)
+    macdSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = macdValues.macd[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    macdSignalSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = macdValues.signal[index]
+      return value === null ? [] : [{ time: candle.time as UTCTimestamp, value }]
+    }))
+    macdHistogramSeries.current?.setData(data.candles.flatMap((candle, index) => {
+      const value = macdValues.histogram[index]
+      return value === null ? [] : [{
+        time: candle.time as UTCTimestamp,
+        value,
+        color: value >= 0 ? 'rgba(38,201,154,0.65)' : 'rgba(239,89,106,0.65)',
+      }]
+    }))
+    const bollingerBand = (direction: 'upper' | 'lower') => data.candles.flatMap((candle, index) => {
+      if (index < 19) return []
+      const window = closes.slice(index - 19, index + 1)
+      const middle = window.reduce((sum, close) => sum + close, 0) / 20
+      const deviation = Math.sqrt(window.reduce((sum, close) => sum + (close - middle) ** 2, 0) / 20)
+      return [{
+        time: candle.time as UTCTimestamp,
+        value: direction === 'upper' ? middle + 2 * deviation : middle - 2 * deviation,
+      }]
+    })
+    bollingerUpperSeries.current?.setData(bollingerBand('upper'))
+    bollingerLowerSeries.current?.setData(bollingerBand('lower'))
     livePriceLine.current = candleSeries.current.createPriceLine({
       price: data.livePrice,
       title: 'Live price',
@@ -230,6 +503,15 @@ export function TechnicalCandlestickChart({
       lastDataKey.current = dataKey
     }
   }, [data, smartMoney, smartMoneyEnabled])
+
+  useEffect(() => {
+    volumeSeries.current?.applyOptions({ visible: volumeEnabled })
+    sma20Series.current?.applyOptions({ visible: sma20Enabled })
+    sma50Series.current?.applyOptions({ visible: sma50Enabled })
+    ema20Series.current?.applyOptions({ visible: ema20Enabled })
+    bollingerUpperSeries.current?.applyOptions({ visible: bollingerEnabled })
+    bollingerLowerSeries.current?.applyOptions({ visible: bollingerEnabled })
+  }, [volumeEnabled, sma20Enabled, sma50Enabled, ema20Enabled, bollingerEnabled])
 
   const first = data?.candles[0]
   const change = data && first ? ((data.livePrice - first.open) / first.open) * 100 : 0
@@ -378,6 +660,53 @@ export function TechnicalCandlestickChart({
           </button>
         ))}
       </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/40 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart indicators">
+          <Button type="button" size="sm" variant={volumeEnabled ? 'default' : 'outline'} aria-pressed={volumeEnabled} onClick={() => setVolumeEnabled(enabled => !enabled)}>
+            Volume
+          </Button>
+          <Button type="button" size="sm" variant={sma20Enabled ? 'default' : 'outline'} aria-pressed={sma20Enabled} onClick={() => setSma20Enabled(enabled => !enabled)}>
+            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />SMA 20
+          </Button>
+          <Button type="button" size="sm" variant={sma50Enabled ? 'default' : 'outline'} aria-pressed={sma50Enabled} onClick={() => setSma50Enabled(enabled => !enabled)}>
+            <span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />SMA 50
+          </Button>
+          <Button type="button" size="sm" variant={ema20Enabled ? 'default' : 'outline'} aria-pressed={ema20Enabled} onClick={() => setEma20Enabled(enabled => !enabled)}>
+            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />EMA 20
+          </Button>
+          <Button type="button" size="sm" variant={bollingerEnabled ? 'default' : 'outline'} aria-pressed={bollingerEnabled} onClick={() => setBollingerEnabled(enabled => !enabled)}>
+            Bollinger
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Price panel height</label>
+          <select
+            id="market-chart-height"
+            value={chartHeight}
+            onChange={event => setChartHeight(Number(event.target.value))}
+            className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value={340}>Compact</option>
+            <option value={420}>Standard</option>
+            <option value={520}>Expanded</option>
+          </select>
+          <label htmlFor="market-indicator-height" className="text-xs font-medium text-muted-foreground">Indicator panes</label>
+          <select
+            id="market-indicator-height"
+            value={indicatorPaneHeight}
+            onChange={event => setIndicatorPaneHeight(Number(event.target.value))}
+            className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value={80}>Compact</option>
+            <option value={110}>Standard</option>
+            <option value={150}>Expanded</option>
+          </select>
+          <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} aria-label="Fit all candles in chart">
+            <RotateCcw data-icon="inline-start" aria-hidden="true" />Fit
+          </Button>
+        </div>
+        <p className="w-full text-[11px] leading-relaxed text-muted-foreground sm:w-auto">Drag to pan · scroll or pinch to zoom · drag price scale to adjust</p>
+      </div>
       {liveStats && data && (
         <section aria-label="Live chart summary" className="grid grid-cols-2 border-b border-border bg-background/40 sm:grid-cols-4">
           <div className="border-b border-r border-border px-4 py-3 sm:border-b-0 sm:px-5">
@@ -397,12 +726,20 @@ export function TechnicalCandlestickChart({
           <div className="px-4 py-3 sm:px-5">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Feed timestamp</p>
             <p className="mt-1 font-mono text-sm font-medium text-foreground">{new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</p>
-            <p className="text-[11px] text-muted-foreground">{data.source} · refreshes every 5s</p>
+            <p className="text-[11px] text-muted-foreground">Fetched {new Date(data.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · quotes may be delayed</p>
           </div>
         </section>
       )}
       <div className="relative">
-        <div ref={chartContainer} className="h-[320px] w-full sm:h-[390px]" />
+        <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + indicatorPaneHeight * 2}px` }} />
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>
+          <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">RSI · 14</span>
+          <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats ? liveStats.rsi.toFixed(1) : '—'}</span>
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + indicatorPaneHeight + 5}px` }}>
+          <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">MACD · 12 / 26 / 9</span>
+          <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats?.macd === null || liveStats?.macd === undefined ? '—' : formattedPrice.format(liveStats.macd)}</span>
+        </div>
         {isLoading && <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-background/75 text-sm text-muted-foreground"><Loader className="size-4 animate-spin text-primary" />Loading candles</div>}
         {error && !data && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>
@@ -411,15 +748,20 @@ export function TechnicalCandlestickChart({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Technical snapshot</h3>
-              <p className="text-xs text-muted-foreground">Calculated from the selected live candles · {timeframes.find(item => item.value === timeframe)?.label}</p>
+              <p className="text-xs text-muted-foreground">Selected timeframe · updates every 5 seconds · provider quotes may be delayed</p>
             </div>
             <span className="rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">{liveStats.trend}</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">SMA · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma20 === null ? 'Building history' : formattedPrice.format(liveStats.sma20)}</p></div>
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">SMA · 50</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma50 === null ? 'Building history' : formattedPrice.format(liveStats.sma50)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">EMA · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.ema20 === null ? 'Building history' : formattedPrice.format(liveStats.ema20)}</p></div>
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">RSI · 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.rsi.toFixed(1)} <span className="font-sans text-xs font-normal text-muted-foreground">{liveStats.rsi >= 70 ? 'Overbought' : liveStats.rsi <= 30 ? 'Oversold' : 'Neutral'}</span></p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Latest volume</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(liveStats.volume)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">MACD · 12/26/9</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.macd === null || liveStats.macdSignal === null ? 'Building history' : `${liveStats.macdDirection} · ${formattedPrice.format(liveStats.macd)}`}</p><p className="text-[11px] text-muted-foreground">Signal {liveStats.macdSignal === null ? '—' : formattedPrice.format(liveStats.macdSignal)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">MACD histogram</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.macdHistogram === null ? 'Building history' : `${liveStats.macdHistogram >= 0 ? '+' : ''}${liveStats.macdHistogram.toFixed(4)}`}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">ATR · 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.atr14 === null ? 'Building history' : formattedPrice.format(liveStats.atr14)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Bollinger · 20, 2σ</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.bollingerPosition}</p><p className="text-[11px] text-muted-foreground">Width {liveStats.bollingerWidthPercent === null ? '—' : `${liveStats.bollingerWidthPercent.toFixed(2)}%`}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Relative volume · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.relativeVolume === null ? 'Unavailable' : `${liveStats.relativeVolume.toFixed(2)}× average`}</p><p className="text-[11px] text-muted-foreground">Current candle vs prior 20</p></div>
           </div>
         </section>
       )}

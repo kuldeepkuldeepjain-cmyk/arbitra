@@ -1,10 +1,18 @@
 import type { MarketCandle } from '@/lib/technical-analysis'
 
+export type LiquiditySweep = {
+  side: 'Buy-side' | 'Sell-side'
+  level: number
+  wick: number
+  time: number
+}
+
 export type SmartMoneyAnalysis = {
   bias: 'Bullish' | 'Bearish' | 'Neutral'
   structure: 'Bullish break' | 'Bearish break' | 'Range'
   swingHigh: { price: number; time: number } | null
   swingLow: { price: number; time: number } | null
+  liquiditySweeps: LiquiditySweep[]
   fairValueGap: { direction: 'Bullish' | 'Bearish'; lower: number; upper: number; time: number } | null
   entry: number | null
   stopLoss: number | null
@@ -39,6 +47,14 @@ export function analyzeSmartMoney(candles: MarketCandle[]): SmartMoneyAnalysis |
   const bullishBreak = Boolean(swingHigh && latest.close > swingHigh.price)
   const bearishBreak = Boolean(swingLow && latest.close < swingLow.price)
   const bias: SmartMoneyAnalysis['bias'] = bullishBreak ? 'Bullish' : bearishBreak ? 'Bearish' : 'Neutral'
+  const liquiditySweeps: LiquiditySweep[] = []
+
+  if (swingHigh && latest.high > swingHigh.price && latest.close < swingHigh.price) {
+    liquiditySweeps.push({ side: 'Buy-side', level: swingHigh.price, wick: latest.high, time: latest.time })
+  }
+  if (swingLow && latest.low < swingLow.price && latest.close > swingLow.price) {
+    liquiditySweeps.push({ side: 'Sell-side', level: swingLow.price, wick: latest.low, time: latest.time })
+  }
 
   let fairValueGap: SmartMoneyAnalysis['fairValueGap'] = null
   const gapStart = Math.max(2, candles.length - 40)
@@ -74,6 +90,7 @@ export function analyzeSmartMoney(candles: MarketCandle[]): SmartMoneyAnalysis |
     structure: bullishBreak ? 'Bullish break' : bearishBreak ? 'Bearish break' : 'Range',
     swingHigh,
     swingLow,
+    liquiditySweeps,
     fairValueGap,
     entry,
     stopLoss,

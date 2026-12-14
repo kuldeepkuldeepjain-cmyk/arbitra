@@ -171,6 +171,16 @@ export function TechnicalCandlestickChart({
           text: smartMoney.structure === 'Bullish break' ? 'BOS ↑' : 'BOS ↓',
         })
       }
+      for (const sweep of smartMoney.liquiditySweeps) {
+        const sellSideSweep = sweep.side === 'Sell-side'
+        markers.push({
+          time: sweep.time as UTCTimestamp,
+          position: sellSideSweep ? 'belowBar' : 'aboveBar',
+          shape: sellSideSweep ? 'arrowUp' : 'arrowDown',
+          color: sellSideSweep ? '#26c99a' : '#ef596a',
+          text: `${sweep.side} sweep`,
+        })
+      }
     }
     markerPlugin.current?.setMarkers(markers)
     chartApi.current.timeScale().fitContent()
@@ -239,13 +249,13 @@ export function TechnicalCandlestickChart({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-foreground">Smart Money Concepts · SMC</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Swing structure, recent fair value gap, and a conditional risk scenario from the selected candles.</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Swing structure, liquidity sweeps, recent fair value gap, and a conditional risk scenario from the selected candles.</p>
             </div>
             <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${smartMoney.bias === 'Bullish' ? 'border-primary/30 bg-primary/10 text-primary' : smartMoney.bias === 'Bearish' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
               {smartMoney.structure} · {smartMoney.bias}
             </span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Swing high</p>
               <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.swingHigh ? formattedPrice.format(smartMoney.swingHigh.price) : '—'}</p>
@@ -253,6 +263,14 @@ export function TechnicalCandlestickChart({
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Swing low</p>
               <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.swingLow ? formattedPrice.format(smartMoney.swingLow.price) : '—'}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Latest liquidity sweep</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+                {smartMoney.liquiditySweeps.length > 0
+                  ? smartMoney.liquiditySweeps.map(sweep => `${sweep.side} · ${formattedPrice.format(sweep.level)}`).join(' / ')
+                  : 'None on latest candle'}
+              </p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Recent FVG</p>
@@ -279,6 +297,7 @@ export function TechnicalCandlestickChart({
             {smartMoney.structure === 'Range'
               ? 'No close-through of the latest confirmed swing level; wait for a structure break before treating entry, SL, or TP values as a setup.'
               : 'Scenario uses the latest candle close as entry, the opposite confirmed swing as invalidation, and 1R / 2R / 3R targets. Check candle close and spread before acting.'}
+            {' '}A sweep is flagged when the latest candle wicks past a confirmed swing level and closes back through it; earlier candles are not labeled as current sweeps.
             {' '}SMC marks are educational estimates and do not execute orders. The latest candle may still be forming and can change.
           </p>
         </section>

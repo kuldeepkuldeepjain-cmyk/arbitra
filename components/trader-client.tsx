@@ -16,6 +16,7 @@ import {
   Clock, CheckCircle2, XCircle, PlusCircle, ArrowRightLeft,
   Activity, BarChart3, AlertTriangle, Shield, Link2, Gift, ArrowDownCircle,
   Eye, EyeOff, Bot, Sparkles, Loader,
+  type LucideIcon,
 } from 'lucide-react'
 import { ActivationFeeModal } from '@/components/activation-fee-modal'
 import { TraderActivationPage } from '@/components/trader-activation-page'
@@ -48,6 +49,38 @@ type Network = 'TRC20' | 'BEP20' | 'ERC20'
 type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol'
 type SortDir = 'asc' | 'desc'
+
+type TraderTabOption = { key: Tab; label: string; icon: LucideIcon }
+
+const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
+  {
+    label: 'Workspace',
+    tabs: [
+      { key: 'overview', label: 'Overview', icon: Activity },
+      { key: 'opportunities', label: 'Markets', icon: TrendingUp },
+      { key: 'technical-analysis', label: 'Technical Analysis', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Trading',
+    tabs: [
+      { key: 'trade', label: 'Trade', icon: ArrowRightLeft },
+      { key: 'auto-trade', label: 'Auto Trade', icon: Zap },
+      { key: 'trading-bot', label: 'Bots', icon: Bot },
+      { key: 'arb-bot', label: 'Arb Bot', icon: ArrowRightLeft },
+    ],
+  },
+  {
+    label: 'Account',
+    tabs: [
+      { key: 'wallet', label: 'Wallet', icon: Wallet },
+      { key: 'funds', label: 'Deposits', icon: ArrowDownCircle },
+      { key: 'exchanges', label: 'Exchanges', icon: Link2 },
+      { key: 'activation', label: 'Activate', icon: Shield },
+      { key: 'passive-income', label: 'Passive', icon: Gift },
+    ],
+  },
+]
 
 const NETWORK_META: Record<Network, { color: string; bg: string; border: string; chain: string }> = {
   TRC20: { color: 'text-red-400', bg: 'bg-red-500/10', border: 'border-red-500/30', chain: 'TRON Network' },
@@ -398,49 +431,55 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
       })()}
 
       {/* ── Tab Navigation ─────────────────────────���───────������──── */}
-      <div className="border-b border-slate-800/60 bg-[#0a0f1e]/80 backdrop-blur-sm sticky top-[4.75rem] sm:top-[5.25rem] lg:top-14 z-30">
-        <div className="max-w-screen-2xl mx-auto overflow-x-auto scrollbar-none">
+      <div className="sticky top-[4.75rem] z-30 border-b border-slate-800/60 bg-[#0a0f1e]/95 backdrop-blur-sm sm:top-[5.25rem] lg:top-14">
+        <div className="mx-auto max-w-screen-2xl px-3 py-2 sm:hidden">
+          <label className="sr-only" htmlFor="trader-workspace-section">Trader workspace section</label>
+          <select
+            id="trader-workspace-section"
+            value={activeTab}
+            onChange={event => setActiveTab(event.target.value as Tab)}
+            className="h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            {TRADER_TAB_GROUPS.map(group => (
+              <optgroup key={group.label} label={group.label}>
+                {group.tabs.map(tab => (
+                  <option key={tab.key} value={tab.key}>
+                    {tab.label}{tab.key === 'funds' && pendingCount > 0 ? ` · ${pendingCount} pending` : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+        <nav aria-label="Trader workspace" className="mx-auto hidden max-w-screen-2xl overflow-x-auto scrollbar-none sm:block">
           <div className="flex min-w-max px-3 sm:px-4 md:px-6">
-            {([
-              { key: 'overview'       as Tab, label: 'Overview',   icon: Activity,      count: null },
-              { key: 'wallet'          as Tab, label: 'Wallet',      icon: Wallet,       count: null },
-              { key: 'activation'     as Tab, label: 'Activate',    icon: Shield,       count: null },
-              { key: 'auto-trade'     as Tab, label: 'Auto Trade', icon: Zap,             count: null },
-              { key: 'trading-bot'    as Tab, label: 'Bots',       icon: Bot,             count: null },
-              { key: 'arb-bot'        as Tab, label: 'Arb Bot',    icon: ArrowRightLeft,  count: null },
-              { key: 'passive-income' as Tab, label: 'Passive',    icon: Gift,            count: null },
-              { key: 'opportunities'  as Tab, label: 'Markets',    icon: TrendingUp,      count: null },
-              { key: 'technical-analysis' as Tab, label: 'Technical Analysis', icon: BarChart3, count: null },
-              { key: 'trade'          as Tab, label: 'Trade',      icon: ArrowRightLeft,  count: null },
-              { key: 'exchanges'      as Tab, label: 'Exchanges',  icon: Link2,           count: null },
-              { key: 'funds'          as Tab, label: 'Deposits',   icon: ArrowDownCircle, count: pendingCount || null },
-            ] as const).map(tab => {
+            {TRADER_TAB_GROUPS.flatMap(group => group.tabs).map(tab => {
               const isActive = activeTab === tab.key
               return (
                 <button
                   key={tab.key}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`relative flex items-center gap-1.5 px-2.5 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-[13px] font-medium transition-all whitespace-nowrap border-b-2 -mb-px ${
+                  className={`relative -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-[11px] font-medium transition-all sm:px-4 sm:py-3 sm:text-[13px] ${
                     isActive
                       ? 'border-primary text-primary'
-                      : 'border-transparent text-slate-500 hover:text-slate-300 hover:border-slate-700'
+                      : 'border-transparent text-slate-500 hover:border-slate-700 hover:text-slate-300'
                   }`}
                 >
-                  <tab.icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-primary' : ''}`} />
+                  <tab.icon aria-hidden="true" className={`size-3.5 shrink-0 ${isActive ? 'text-primary' : ''}`} />
                   <span>{tab.label}</span>
-                  {tab.count !== null && (
-                    <span className="ml-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold bg-amber-500 text-black flex items-center justify-center">
-                      {tab.count}
+                  {tab.key === 'funds' && pendingCount > 0 && (
+                    <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-black">
+                      {pendingCount}
                     </span>
                   )}
-                  {isActive && (
-                    <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" />
-                  )}
+                  {isActive && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" />}
                 </button>
               )
             })}
           </div>
-        </div>
+        </nav>
       </div>
 
       <main className="flex-1 max-w-screen-2xl mx-auto px-2.5 sm:px-4 md:px-6 py-3 sm:py-6 w-full">
@@ -464,6 +503,10 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   <Button onClick={() => setActiveTab('opportunities')} className="min-h-11">
                     <Search data-icon="inline-start" />
                     Scan markets
+                  </Button>
+                  <Button variant="outline" onClick={() => setActiveTab('technical-analysis')} className="min-h-11 border-border bg-background">
+                    <BarChart3 data-icon="inline-start" />
+                    Chart analysis
                   </Button>
                   <Button variant="outline" onClick={() => setActiveTab('funds')} className="min-h-11 border-border bg-background">
                     <PlusCircle data-icon="inline-start" />
@@ -535,8 +578,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   <p className="text-sm text-muted-foreground">Jump back into the tools you use most.</p>
                 </div>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
                 {[
+                  { key: 'technical-analysis' as Tab, title: 'Chart analysis', description: 'Review live charts and structured SMC levels', icon: BarChart3 },
                   { key: 'trading-bot' as Tab, title: 'Trading bots', description: 'Manage automated strategies', icon: Bot },
                   { key: 'auto-trade' as Tab, title: 'Auto trade', description: 'Configure execution settings', icon: Zap },
                   { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and bridges', icon: Link2 },

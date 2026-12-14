@@ -36,7 +36,7 @@ const symbols = [
 ]
 
 async function loadChart(url: string): Promise<ChartMarketData> {
-  const response = await fetch(url)
+  const response = await fetch(url, { cache: 'no-store' })
   const result = await response.json()
   if (!response.ok) throw new Error(result.error ?? 'Unable to load chart data.')
   return result as ChartMarketData
@@ -58,12 +58,14 @@ export function TechnicalCandlestickChart({
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
   const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const livePriceLine = useRef<IPriceLine | null>(null)
   const smartMoneyLines = useRef<IPriceLine[]>([])
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
-    refreshInterval: timeframe === '5m' || timeframe === '15m' ? 60_000 : 120_000,
+    refreshInterval: 5000,
     revalidateOnFocus: true,
+    dedupingInterval: 4000,
   })
   const smartMoney = useMemo(() => data ? analyzeSmartMoney(data.candles) : null, [data])
 
@@ -117,6 +119,7 @@ export function TechnicalCandlestickChart({
       candleSeries.current = null
       volumeSeries.current = null
       markerPlugin.current = null
+      livePriceLine.current = null
       smartMoneyLines.current = []
       chart.remove()
     }
@@ -124,6 +127,7 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     if (!data || !chartApi.current || !candleSeries.current || !volumeSeries.current) return
+    if (livePriceLine.current) candleSeries.current.removePriceLine(livePriceLine.current)
     candleSeries.current.setData(data.candles.map(candle => ({
       time: candle.time as UTCTimestamp,
       open: candle.open,
@@ -131,6 +135,14 @@ export function TechnicalCandlestickChart({
       low: candle.low,
       close: candle.close,
     })))
+    livePriceLine.current = candleSeries.current.createPriceLine({
+      price: data.livePrice,
+      title: 'Live price',
+      color: '#62a9e8',
+      lineWidth: 2,
+      axisLabelVisible: true,
+      lineVisible: true,
+    })
     volumeSeries.current.setData(data.candles.map(candle => ({
       time: candle.time as UTCTimestamp,
       value: candle.volume,
@@ -187,9 +199,8 @@ export function TechnicalCandlestickChart({
     chartApi.current.timeScale().fitContent()
   }, [data, smartMoney, smartMoneyEnabled])
 
-  const latest = data?.candles[data.candles.length - 1]
   const first = data?.candles[0]
-  const change = latest && first ? ((latest.close - first.open) / first.open) * 100 : 0
+  const change = data && first ? ((data.livePrice - first.open) / first.open) * 100 : 0
 
   return (
     <section aria-label="Interactive market candlestick chart" className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -241,9 +252,13 @@ export function TechnicalCandlestickChart({
         {error && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
-        <span>{data?.name ?? symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Yahoo Finance</span>
+        <span>{data?.name ?? symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Live API: {data?.source ?? 'Yahoo Finance'}</span>
         <span>Volume · green up / red down</span>
-        {latest && <span className="font-mono text-foreground">Last close {formattedPrice.format(latest.close)}</span>}
+        {data && !error
+          ? <time className="font-mono text-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
+            Live price {formattedPrice.format(data.livePrice)} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+          </time>
+          : error ? <span className="font-mono text-destructive">Live price unavailable</span> : null}
       </footer>
       {smartMoneyEnabled && smartMoney && (
         <section aria-label="Smart Money Concepts analysis" className="border-t border-border bg-background/60 p-4 sm:p-5">

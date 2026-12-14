@@ -41,6 +41,9 @@ export type ChartMarketData = {
   name: string
   timeframe: AnalysisTimeframe
   candles: MarketCandle[]
+  livePrice: number
+  marketTime: number
+  source: 'Yahoo Finance'
   updatedAt: string
 }
 
@@ -321,7 +324,27 @@ export async function getChartMarketData(symbol: string, timeframe: AnalysisTime
 
   const normalizedCandles = timeframe === '4h' ? aggregateFourHourCandles(candles) : candles
   if (normalizedCandles.length < 20) throw new Error(`Not enough ${config.label} candles for ${asset.symbol}`)
-  return { symbol: asset.symbol, name: asset.name, timeframe, candles: normalizedCandles.slice(-1500), updatedAt: new Date().toISOString() }
+
+  const meta = chart.meta
+  const livePrice = meta?.regularMarketPrice
+  const marketTime = meta?.regularMarketTime
+  if (
+    typeof livePrice !== 'number' || !Number.isFinite(livePrice) || livePrice <= 0 ||
+    typeof marketTime !== 'number' || !Number.isFinite(marketTime) || marketTime <= 0
+  ) {
+    throw new Error(`Live market quote unavailable for ${asset.symbol}`)
+  }
+
+  return {
+    symbol: asset.symbol,
+    name: asset.name,
+    timeframe,
+    candles: normalizedCandles.slice(-1500),
+    livePrice,
+    marketTime,
+    source: 'Yahoo Finance',
+    updatedAt: new Date().toISOString(),
+  }
 }
 
 function aggregateFourHourCandles(candles: MarketCandle[]): MarketCandle[] {

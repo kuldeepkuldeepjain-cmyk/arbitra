@@ -1,18 +1,24 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
 import {
   CandlestickSeries,
   ColorType,
   HistogramSeries,
   createChart,
+  createSeriesMarkers,
   type IChartApi,
+  type IPriceLine,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
+  type SeriesMarker,
+  type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
 import { AlertTriangle, Loader, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import type { AnalysisTimeframe, ChartMarketData } from '@/lib/technical-analysis'
 
 const timeframes: { value: AnalysisTimeframe; label: string }[] = [
@@ -51,11 +57,15 @@ export function TechnicalCandlestickChart({
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const smartMoneyLines = useRef<IPriceLine[]>([])
+  const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: timeframe === '5m' || timeframe === '15m' ? 60_000 : 120_000,
     revalidateOnFocus: true,
   })
+  const smartMoney = useMemo(() => data ? analyzeSmartMoney(data.candles) : null, [data])
 
   const formattedPrice = useMemo(() => new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -90,6 +100,7 @@ export function TechnicalCandlestickChart({
       priceLineVisible: true,
       lastValueVisible: true,
     })
+    markerPlugin.current = createSeriesMarkers(candleSeries.current, [])
     volumeSeries.current = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
       priceScaleId: '',
@@ -105,6 +116,8 @@ export function TechnicalCandlestickChart({
       chartApi.current = null
       candleSeries.current = null
       volumeSeries.current = null
+      markerPlugin.current = null
+      smartMoneyLines.current = []
       chart.remove()
     }
   }, [])
@@ -123,8 +136,45 @@ export function TechnicalCandlestickChart({
       value: candle.volume,
       color: candle.close >= candle.open ? 'rgba(38,201,154,0.48)' : 'rgba(239,89,106,0.48)',
     })))
+
+    for (const line of smartMoneyLines.current) candleSeries.current.removePriceLine(line)
+    smartMoneyLines.current = []
+    const markers: SeriesMarker<Time>[] = []
+    if (smartMoneyEnabled && smartMoney) {
+      const addLevel = (price: number | null, title: string, color: string) => {
+        if (price === null || !Number.isFinite(price)) return
+        smartMoneyLines.current.push(candleSeries.current!.createPriceLine({
+          price,
+          title,
+          color,
+          lineWidth: 1,
+          axisLabelVisible: true,
+          lineVisible: true,
+        }))
+      }
+      addLevel(smartMoney.swingHigh?.price ?? null, 'Swing high', '#62a9e8')
+      addLevel(smartMoney.swingLow?.price ?? null, 'Swing low', '#62a9e8')
+      if (smartMoney.fairValueGap) {
+        addLevel(smartMoney.fairValueGap.lower, `${smartMoney.fairValueGap.direction} FVG`, '#62a9e8')
+        addLevel(smartMoney.fairValueGap.upper, 'FVG boundary', '#62a9e8')
+      }
+      addLevel(smartMoney.entry, 'Entry', '#26c99a')
+      addLevel(smartMoney.stopLoss, 'SL', '#ef596a')
+      addLevel(smartMoney.targets?.[0] ?? null, 'TP1', '#26c99a')
+
+      if (smartMoney.structure !== 'Range') {
+        markers.push({
+          time: data.candles[data.candles.length - 1].time as UTCTimestamp,
+          position: smartMoney.bias === 'Bullish' ? 'belowBar' : 'aboveBar',
+          shape: smartMoney.bias === 'Bullish' ? 'arrowUp' : 'arrowDown',
+          color: smartMoney.bias === 'Bullish' ? '#26c99a' : '#ef596a',
+          text: smartMoney.structure === 'Bullish break' ? 'BOS ↑' : 'BOS ↓',
+        })
+      }
+    }
+    markerPlugin.current?.setMarkers(markers)
     chartApi.current.timeScale().fitContent()
-  }, [data])
+  }, [data, smartMoney, smartMoneyEnabled])
 
   const latest = data?.candles[data.candles.length - 1]
   const first = data?.candles[0]
@@ -146,9 +196,20 @@ export function TechnicalCandlestickChart({
           {data && <span className={`font-mono text-sm font-semibold ${change >= 0 ? 'text-primary' : 'text-destructive'}`}>{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span>}
           {isValidating && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader className="size-3 animate-spin" aria-hidden="true" />Updating</span>}
         </div>
-        <Button variant="outline" size="sm" onClick={() => void mutate()} disabled={isValidating}>
-          <RefreshCw data-icon="inline-start" />Refresh chart
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant={smartMoneyEnabled ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={smartMoneyEnabled}
+            onClick={() => setSmartMoneyEnabled(enabled => !enabled)}
+          >
+            SMC {smartMoneyEnabled ? 'On' : 'Off'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => void mutate()} disabled={isValidating}>
+            <RefreshCw data-icon="inline-start" />Refresh chart
+          </Button>
+        </div>
       </header>
       <nav aria-label="Chart timeframe" className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
         {timeframes.map(item => (
@@ -173,6 +234,55 @@ export function TechnicalCandlestickChart({
         <span>Volume · green up / red down</span>
         {latest && <span className="font-mono text-foreground">Last close {formattedPrice.format(latest.close)}</span>}
       </footer>
+      {smartMoneyEnabled && smartMoney && (
+        <section aria-label="Smart Money Concepts analysis" className="border-t border-border bg-background/60 p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Smart Money Concepts · SMC</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Swing structure, recent fair value gap, and a conditional risk scenario from the selected candles.</p>
+            </div>
+            <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${smartMoney.bias === 'Bullish' ? 'border-primary/30 bg-primary/10 text-primary' : smartMoney.bias === 'Bearish' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
+              {smartMoney.structure} · {smartMoney.bias}
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Swing high</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.swingHigh ? formattedPrice.format(smartMoney.swingHigh.price) : '—'}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Swing low</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.swingLow ? formattedPrice.format(smartMoney.swingLow.price) : '—'}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Recent FVG</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">
+                {smartMoney.fairValueGap ? `${smartMoney.fairValueGap.direction} · ${formattedPrice.format(smartMoney.fairValueGap.lower)}–${formattedPrice.format(smartMoney.fairValueGap.upper)}` : 'None detected'}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Entry scenario</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">{smartMoney.entry !== null ? formattedPrice.format(smartMoney.entry) : 'Wait for break'}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Stop loss · SL</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-destructive">{smartMoney.stopLoss !== null ? formattedPrice.format(smartMoney.stopLoss) : 'Not confirmed'}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground">Take profit · TP1 / TP2 / TP3</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-primary">
+                {smartMoney.targets ? smartMoney.targets.map(target => formattedPrice.format(target)).join(' / ') : 'Not confirmed'}
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            {smartMoney.structure === 'Range'
+              ? 'No close-through of the latest confirmed swing level; wait for a structure break before treating entry, SL, or TP values as a setup.'
+              : 'Scenario uses the latest candle close as entry, the opposite confirmed swing as invalidation, and 1R / 2R / 3R targets. Check candle close and spread before acting.'}
+            {' '}SMC marks are educational estimates and do not execute orders. The latest candle may still be forming and can change.
+          </p>
+        </section>
+      )}
     </section>
   )
 }

@@ -209,8 +209,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
   const filtered = useMemo(() => {
     let data = opportunities
-    if (searchQuery) {
-      const q = searchQuery.toUpperCase()
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toUpperCase()
       data = data.filter(o => o.symbol.includes(q) || o.buyExchange.toUpperCase().includes(q) || o.sellExchange.toUpperCase().includes(q))
     }
     if (minProfit > 0) data = data.filter(o => o.netProfit >= minProfit)
@@ -234,11 +234,19 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
   const paginated = filtered.slice(oppPage * OPP_PAGE_SIZE, (oppPage + 1) * OPP_PAGE_SIZE)
   const totalPages = Math.ceil(filtered.length / OPP_PAGE_SIZE)
+  const activeFilterCount = [
+    searchQuery.trim().length > 0,
+    minProfit > 0,
+    selectedBuyExchanges.length > 0,
+    selectedSellExchanges.length > 0,
+    selectedRisks.length > 0,
+    minVolume > 0,
+  ].filter(Boolean).length
 
   const stats = useMemo(() => ({
     total: filtered.length,
     avgProfit: filtered.length ? filtered.reduce((s, o) => s + o.netProfit, 0) / filtered.length : 0,
-    topProfit: filtered[0]?.netProfit ?? 0,
+    topProfit: filtered.reduce((best, opportunity) => Math.max(best, opportunity.netProfit), 0),
   }), [filtered])
 
   const handleSubmitDeposit = useCallback(async () => {
@@ -648,49 +656,36 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
             {/* ── NOT YET SCANNED: hero prompt ── */}
             {!hasScanned && !loadingOpps && (
-              <div className="flex flex-col items-center justify-center py-12 sm:py-20 gap-8">
-                {/* Exchange grid visual */}
-                <div className="relative">
-                  <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-500/5 border border-amber-500/20 flex items-center justify-center shadow-xl shadow-amber-500/5">
-                    <Activity className="w-10 h-10 text-amber-400" />
+              <section className="overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="flex flex-col items-center gap-6 px-5 py-10 text-center sm:px-8 sm:py-14">
+                  <div className="relative flex size-16 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10">
+                    <Activity aria-hidden="true" className="size-8 text-primary" />
+                    <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10">
+                      <span className="size-1.5 rounded-full bg-emerald-400" />
+                    </span>
                   </div>
-                  <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <div className="max-w-lg">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">On-demand market scan</p>
+                    <h2 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Find the price gap</h2>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                      Compare available exchange prices, review estimated spreads after fees, and decide which opportunities are worth a closer look.
+                    </p>
                   </div>
-                  <div className="absolute -bottom-2 -left-2 w-5 h-5 rounded-full bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  </div>
-                </div>
-
-                <div className="text-center max-w-md px-4 space-y-3">
-                  <h2 className="text-white text-2xl font-bold tracking-tight">Market Scanner Ready</h2>
-                  <p className="text-slate-400 text-sm leading-relaxed">
-                    Scan live order books across <span className="text-amber-400 font-semibold">12+ exchanges</span> simultaneously. 
-                    Detects cross-exchange price gaps you can exploit for profit.
-                  </p>
-                  <div className="flex items-center justify-center gap-6 pt-2">
-                    {[
-                      { label: 'Exchanges', value: '12+' },
-                      { label: 'Avg Scan', value: '~3s' },
-                      { label: 'Pairs', value: '500+' },
-                    ].map(s => (
-                      <div key={s.label} className="text-center">
-                        <p className="text-white font-bold text-lg leading-none">{s.value}</p>
-                        <p className="text-slate-500 text-xs mt-0.5">{s.label}</p>
-                      </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+                    {['Manual refresh', 'Fee-adjusted estimates', 'No background polling'].map(item => (
+                      <span key={item} className="rounded-full border border-border bg-background px-3 py-1.5">{item}</span>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => loadOpportunities()}
+                    className="flex min-h-12 items-center gap-2.5 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/15 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <Search aria-hidden="true" className="size-4" />
+                    Start market scan
+                  </button>
                 </div>
-
-                <button
-                  onClick={() => loadOpportunities()}
-                  className="flex items-center gap-2.5 px-8 py-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] transition-all text-black font-bold text-base shadow-xl shadow-amber-500/30"
-                >
-                  <Search className="w-5 h-5" />
-                  Start Market Scan
-                </button>
-                <p className="text-slate-600 text-xs">On-demand only &bull; No background polling &bull; Zero wasted bandwidth</p>
-              </div>
+              </section>
             )}
 
             {/* ── SCANNING LOADER ── */}
@@ -720,41 +715,41 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     {
                       label: 'Opportunities',
                       value: stats.total.toLocaleString(),
-                      sub: 'live pairs detected',
+                      sub: 'matching this scan',
                       icon: TrendingUp,
-                      accent: 'text-amber-400',
-                      glow: 'shadow-amber-500/10',
-                      border: 'border-amber-500/15',
+                      accent: 'text-primary',
+                      glow: 'shadow-primary/10',
+                      border: 'border-primary/15',
                     },
                     {
                       label: 'Avg Net Profit',
                       value: `${stats.avgProfit.toFixed(2)}%`,
-                      sub: 'after fees',
+                      sub: 'after estimated fees',
                       icon: BarChart3,
                       accent: 'text-emerald-400',
                       glow: 'shadow-emerald-500/10',
                       border: 'border-emerald-500/15',
                     },
                     {
-                      label: 'Best Spread',
+                      label: 'Best Net Profit',
                       value: `${stats.topProfit.toFixed(2)}%`,
-                      sub: 'top opportunity',
+                      sub: 'after estimated fees',
                       icon: Zap,
-                      accent: 'text-cyan-400',
-                      glow: 'shadow-cyan-500/10',
-                      border: 'border-cyan-500/15',
+                      accent: 'text-primary',
+                      glow: 'shadow-primary/10',
+                      border: 'border-primary/15',
                     },
                     {
                       label: 'Est. $1k Return',
                       value: `+$${((stats.topProfit / 100) * 1000).toFixed(2)}`,
-                      sub: 'on best trade',
+                      sub: 'before slippage',
                       icon: Sparkles,
-                      accent: 'text-violet-400',
-                      glow: 'shadow-violet-500/10',
-                      border: 'border-violet-500/15',
+                      accent: 'text-emerald-400',
+                      glow: 'shadow-emerald-500/10',
+                      border: 'border-emerald-500/15',
                     },
                   ].map(({ label, value, sub, icon: Icon, accent, glow, border }) => (
-                    <div key={label} className={`relative bg-[#0E1324] rounded-xl border ${border} p-3 sm:p-4 shadow-lg ${glow} overflow-hidden`}>
+                    <div key={label} className={`relative overflow-hidden rounded-xl border bg-card p-3 shadow-lg sm:p-4 ${border} ${glow}`}>
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-slate-500 text-[10px] sm:text-xs font-medium uppercase tracking-wider leading-none">{label}</p>
@@ -768,63 +763,70 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     </div>
                   ))}
                 </div>
+                <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Estimates are indicative only; fees, liquidity, price movement, and execution delays can change realized results.
+                </p>
 
                 {/* AI Advisor Banner */}
                 <button
+                  type="button"
                   onClick={() => setShowAiModal(true)}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-amber-500/8 via-orange-500/5 to-transparent border border-amber-500/20 hover:border-amber-500/40 hover:from-amber-500/12 transition-all group"
+                  className="group flex w-full items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 text-amber-400" />
-                  </div>
-                  <div className="flex-1 text-left min-w-0">
-                    <p className="text-white text-sm font-semibold leading-none">AI Arbitrage Advisor</p>
-                    <p className="text-slate-500 text-xs mt-0.5 truncate">
-                      Ask AI to analyze your {opportunities.length} live opportunities, find the best plays, calculate profits
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 transition-colors text-black text-xs font-bold">
-                      <Sparkles className="w-3 h-3" />
-                      Ask AI
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                    <Bot aria-hidden="true" className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold leading-none text-foreground">AI arbitrage advisor</span>
+                    <span className="mt-1 block truncate text-xs text-muted-foreground">
+                      Analyze {opportunities.length} scanned opportunities and compare estimated returns
                     </span>
-                    <span className="sm:hidden w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center">
-                      <Sparkles className="w-3.5 h-3.5 text-black" />
-                    </span>
-                  </div>
+                  </span>
+                  <span className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground transition-colors group-hover:bg-primary/90">
+                    <span className="inline-flex items-center gap-1.5"><Sparkles aria-hidden="true" className="size-3" />Ask AI</span>
+                  </span>
                 </button>
 
                 {/* Search + Rescan toolbar */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <div className="relative min-w-0 flex-1">
+                    <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                    <label className="sr-only" htmlFor="market-scanner-search">Search opportunities</label>
                     <input
+                      id="market-scanner-search"
+                      type="search"
                       value={searchQuery}
                       onChange={e => { setSearchQuery(e.target.value); setOppPage(0) }}
                       placeholder="Search coin or exchange..."
-                      className="w-full pl-9 pr-4 py-2 bg-slate-900 border border-slate-800 rounded-lg text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/50 transition-colors"
+                      className="w-full rounded-lg border border-slate-800 bg-slate-900 py-2 pl-9 pr-4 text-sm text-white placeholder-slate-600 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                   <button
+                    type="button"
+                    aria-label={`Filters${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
+                    aria-expanded={showFilters}
+                    aria-controls="market-scanner-filters"
                     onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-colors shrink-0 ${
-                      showFilters || minProfit > 0 || selectedBuyExchanges.length > 0 || selectedSellExchanges.length > 0 || selectedRisks.length > 0 || minVolume > 0
-                        ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                    className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                      showFilters || activeFilterCount > 0
+                        ? 'border-primary/40 bg-primary/10 text-primary'
+                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
                     }`}
                   >
-                    <Filter className="w-4 h-4" />
-                    <span className="hidden sm:inline">Filter</span>
+                    <Filter aria-hidden="true" className="size-4" />
+                    <span className="hidden sm:inline">Filters</span>
+                    {activeFilterCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{activeFilterCount}</span>}
                   </button>
                   <button
+                    type="button"
                     onClick={() => loadOpportunities(false)}
                     disabled={refreshing || loadingOpps}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 hover:border-amber-500/50 font-medium text-sm transition-all disabled:opacity-50 shrink-0"
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary/15 disabled:opacity-50"
                   >
-                    <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                    <RefreshCw aria-hidden="true" className={`size-4 ${refreshing ? 'animate-spin' : ''}`} />
                     <span className="hidden sm:inline">Rescan</span>
                   </button>
-                  {(searchQuery || minProfit > 0 || selectedBuyExchanges.length > 0 || selectedSellExchanges.length > 0 || selectedRisks.length > 0 || minVolume > 0) && (
+                  {activeFilterCount > 0 && (
                     <button
                       onClick={() => { setSearchQuery(''); setMinProfit(0); setSelectedBuyExchanges([]); setSelectedSellExchanges([]); setSelectedRisks([]); setMinVolume(0); setOppPage(0) }}
                       className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-white transition-colors shrink-0"
@@ -834,13 +836,13 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   )}
                 </div>
                 {lastUpdated && (
-                  <p className="text-slate-600 text-xs">
-                    Last scanned {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  <p className="text-slate-500 text-xs" aria-live="polite">
+                    Scan snapshot · {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                   </p>
                 )}
 
                 {showFilters && (
-              <Card className="bg-slate-900 border-slate-800 p-4 space-y-4">
+              <Card id="market-scanner-filters" aria-label="Market opportunity filters" className="space-y-4 border-slate-800 bg-slate-900 p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Min Net Profit */}
                   <div>
@@ -906,48 +908,50 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
                   {/* Buy Exchange */}
                   <div>
-                    <label className="text-xs text-slate-400 mb-1.5 block font-medium">Buy From</label>
-                    <select
-                      multiple
-                      value={selectedBuyExchanges}
-                      onChange={e => {
-                        const selected = Array.from(e.target.selectedOptions, opt => opt.value)
-                        setSelectedBuyExchanges(selected)
-                        setOppPage(0)
-                      }}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 text-white rounded-lg text-sm focus:outline-none focus:border-amber-500/50"
-                      size={3}
-                    >
-                      {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => (
-                        <option key={exchange} value={exchange}>
-                          {exchange}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[10px] text-slate-500 mt-1">Hold Ctrl/Cmd to select multiple</p>
+                    <p className="mb-1.5 text-xs font-medium text-slate-400">Buy from</p>
+                    <div role="group" aria-label="Filter by buy exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/40 p-2">
+                      {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
+                        const selected = selectedBuyExchanges.includes(exchange)
+                        return (
+                          <button
+                            key={exchange}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setSelectedBuyExchanges(prev => selected ? prev.filter(item => item !== exchange) : [...prev, exchange])
+                              setOppPage(0)
+                            }}
+                            className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary/50 bg-primary/15 text-primary' : 'border-transparent bg-slate-800 text-slate-400 hover:border-slate-700 hover:text-white'}`}
+                          >
+                            {exchange}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
 
                   {/* Sell Exchange */}
                   <div>
-                    <label className="text-xs text-slate-400 mb-1.5 block font-medium">Sell To</label>
-                    <select
-                      multiple
-                      value={selectedSellExchanges}
-                      onChange={e => {
-                        const selected = Array.from(e.target.selectedOptions, opt => opt.value)
-                        setSelectedSellExchanges(selected)
-                        setOppPage(0)
-                      }}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 text-white rounded-lg text-sm focus:outline-none focus:border-amber-500/50"
-                      size={3}
-                    >
-                      {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => (
-                        <option key={exchange} value={exchange}>
-                          {exchange}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[10px] text-slate-500 mt-1">Hold Ctrl/Cmd to select multiple</p>
+                    <p className="mb-1.5 text-xs font-medium text-slate-400">Sell to</p>
+                    <div role="group" aria-label="Filter by sell exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/40 p-2">
+                      {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
+                        const selected = selectedSellExchanges.includes(exchange)
+                        return (
+                          <button
+                            key={exchange}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setSelectedSellExchanges(prev => selected ? prev.filter(item => item !== exchange) : [...prev, exchange])
+                              setOppPage(0)
+                            }}
+                            className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary/50 bg-primary/15 text-primary' : 'border-transparent bg-slate-800 text-slate-400 hover:border-slate-700 hover:text-white'}`}
+                          >
+                            {exchange}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -958,20 +962,40 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
               <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   <Activity className="w-4 h-4 text-amber-400" />
-                  <span className="text-white font-semibold">Live Arbitrage Opportunities</span>
-                  <span className="flex items-center gap-1 px-2 py-0.5 bg-green-400/10 border border-green-400/20 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                    <span className="text-green-400 text-xs font-semibold">LIVE RATES</span>
+                  <span className="text-foreground font-semibold">Arbitrage opportunities</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5">
+                    <span className="size-1.5 rounded-full bg-primary" />
+                    <span className="text-xs font-semibold text-primary">SCAN SNAPSHOT</span>
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-400">
-                  {lastUpdated && (
-                    <span>Updated {lastUpdated.toLocaleTimeString()}</span>
-                  )}
-                  <span className="text-slate-600">•</span>
-                  <span className="text-slate-500 font-medium">{filtered.length} results</span>
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <span aria-live="polite">{filtered.length} matches</span>
+                  {activeFilterCount > 0 && <span className="text-slate-600">of {opportunities.length}</span>}
                 </div>
               </div>
+
+              {filtered.length === 0 && !loadingOpps && (
+                <div role="status" className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+                  <span className="flex size-11 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground">
+                    <Search aria-hidden="true" className="size-5" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-foreground">{activeFilterCount > 0 ? 'No matches for these filters' : 'No opportunities in this scan'}</p>
+                    <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                      {activeFilterCount > 0 ? 'Try widening your search or clearing a filter to see more results.' : 'Try scanning again later to compare the latest available market prices.'}
+                    </p>
+                  </div>
+                  {activeFilterCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => { setSearchQuery(''); setMinProfit(0); setSelectedBuyExchanges([]); setSelectedSellExchanges([]); setSelectedRisks([]); setMinVolume(0); setOppPage(0) }}
+                      className="rounded-lg border border-primary/30 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Clear all filters
+                    </button>
+                  )}
+                </div>
+              )}
 
               {loadingOpps ? (
                 <div className="p-12 text-center">
@@ -981,7 +1005,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
               ) : (
                 <>
                   {/* Desktop table */}
-                  <div className="hidden md:block overflow-x-auto">
+                  <div className={filtered.length > 0 ? 'hidden md:block overflow-x-auto' : 'hidden'}>
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-slate-800 bg-slate-950/40">
@@ -1035,7 +1059,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                               <td className="px-4 py-3 text-slate-400 font-mono text-xs">{formatPrice(opp.buyPrice)}</td>
                               <td className="px-4 py-3 text-slate-300 font-medium">{opp.sellExchange}</td>
                               <td className="px-4 py-3 text-slate-400 font-mono text-xs">{formatPrice(opp.sellPrice)}</td>
-                              <td className="px-4 py-3 text-right"><span className="text-cyan-400 font-semibold">{opp.spread.toFixed(2)}%</span></td>
+                              <td className="px-4 py-3 text-right"><span className="text-primary font-semibold">{opp.spread.toFixed(2)}%</span></td>
                               <td className="px-4 py-3 text-right"><span className="text-green-400 font-bold">{opp.netProfit.toFixed(2)}%</span></td>
                               <td className="px-4 py-3 text-right">
                                 <span className="text-amber-400 font-bold text-sm">
@@ -1057,7 +1081,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   </div>
 
                   {/* Mobile cards */}
-                  <div className="md:hidden divide-y divide-slate-800">
+                  <div className={filtered.length > 0 ? 'md:hidden divide-y divide-slate-800' : 'hidden'}>
                     {paginated.map(opp => {
                       const riskColor = opp.risk === 'Low' ? 'text-green-400 bg-green-400/10 border-green-400/20' : opp.risk === 'Medium' ? 'text-amber-400 bg-amber-400/10 border-amber-400/20' : 'text-red-400 bg-red-400/10 border-red-400/20'
                       const RiskIcon = opp.risk === 'Low' ? Shield : AlertTriangle
@@ -1094,7 +1118,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                           <div className="flex gap-3 text-xs">
                             <div className="flex-1 text-center">
                               <p className="text-slate-500">Spread</p>
-                              <p className="text-cyan-400 font-semibold">{opp.spread.toFixed(2)}%</p>
+                              <p className="text-primary font-semibold">{opp.spread.toFixed(2)}%</p>
                             </div>
                             <div className="flex-1 text-center">
                               <p className="text-slate-500">$ / $1k</p>

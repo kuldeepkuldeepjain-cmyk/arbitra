@@ -97,6 +97,68 @@ function macdIndicators(values: number[]) {
   return { macd, signal, histogram }
 }
 
+function QuickReadItem({ label, value, explanation }: { label: string; value: string; explanation: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-background p-3">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-foreground">{value}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{explanation}</p>
+    </div>
+  )
+}
+
+function ChartQuickRead({
+  trend,
+  momentum,
+  rsi,
+}: {
+  trend: string
+  momentum: string
+  rsi: number
+}) {
+  const trendRead = trend === 'Bullish structure'
+    ? { value: 'Upward bias', explanation: 'The 20-candle average is above the 50-candle average.' }
+    : trend === 'Bearish structure'
+      ? { value: 'Downward bias', explanation: 'The 20-candle average is below the 50-candle average.' }
+      : trend === 'Neutral structure'
+        ? { value: 'Mixed direction', explanation: 'The short- and longer-term averages do not agree.' }
+        : { value: 'Building history', explanation: 'More candles are needed to compare the averages.' }
+  const momentumRead = momentum === 'Bullish momentum'
+    ? { value: 'Positive', explanation: 'MACD is above its signal line, suggesting upward momentum.' }
+    : momentum === 'Bearish momentum'
+      ? { value: 'Negative', explanation: 'MACD is below its signal line, suggesting downward momentum.' }
+      : { value: 'Building history', explanation: 'More candles are needed to calculate momentum.' }
+  const rsiRead = rsi >= 70
+    ? { value: 'Strong recent buying', explanation: 'RSI is above 70. High readings can persist during a rising market.' }
+    : rsi <= 30
+      ? { value: 'Strong recent selling', explanation: 'RSI is below 30. Low readings can persist during a falling market.' }
+      : { value: 'Within its usual range', explanation: 'RSI is between 30 and 70, with no extreme reading.' }
+
+  return (
+    <section aria-labelledby="chart-quick-read-title" className="border-b border-border bg-background/40 px-3 py-4 sm:px-4">
+      <div className="mb-3">
+        <h3 id="chart-quick-read-title" className="text-sm font-semibold text-foreground">Quick read</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">A plain-language summary of recent candles on the selected timeframe.</p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <QuickReadItem label="Direction" value={trendRead.value} explanation={trendRead.explanation} />
+        <QuickReadItem label="Momentum" value={momentumRead.value} explanation={momentumRead.explanation} />
+        <QuickReadItem label={`Buying and selling · RSI ${rsi.toFixed(0)}`} value={rsiRead.value} explanation={rsiRead.explanation} />
+      </div>
+      <details className="mt-3 rounded-lg border border-border bg-card px-3 py-2.5">
+        <summary className="cursor-pointer text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">What do these terms mean?</summary>
+        <dl className="mt-3 grid gap-x-5 gap-y-3 text-xs leading-relaxed sm:grid-cols-2">
+          <div><dt className="font-semibold text-foreground">Candles</dt><dd className="text-muted-foreground">Each candle shows the opening, closing, highest, and lowest price for one selected time interval.</dd></div>
+          <div><dt className="font-semibold text-foreground">Moving averages</dt><dd className="text-muted-foreground">The SMA 20 and SMA 50 smooth recent prices over 20 and 50 candles. They help compare short- and longer-term direction.</dd></div>
+          <div><dt className="font-semibold text-foreground">RSI</dt><dd className="text-muted-foreground">A 0–100 measure of recent buying versus selling. Above 70 or below 30 is an extreme reading, not a trade instruction.</dd></div>
+          <div><dt className="font-semibold text-foreground">MACD</dt><dd className="text-muted-foreground">Compares two price averages to summarize momentum. The histogram shows how far MACD is from its signal line.</dd></div>
+        </dl>
+      </details>
+      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">These indicators describe past price movement; they are not predictions or trade recommendations.</p>
+    </section>
+  )
+}
+
 export function TechnicalCandlestickChart({
   symbol,
   timeframe,
@@ -715,13 +777,13 @@ export function TechnicalCandlestickChart({
           </div>
           <div className="border-b border-border px-4 py-3 sm:border-b-0 sm:border-r sm:px-5">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Current candle</p>
-            <p className="mt-1 font-mono text-xs text-foreground">O {formattedPrice.format(liveStats.current.open)} · H {formattedPrice.format(liveStats.current.high)}</p>
-            <p className="font-mono text-xs text-muted-foreground">L {formattedPrice.format(liveStats.current.low)} · C {formattedPrice.format(liveStats.current.close)}</p>
+            <p className="mt-1 font-mono text-xs text-foreground">Open {formattedPrice.format(liveStats.current.open)} · High {formattedPrice.format(liveStats.current.high)}</p>
+            <p className="font-mono text-xs text-muted-foreground">Low {formattedPrice.format(liveStats.current.low)} · Close {formattedPrice.format(liveStats.current.close)}</p>
           </div>
           <div className="border-r border-border px-4 py-3 sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">20-candle range</p>
-            <p className="mt-1 font-mono text-xs text-foreground">H {formattedPrice.format(liveStats.high20)}</p>
-            <p className="font-mono text-xs text-muted-foreground">L {formattedPrice.format(liveStats.low20)}</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Recent 20-candle range</p>
+            <p className="mt-1 font-mono text-xs text-foreground">High {formattedPrice.format(liveStats.high20)}</p>
+            <p className="font-mono text-xs text-muted-foreground">Low {formattedPrice.format(liveStats.low20)}</p>
           </div>
           <div className="px-4 py-3 sm:px-5">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Feed timestamp</p>
@@ -730,6 +792,7 @@ export function TechnicalCandlestickChart({
           </div>
         </section>
       )}
+      {liveStats && <ChartQuickRead trend={liveStats.trend} momentum={liveStats.macdDirection} rsi={liveStats.rsi} />}
       <div className="relative">
         <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + indicatorPaneHeight * 2}px` }} />
         <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>
@@ -747,21 +810,21 @@ export function TechnicalCandlestickChart({
         <section aria-label="Technical indicators" className="border-t border-border bg-background/40 px-4 py-4 sm:px-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-foreground">Technical snapshot</h3>
-              <p className="text-xs text-muted-foreground">Selected timeframe · updates every 5 seconds · provider quotes may be delayed</p>
+              <h3 className="text-sm font-semibold text-foreground">More indicator details</h3>
+              <p className="text-xs text-muted-foreground">Values for the selected timeframe · updates every 5 seconds · quotes may be delayed</p>
             </div>
             <span className="rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">{liveStats.trend}</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">SMA · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma20 === null ? 'Building history' : formattedPrice.format(liveStats.sma20)}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">SMA · 50</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma50 === null ? 'Building history' : formattedPrice.format(liveStats.sma50)}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">EMA · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.ema20 === null ? 'Building history' : formattedPrice.format(liveStats.ema20)}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">RSI · 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.rsi.toFixed(1)} <span className="font-sans text-xs font-normal text-muted-foreground">{liveStats.rsi >= 70 ? 'Overbought' : liveStats.rsi <= 30 ? 'Oversold' : 'Neutral'}</span></p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">MACD · 12/26/9</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.macd === null || liveStats.macdSignal === null ? 'Building history' : `${liveStats.macdDirection} · ${formattedPrice.format(liveStats.macd)}`}</p><p className="text-[11px] text-muted-foreground">Signal {liveStats.macdSignal === null ? '—' : formattedPrice.format(liveStats.macdSignal)}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">MACD histogram</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.macdHistogram === null ? 'Building history' : `${liveStats.macdHistogram >= 0 ? '+' : ''}${liveStats.macdHistogram.toFixed(4)}`}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">ATR · 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.atr14 === null ? 'Building history' : formattedPrice.format(liveStats.atr14)}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Bollinger · 20, 2σ</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.bollingerPosition}</p><p className="text-[11px] text-muted-foreground">Width {liveStats.bollingerWidthPercent === null ? '—' : `${liveStats.bollingerWidthPercent.toFixed(2)}%`}</p></div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Relative volume · 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.relativeVolume === null ? 'Unavailable' : `${liveStats.relativeVolume.toFixed(2)}× average`}</p><p className="text-[11px] text-muted-foreground">Current candle vs prior 20</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">20-candle average · SMA</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma20 === null ? 'Building history' : formattedPrice.format(liveStats.sma20)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">50-candle average · SMA</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma50 === null ? 'Building history' : formattedPrice.format(liveStats.sma50)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Short-term average · EMA 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.ema20 === null ? 'Building history' : formattedPrice.format(liveStats.ema20)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Recent buying vs selling · RSI 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.rsi.toFixed(1)} <span className="font-sans text-xs font-normal text-muted-foreground">{liveStats.rsi >= 70 ? 'Overbought' : liveStats.rsi <= 30 ? 'Oversold' : 'Neutral'}</span></p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Momentum · MACD 12/26/9</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.macd === null || liveStats.macdSignal === null ? 'Building history' : `${liveStats.macdDirection} · ${formattedPrice.format(liveStats.macd)}`}</p><p className="text-[11px] text-muted-foreground">Signal {liveStats.macdSignal === null ? '—' : formattedPrice.format(liveStats.macdSignal)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Momentum difference · histogram</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.macdHistogram === null ? 'Building history' : `${liveStats.macdHistogram >= 0 ? '+' : ''}${liveStats.macdHistogram.toFixed(4)}`}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Typical price range · ATR 14</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.atr14 === null ? 'Building history' : formattedPrice.format(liveStats.atr14)}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Recent price band · Bollinger</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.bollingerPosition}</p><p className="text-[11px] text-muted-foreground">Width {liveStats.bollingerWidthPercent === null ? '—' : `${liveStats.bollingerWidthPercent.toFixed(2)}%`}</p></div>
+            <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Volume vs recent average</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.relativeVolume === null ? 'Unavailable' : `${liveStats.relativeVolume.toFixed(2)}× average`}</p><p className="text-[11px] text-muted-foreground">Current candle vs prior 20</p></div>
           </div>
         </section>
       )}

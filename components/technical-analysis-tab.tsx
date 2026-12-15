@@ -115,14 +115,14 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
         <div className="grid grid-cols-2 gap-2">
-          <Metric label="SMA · 20 day" value={formatCurrency(asset.sma20, asset.currency)} />
-          <Metric label="SMA · 50 day" value={formatCurrency(asset.sma50, asset.currency)} />
-          <Metric label="MACD" value={asset.macd.toFixed(2)} />
-          <Metric label="MACD signal" value={asset.macdSignal.toFixed(2)} />
+          <Metric label="20-day average price" value={formatCurrency(asset.sma20, asset.currency)} />
+          <Metric label="50-day average price" value={formatCurrency(asset.sma50, asset.currency)} />
+          <Metric label="Momentum reading · MACD" value={asset.macd.toFixed(2)} />
+          <Metric label="Momentum baseline" value={asset.macdSignal.toFixed(2)} />
         </div>
         <div className="rounded-lg border border-border bg-background p-3" aria-label={`RSI 14 is ${asset.rsi14.toFixed(1)}, ${asset.rsiSignal}`}>
           <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-muted-foreground">RSI · 14 day</span>
+            <span className="font-medium text-muted-foreground">Buying vs selling · RSI 14</span>
             <span className="font-mono font-semibold text-foreground">{asset.rsi14.toFixed(1)} · {asset.rsiSignal}</span>
           </div>
           <div
@@ -140,8 +140,8 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Metric label="20-day support" value={formatCurrency(asset.support20d, asset.currency)} />
-          <Metric label="20-day resistance" value={formatCurrency(asset.resistance20d, asset.currency)} />
+          <Metric label="Recent support" value={formatCurrency(asset.support20d, asset.currency)} />
+          <Metric label="Recent resistance" value={formatCurrency(asset.resistance20d, asset.currency)} />
         </div>
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,7 +167,7 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
         </div>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Activity className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          MACD momentum: <span className="font-medium text-foreground">{asset.macdDirection}</span>
+              Momentum direction: <span className="font-medium text-foreground">{asset.macdDirection}</span>
         </p>
       </CardContent>
     </Card>

@@ -34,6 +34,7 @@ const TraderWallet = lazy(() => import('@/components/trader-wallet').then(m => (
 const TradingBot = lazy(() => import('@/components/trading-bot').then(m => ({ default: m.TradingBot })))
 const ArbitrageBotPanel = lazy(() => import('@/components/arbitrage-bot-panel').then(m => ({ default: m.ArbitrageBotPanel })))
 const TechnicalAnalysisTab = lazy(() => import('@/components/technical-analysis-tab').then(m => ({ default: m.TechnicalAnalysisTab })))
+const AlgoBotScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.AlgoBotScreener })))
 
 const TabLoader = () => (
   <div className="flex items-center justify-center py-12">
@@ -46,7 +47,7 @@ type DepositAddress = Awaited<ReturnType<typeof getDepositAddresses>>[number]
 type FundRequest = Awaited<ReturnType<typeof getMyFundRequests>>[number]
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
-type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis'
+type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis' | 'algo-bot-screener'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol'
 type SortDir = 'asc' | 'desc'
 
@@ -59,6 +60,7 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
       { key: 'overview', label: 'Overview', icon: Activity },
       { key: 'opportunities', label: 'Markets', icon: TrendingUp },
       { key: 'technical-analysis', label: 'Technical Analysis', icon: BarChart3 },
+      { key: 'algo-bot-screener', label: 'ALGO BOT Screener', icon: Search },
     ],
   },
   {
@@ -647,6 +649,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
         {activeTab === 'technical-analysis' && (
           <Suspense fallback={<TabLoader />}>
             <TechnicalAnalysisTab />
+          </Suspense>
+        )}
+
+        {activeTab === 'algo-bot-screener' && (
+          <Suspense fallback={<TabLoader />}>
+            <AlgoBotScreener />
           </Suspense>
         )}
 

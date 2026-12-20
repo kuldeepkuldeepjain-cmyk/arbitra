@@ -195,7 +195,7 @@ export function AlgoBotScreener() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="broker-title" className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
-            <div><div className="flex items-center gap-2"><LockKeyhole className="size-4 text-primary" aria-hidden="true" /><h2 id="broker-title" className="font-semibold text-foreground">Broker adapter roadmap</h2></div><p className="mt-1 text-sm text-muted-foreground">First planned adapter: Profit Mart</p></div>
+            <div><div className="flex items-center gap-2"><LockKeyhole className="size-4 text-primary" aria-hidden="true" /><h2 id="broker-title" className="font-semibold text-foreground">Broker adapter roadmap</h2></div><p className="mt-1 text-sm text-muted-foreground">Selected broker: Upstox</p></div>
             <span className="rounded-md border border-secondary/25 bg-secondary/10 px-2.5 py-1 text-xs font-medium text-secondary">Not connected</span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Broker identity, supported endpoints, authentication, data permissions, and current exchange requirements must be verified before credentials or integration flows are added.</p>

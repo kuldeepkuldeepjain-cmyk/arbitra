@@ -222,8 +222,8 @@ export function TraderWallet() {
         <div className="px-5 sm:px-6 pt-5 pb-4">
           <div className="flex items-start justify-between mb-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/20 flex items-center justify-center shrink-0">
-                <Wallet className="w-5 h-5 text-amber-400" />
+              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                <Wallet className="w-5 h-5 text-primary" />
               </div>
               <div>
                 <p className="text-white font-bold text-base leading-none">My Wallet</p>
@@ -232,9 +232,11 @@ export function TraderWallet() {
             </div>
             <button
               onClick={load}
-              className="p-2 rounded-lg border border-slate-800 text-slate-500 hover:text-white hover:border-slate-700 transition-colors"
+              aria-label="Refresh wallet"
+              disabled={loading}
+              className="p-2.5 rounded-lg border border-slate-800 text-slate-500 hover:text-white hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-primary' : ''}`} />
             </button>
           </div>
 
@@ -243,7 +245,7 @@ export function TraderWallet() {
             <div>
               <p className="text-slate-500 text-xs mb-1">Available Balance</p>
               <div className="flex items-baseline gap-2">
-                <span className="text-amber-400 text-3xl font-black">USDT</span>
+                <span className="text-primary text-3xl font-black">USDT</span>
                 <span className="text-white text-4xl sm:text-5xl font-black tracking-tight tabular-nums">
                   {available.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
@@ -279,7 +281,7 @@ export function TraderWallet() {
           <div className="grid grid-cols-3 gap-2">
             {([
               { key: 'deposit',  label: 'Deposit',    icon: ArrowDownCircle, active: 'bg-green-600 border-green-600 text-white', idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-green-700/60 hover:text-green-400' },
-              { key: 'shift',    label: 'Auto-Trade', icon: Zap,             active: 'bg-amber-500 border-amber-500 text-black', idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500/60 hover:text-amber-400' },
+              { key: 'shift',    label: 'Auto-Trade', icon: Zap,             active: 'bg-primary border-primary text-primary-foreground', idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-primary/60 hover:text-primary' },
               { key: 'withdraw', label: 'Withdraw',   icon: ArrowUpCircle,   active: 'bg-red-600 border-red-600 text-white',    idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-red-700/60 hover:text-red-400' },
             ] as const).map(btn => {
               const Icon = btn.icon
@@ -412,7 +414,7 @@ export function TraderWallet() {
             <div className="px-5 sm:px-6 py-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-white font-bold flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-amber-400" />
+                  <Zap className="w-4 h-4 text-primary" />
                   Shift to Auto-Trade
                 </h3>
                 <button onClick={() => setActivePanel(null)} className="text-slate-500 hover:text-white transition-colors">

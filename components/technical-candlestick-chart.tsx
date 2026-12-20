@@ -208,8 +208,8 @@ export function TechnicalCandlestickChart({
   const [sma50Enabled, setSma50Enabled] = useState(true)
   const [ema20Enabled, setEma20Enabled] = useState(false)
   const [bollingerEnabled, setBollingerEnabled] = useState(false)
-  const [chartHeight, setChartHeight] = useState(420)
-  const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(110)
+  const [chartHeight, setChartHeight] = useState(340)
+  const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(80)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: 5000,
@@ -736,74 +736,44 @@ export function TechnicalCandlestickChart({
           </button>
         ))}
       </nav>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/40 px-3 py-2.5 sm:px-4">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart indicators">
-          <Button type="button" size="sm" variant={volumeEnabled ? 'default' : 'outline'} aria-pressed={volumeEnabled} onClick={() => setVolumeEnabled(enabled => !enabled)}>
-            Volume
-          </Button>
-          <Button type="button" size="sm" variant={sma20Enabled ? 'default' : 'outline'} aria-pressed={sma20Enabled} onClick={() => setSma20Enabled(enabled => !enabled)}>
-            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />SMA 20
-          </Button>
-          <Button type="button" size="sm" variant={sma50Enabled ? 'default' : 'outline'} aria-pressed={sma50Enabled} onClick={() => setSma50Enabled(enabled => !enabled)}>
-            <span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />SMA 50
-          </Button>
-          <Button type="button" size="sm" variant={ema20Enabled ? 'default' : 'outline'} aria-pressed={ema20Enabled} onClick={() => setEma20Enabled(enabled => !enabled)}>
-            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />EMA 20
-          </Button>
-          <Button type="button" size="sm" variant={bollingerEnabled ? 'default' : 'outline'} aria-pressed={bollingerEnabled} onClick={() => setBollingerEnabled(enabled => !enabled)}>
-            Bollinger
-          </Button>
+      <details className="border-b border-border bg-background/40 px-3 py-2.5 sm:px-4">
+        <summary className="cursor-pointer list-none text-sm font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          Chart settings <span className="ml-1 text-xs font-normal">· indicators, size, and view</span>
+        </summary>
+        <div className="flex flex-col gap-3 pt-3">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart indicators">
+            <Button type="button" size="sm" variant={volumeEnabled ? 'default' : 'outline'} aria-pressed={volumeEnabled} onClick={() => setVolumeEnabled(enabled => !enabled)}>Volume</Button>
+            <Button type="button" size="sm" variant={sma20Enabled ? 'default' : 'outline'} aria-pressed={sma20Enabled} onClick={() => setSma20Enabled(enabled => !enabled)}><span className="size-2 rounded-full bg-primary" aria-hidden="true" />SMA 20</Button>
+            <Button type="button" size="sm" variant={sma50Enabled ? 'default' : 'outline'} aria-pressed={sma50Enabled} onClick={() => setSma50Enabled(enabled => !enabled)}><span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />SMA 50</Button>
+            <Button type="button" size="sm" variant={ema20Enabled ? 'default' : 'outline'} aria-pressed={ema20Enabled} onClick={() => setEma20Enabled(enabled => !enabled)}><span className="size-2 rounded-full bg-primary" aria-hidden="true" />EMA 20</Button>
+            <Button type="button" size="sm" variant={bollingerEnabled ? 'default' : 'outline'} aria-pressed={bollingerEnabled} onClick={() => setBollingerEnabled(enabled => !enabled)}>Bollinger</Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Price panel height</label>
+            <select id="market-chart-height" value={chartHeight} onChange={event => setChartHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value={340}>Compact</option><option value={420}>Standard</option><option value={520}>Expanded</option>
+            </select>
+            <label htmlFor="market-indicator-height" className="text-xs font-medium text-muted-foreground">Indicator panes</label>
+            <select id="market-indicator-height" value={indicatorPaneHeight} onChange={event => setIndicatorPaneHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value={80}>Compact</option><option value={110}>Standard</option><option value={150}>Expanded</option>
+            </select>
+            <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} aria-label="Fit all candles in chart"><RotateCcw data-icon="inline-start" aria-hidden="true" />Fit</Button>
+          </div>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">Drag to pan · scroll or pinch to zoom · drag price scale to adjust</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Price panel height</label>
-          <select
-            id="market-chart-height"
-            value={chartHeight}
-            onChange={event => setChartHeight(Number(event.target.value))}
-            className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option value={340}>Compact</option>
-            <option value={420}>Standard</option>
-            <option value={520}>Expanded</option>
-          </select>
-          <label htmlFor="market-indicator-height" className="text-xs font-medium text-muted-foreground">Indicator panes</label>
-          <select
-            id="market-indicator-height"
-            value={indicatorPaneHeight}
-            onChange={event => setIndicatorPaneHeight(Number(event.target.value))}
-            className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option value={80}>Compact</option>
-            <option value={110}>Standard</option>
-            <option value={150}>Expanded</option>
-          </select>
-          <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} aria-label="Fit all candles in chart">
-            <RotateCcw data-icon="inline-start" aria-hidden="true" />Fit
-          </Button>
-        </div>
-        <p className="w-full text-[11px] leading-relaxed text-muted-foreground sm:w-auto">Drag to pan · scroll or pinch to zoom · drag price scale to adjust</p>
-      </div>
+      </details>
       {liveStats && data && (
-        <section aria-label="Live chart summary" className="grid grid-cols-2 border-b border-border bg-background/40 sm:grid-cols-4">
-          <div className="border-b border-r border-border px-4 py-3 sm:border-b-0 sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Latest price</p>
-            <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-foreground">{formattedPrice.format(data.livePrice)}</p>
+        <section aria-label="Live chart summary" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-background/40 px-4 py-3 sm:px-5">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Live price</p>
+            <p className="mt-0.5 font-mono text-lg font-semibold tracking-tight text-foreground">{formattedPrice.format(data.livePrice)}</p>
           </div>
-          <div className="border-b border-border px-4 py-3 sm:border-b-0 sm:border-r sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Current candle</p>
-            <p className="mt-1 font-mono text-xs text-foreground">Open {formattedPrice.format(liveStats.current.open)} · High {formattedPrice.format(liveStats.current.high)}</p>
-            <p className="font-mono text-xs text-muted-foreground">Low {formattedPrice.format(liveStats.current.low)} · Close {formattedPrice.format(liveStats.current.close)}</p>
-          </div>
-          <div className="border-r border-border px-4 py-3 sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Recent 20-candle range</p>
-            <p className="mt-1 font-mono text-xs text-foreground">High {formattedPrice.format(liveStats.high20)}</p>
-            <p className="font-mono text-xs text-muted-foreground">Low {formattedPrice.format(liveStats.low20)}</p>
-          </div>
-          <div className="px-4 py-3 sm:px-5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Feed timestamp</p>
-            <p className="mt-1 font-mono text-sm font-medium text-foreground">{new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</p>
-            <p className="text-[11px] text-muted-foreground">Fetched {new Date(data.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · quotes may be delayed</p>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            Current candle <span className="font-mono text-foreground">H {formattedPrice.format(liveStats.current.high)} · L {formattedPrice.format(liveStats.current.low)}</span>
+          </p>
+          <time className="text-xs text-muted-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
+            Quote {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+          </time>
         </section>
       )}
       {liveStats && <ChartQuickRead trend={liveStats.trend} momentum={liveStats.macdDirection} rsi={liveStats.rsi} />}
@@ -821,15 +791,11 @@ export function TechnicalCandlestickChart({
         {error && !data && <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 px-5 text-center"><AlertTriangle className="size-5 text-destructive" /><p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : 'Unable to load chart data.'}</p><Button variant="outline" size="sm" onClick={() => void mutate()}>Try again</Button></div>}
       </div>
       {liveStats && (
-        <section aria-label="Technical indicators" className="border-t border-border bg-background/40 px-4 py-4 sm:px-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">More indicator details</h3>
-              <p className="text-xs text-muted-foreground">Values for the selected timeframe · updates every 5 seconds · quotes may be delayed</p>
-            </div>
-            <span className="rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">{liveStats.trend}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <details className="border-t border-border bg-background/40 px-4 py-3 sm:px-5">
+          <summary className="cursor-pointer list-none text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            Indicator details <span className="ml-1 text-xs font-normal text-muted-foreground">· {liveStats.trend} · selected timeframe</span>
+          </summary>
+          <div className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-4" aria-label="Technical indicator values">
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">20-candle average · SMA</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma20 === null ? 'Building history' : formattedPrice.format(liveStats.sma20)}</p></div>
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">50-candle average · SMA</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.sma50 === null ? 'Building history' : formattedPrice.format(liveStats.sma50)}</p></div>
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Short-term average · EMA 20</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.ema20 === null ? 'Building history' : formattedPrice.format(liveStats.ema20)}</p></div>
@@ -840,7 +806,7 @@ export function TechnicalCandlestickChart({
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Recent price band · Bollinger</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.bollingerPosition}</p><p className="text-[11px] text-muted-foreground">Width {liveStats.bollingerWidthPercent === null ? '—' : `${liveStats.bollingerWidthPercent.toFixed(2)}%`}</p></div>
             <div className="rounded-lg border border-border bg-card px-3 py-2.5"><p className="text-xs text-muted-foreground">Volume vs recent average</p><p className="mt-1 font-mono text-sm font-semibold text-foreground">{liveStats.relativeVolume === null ? 'Unavailable' : `${liveStats.relativeVolume.toFixed(2)}× average`}</p><p className="text-[11px] text-muted-foreground">Current candle vs prior 20</p></div>
           </div>
-        </section>
+        </details>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
         <span>{data ? `${data.name} · ${data.instrument} (${data.providerSymbol})` : symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Source: {data?.source ?? 'Yahoo Finance'}</span>
@@ -854,16 +820,13 @@ export function TechnicalCandlestickChart({
             : null}
       </footer>
       {smartMoneyEnabled && smartMoney && (
-        <section aria-label="Smart Money Concepts analysis" className="border-t border-border bg-background/60 p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-foreground">Smart Money Concepts · SMC</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Swing structure, liquidity sweeps, recent fair value gap, and a conditional risk scenario from the selected candles.</p>
-            </div>
+        <details className="border-t border-border bg-background/60 px-4 py-3 sm:px-5">
+          <summary aria-label="Expand Smart Money Concepts analysis" className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <span className="text-sm font-medium text-foreground">SMC structure and risk levels</span>
             <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${smartMoney.bias === 'Bullish' ? 'border-primary/30 bg-primary/10 text-primary' : smartMoney.bias === 'Bearish' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
               {smartMoney.structure} · {smartMoney.bias}
             </span>
-          </div>
+          </summary>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Swing high</p>
@@ -910,7 +873,7 @@ export function TechnicalCandlestickChart({
             {smartMoney.setupReason}{' '}Sweeps are scanned across the latest 30 candles against swing levels confirmed before each candle; a sweep requires a wick through the level and a close back inside.
             {' '}SMC marks are educational estimates and do not execute orders. The latest candle may still be forming and can change.
           </p>
-        </section>
+        </details>
       )}
     </section>
   )

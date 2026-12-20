@@ -91,7 +91,19 @@ type YahooChartResponse = {
   }
 }
 
-const ASSETS: AssetConfig[] = [
+const CHART_ASSETS: AssetConfig[] = [
+  { symbol: 'BTC', name: 'Bitcoin', instrument: 'Bitcoin / U.S. Dollar', yahooSymbol: 'BTC-USD' },
+  { symbol: 'ETH', name: 'Ether', instrument: 'Ethereum / U.S. Dollar', yahooSymbol: 'ETH-USD' },
+  { symbol: 'SOL', name: 'Solana', instrument: 'Solana / U.S. Dollar', yahooSymbol: 'SOL-USD' },
+  { symbol: 'BNB', name: 'BNB', instrument: 'BNB / U.S. Dollar', yahooSymbol: 'BNB-USD' },
+  { symbol: 'XRP', name: 'XRP', instrument: 'XRP / U.S. Dollar', yahooSymbol: 'XRP-USD' },
+  { symbol: 'DOGE', name: 'Dogecoin', instrument: 'Dogecoin / U.S. Dollar', yahooSymbol: 'DOGE-USD' },
+  { symbol: 'AVAX', name: 'Avalanche', instrument: 'Avalanche / U.S. Dollar', yahooSymbol: 'AVAX-USD' },
+  { symbol: 'LINK', name: 'Chainlink', instrument: 'Chainlink / U.S. Dollar', yahooSymbol: 'LINK-USD' },
+  { symbol: 'ADA', name: 'Cardano', instrument: 'Cardano / U.S. Dollar', yahooSymbol: 'ADA-USD' },
+]
+
+const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [
   { symbol: 'BTC', name: 'Bitcoin', instrument: 'Bitcoin / U.S. Dollar', yahooSymbol: 'BTC-USD' },
   { symbol: 'ETH', name: 'Ether', instrument: 'Ethereum / U.S. Dollar', yahooSymbol: 'ETH-USD' },
   { symbol: 'GOLD', name: 'Gold', instrument: 'COMEX Gold Futures', yahooSymbol: 'GC=F' },
@@ -263,7 +275,7 @@ async function fetchAsset(config: AssetConfig): Promise<TechnicalAsset> {
 }
 
 async function buildSnapshot(): Promise<TechnicalAnalysisSnapshot> {
-  const assets = await Promise.all(ASSETS.map(fetchAsset))
+  const assets = await Promise.all(DAILY_OVERVIEW_ASSETS.map(fetchAsset))
   return {
     source: 'Yahoo Finance',
     timeframe: '3 months · daily candles',
@@ -293,7 +305,7 @@ export function isAnalysisTimeframe(value: unknown): value is AnalysisTimeframe 
 }
 
 export function getAnalysisAsset(symbol: unknown) {
-  return ASSETS.find(asset => asset.symbol === symbol) ?? null
+  return CHART_ASSETS.find(asset => asset.symbol === symbol) ?? null
 }
 
 export async function getChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {

@@ -222,13 +222,13 @@ export function TechnicalAnalysisTab() {
         <div className="max-w-2xl">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
             <BarChart3 className="size-3.5" aria-hidden="true" />
-            Market intelligence
+            Crypto market intelligence
           </div>
           <h1 id="technical-analysis-title" className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Technical Analysis
+            Analysis with AI
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            A clearer view of live price action, chart-based indicators, market structure, and on-demand analysis.
+            Read live crypto price action, chart structure, momentum, and key levels in one workspace. Generate a cautious AI interpretation when you need more context.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -270,7 +270,7 @@ export function TechnicalAnalysisTab() {
           </div>
           <Button type="button" onClick={generateReport} disabled={generating} className="shrink-0">
             {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
-            {generating ? 'Analyzing…' : report ? 'Refresh analysis' : 'Generate analysis'}
+            {generating ? 'Analyzing…' : report ? 'Refresh AI read' : 'Generate AI analysis'}
           </Button>
         </CardHeader>
         <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">

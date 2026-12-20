@@ -48,7 +48,7 @@ type DepositAddress = Awaited<ReturnType<typeof getDepositAddresses>>[number]
 type FundRequest = Awaited<ReturnType<typeof getMyFundRequests>>[number]
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
-type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis' | 'algo-bot-screener'
+type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis' | 'indian-market-analysis' | 'algo-bot-screener'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol'
 type SortDir = 'asc' | 'desc'
 
@@ -61,6 +61,7 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
       { key: 'overview', label: 'Overview', icon: Activity },
       { key: 'opportunities', label: 'Markets', icon: TrendingUp },
       { key: 'technical-analysis', label: 'Analysis with AI', icon: BarChart3 },
+      { key: 'indian-market-analysis', label: 'India Market AI', icon: TrendingUp },
       { key: 'algo-bot-screener', label: 'ALGO BOT Screener', icon: Search },
     ],
   },
@@ -659,6 +660,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
         {activeTab === 'technical-analysis' && (
           <Suspense fallback={<TabLoader />}>
             <TechnicalAnalysisTab />
+          </Suspense>
+        )}
+
+        {activeTab === 'indian-market-analysis' && (
+          <Suspense fallback={<TabLoader />}>
+            <TechnicalAnalysisTab marketMode="india" />
           </Suspense>
         )}
 

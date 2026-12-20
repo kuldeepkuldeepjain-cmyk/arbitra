@@ -60,7 +60,7 @@ const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; l
   '1d': { interval: '1d', range: '1y', label: 'Daily' },
 }
 
-export type AssetCategory = 'crypto' | 'metal'
+export type AssetCategory = 'crypto' | 'metal' | 'index' | 'equity'
 
 type AssetConfig = {
   symbol: string
@@ -109,6 +109,18 @@ const CHART_ASSETS: AssetConfig[] = [
   { symbol: 'ADA', name: 'Cardano', instrument: 'Cardano / U.S. Dollar', yahooSymbol: 'ADA-USD' },
   { symbol: 'GOLD', name: 'Gold', instrument: 'COMEX Gold Futures', yahooSymbol: 'GC=F', category: 'metal', unit: 'USD / troy oz' },
   { symbol: 'SILVER', name: 'Silver', instrument: 'COMEX Silver Futures', yahooSymbol: 'SI=F', category: 'metal', unit: 'USD / troy oz' },
+  { symbol: 'NIFTY50', name: 'NIFTY 50', instrument: 'NSE Nifty 50 Index', yahooSymbol: '^NSEI', category: 'index', unit: 'index points' },
+  { symbol: 'BANKNIFTY', name: 'BANK NIFTY', instrument: 'NSE Nifty Bank Index', yahooSymbol: '^NSEBANK', category: 'index', unit: 'index points' },
+  { symbol: 'FINNIFTY', name: 'NIFTY FINANCIAL SERVICES', instrument: 'NSE Nifty Financial Services Index', yahooSymbol: 'NIFTY_FIN_SERVICE.NS', category: 'index', unit: 'index points' },
+  { symbol: 'SENSEX', name: 'S&P BSE SENSEX', instrument: 'BSE Sensex Index', yahooSymbol: '^BSESN', category: 'index', unit: 'index points' },
+  { symbol: 'RELIANCE', name: 'Reliance Industries', instrument: 'NSE equity · RELIANCE', yahooSymbol: 'RELIANCE.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'HDFCBANK', name: 'HDFC Bank', instrument: 'NSE equity · HDFCBANK', yahooSymbol: 'HDFCBANK.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'ICICIBANK', name: 'ICICI Bank', instrument: 'NSE equity · ICICIBANK', yahooSymbol: 'ICICIBANK.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'INFY', name: 'Infosys', instrument: 'NSE equity · INFY', yahooSymbol: 'INFY.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'TCS', name: 'Tata Consultancy Services', instrument: 'NSE equity · TCS', yahooSymbol: 'TCS.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'BHARTIARTL', name: 'Bharti Airtel', instrument: 'NSE equity · BHARTIARTL', yahooSymbol: 'BHARTIARTL.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'SBIN', name: 'State Bank of India', instrument: 'NSE equity · SBIN', yahooSymbol: 'SBIN.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'LT', name: 'Larsen & Toubro', instrument: 'NSE equity · LT', yahooSymbol: 'LT.NS', category: 'equity', unit: 'INR / share' },
 ]
 
 const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [

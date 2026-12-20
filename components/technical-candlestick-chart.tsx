@@ -54,6 +54,28 @@ const symbolGroups = [
       { value: 'SILVER', label: 'Silver · XAG futures' },
     ],
   },
+  {
+    label: 'Indian indices',
+    options: [
+      { value: 'NIFTY50', label: 'NIFTY 50 · NSE' },
+      { value: 'BANKNIFTY', label: 'BANK NIFTY · NSE' },
+      { value: 'FINNIFTY', label: 'NIFTY Financial Services · NSE' },
+      { value: 'SENSEX', label: 'SENSEX · BSE' },
+    ],
+  },
+  {
+    label: 'Indian shares · NSE',
+    options: [
+      { value: 'RELIANCE', label: 'Reliance Industries' },
+      { value: 'HDFCBANK', label: 'HDFC Bank' },
+      { value: 'ICICIBANK', label: 'ICICI Bank' },
+      { value: 'INFY', label: 'Infosys' },
+      { value: 'TCS', label: 'TCS' },
+      { value: 'BHARTIARTL', label: 'Bharti Airtel' },
+      { value: 'SBIN', label: 'State Bank of India' },
+      { value: 'LT', label: 'Larsen & Toubro' },
+    ],
+  },
 ]
 
 async function loadChart(url: string): Promise<ChartMarketData> {

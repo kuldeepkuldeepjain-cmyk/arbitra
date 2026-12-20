@@ -228,7 +228,7 @@ function GoldSilverRatio({ assets }: { assets: TechnicalAsset[] }) {
   )
 }
 
-export function TechnicalAnalysisTab() {
+export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: 'global' | 'india' }) {
   const { data, error, isLoading, isValidating, mutate } = useSWR<TechnicalAnalysisSnapshot>(
     '/api/trader/technical-analysis',
     fetchSnapshot,
@@ -237,7 +237,7 @@ export function TechnicalAnalysisTab() {
   const [report, setReport] = useState<Report | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
-  const [symbol, setSymbol] = useState('BTC')
+  const [symbol, setSymbol] = useState(marketMode === 'india' ? 'NIFTY50' : 'BTC')
   const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('1h')
 
   async function generateReport() {
@@ -277,13 +277,15 @@ export function TechnicalAnalysisTab() {
         <div className="max-w-2xl">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
             <BarChart3 className="size-3.5" aria-hidden="true" />
-            Crypto and metals intelligence
+            {marketMode === 'india' ? 'NSE · BSE market intelligence' : 'Crypto and metals intelligence'}
           </div>
           <h1 id="technical-analysis-title" className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Analysis with AI
+            {marketMode === 'india' ? 'Indian Market Analysis' : 'Analysis with AI'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Read live crypto, gold, and silver price action in one workspace: chart structure, signal confluence across timeframes, and key levels. Generate a cautious AI interpretation when you need more context.
+            {marketMode === 'india'
+              ? 'Explore Indian index and NSE share charts with live candle-based indicators and on-demand AI context. Market data availability and delays depend on the provider.'
+              : 'Read live crypto, gold, and silver price action in one workspace: chart structure, signal confluence across timeframes, and key levels. Generate a cautious AI interpretation when you need more context.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -303,6 +305,42 @@ export function TechnicalAnalysisTab() {
             Retry
           </button>
         </div>
+      )}
+
+      {marketMode === 'india' && (
+        <section aria-label="Indian market instruments" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Index & share watchlist</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Select an instrument to load its chart and generate an AI report. This curated list is not a real-time ranking or recommendation.</p>
+          </div>
+          <div className="flex flex-col gap-3">
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Indices</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  ['NIFTY50', 'NIFTY 50'], ['BANKNIFTY', 'BANK NIFTY'],
+                  ['FINNIFTY', 'NIFTY Financial Services'], ['SENSEX', 'SENSEX'],
+                ].map(([value, label]) => (
+                  <Button key={value} type="button" size="sm" variant={symbol === value ? 'default' : 'outline'} onClick={() => { setSymbol(value); setReport(null); setAnalysisError(null) }}>{label}</Button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">NSE shares to analyze</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  ['RELIANCE', 'Reliance'], ['HDFCBANK', 'HDFC Bank'], ['ICICIBANK', 'ICICI Bank'],
+                  ['INFY', 'Infosys'], ['TCS', 'TCS'], ['BHARTIARTL', 'Bharti Airtel'], ['SBIN', 'SBI'], ['LT', 'L&T'],
+                ].map(([value, label]) => (
+                  <Button key={value} type="button" size="sm" variant={symbol === value ? 'default' : 'outline'} onClick={() => { setSymbol(value); setReport(null); setAnalysisError(null) }}>{label}</Button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="rounded-lg border border-border bg-background p-3 text-xs leading-relaxed text-muted-foreground">
+            Index charts are available; NSE index options-chain charts and option Greeks are not supplied by this data source and are intentionally not represented as live data here.
+          </p>
+        </section>
       )}
 
       <TechnicalCandlestickChart

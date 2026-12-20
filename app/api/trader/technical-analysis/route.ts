@@ -155,7 +155,13 @@ export async function POST(request: Request) {
       source: 'Yahoo Finance',
       symbol: market.symbol,
       asset: market.name,
-      assetClass: market.category === 'metal' ? 'Precious metal (COMEX futures)' : 'Cryptocurrency',
+      assetClass: market.category === 'metal'
+        ? 'Precious metal (COMEX futures)'
+        : market.category === 'index'
+          ? 'Indian equity index'
+          : market.category === 'equity'
+            ? 'Indian listed equity'
+            : 'Cryptocurrency',
       priceUnit: market.unit,
       instrument: market.instrument,
       providerSymbol: market.providerSymbol,

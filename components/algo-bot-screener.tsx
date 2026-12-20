@@ -32,7 +32,7 @@ const strategyOptions = [
 
 const universes = ['NIFTY 50', 'BANK NIFTY', 'NIFTY FINANCIAL SERVICES', 'NIFTY NEXT 50', 'NIFTY 100', 'NIFTY 200', 'NIFTY 500', 'NSE F&O']
 
-type UpstoxConnection = { connected: boolean; expiresAt: string | null }
+type UpstoxConnection = { connected: boolean; source: 'oauth' | 'environment' | null; expiresAt: string | null }
 type MarketQuote = {
   instrumentKey: string
   symbol: string
@@ -48,7 +48,7 @@ async function fetchUpstoxJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: 'no-store' })
   if (!response.ok) {
     if (response.status === 429) throw new Error('Upstox request limit reached. Try again shortly.')
-    if (response.status === 401) throw new Error('Upstox session expired. Reconnect to continue.')
+    if (response.status === 401) throw new Error('Upstox rejected the token. Update JWT_2 in project Vars or connect a personal account.')
     throw new Error('Upstox market data is temporarily unavailable.')
   }
   return response.json() as Promise<T>
@@ -127,7 +127,7 @@ export function AlgoBotScreener() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground">{connection?.connected ? <Wifi className="size-3.5" aria-hidden="true" /> : <WifiOff className="size-3.5" aria-hidden="true" />} {connection?.connected ? 'Upstox connected' : checkingConnection ? 'Checking market feed' : 'Market feed unavailable'}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground">{connection?.connected ? <Wifi className="size-3.5" aria-hidden="true" /> : <WifiOff className="size-3.5" aria-hidden="true" />} {connection?.source === 'environment' ? 'JWT_2 token configured' : connection?.connected ? 'Upstox connected' : checkingConnection ? 'Checking market feed' : 'Market feed unavailable'}</span>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground"><LockKeyhole className="size-3.5" aria-hidden="true" /> Execution disabled</span>
           </div>
         </div>
@@ -138,9 +138,11 @@ export function AlgoBotScreener() {
         <div>
           <h2 className="text-sm font-semibold text-foreground">{connection?.connected ? 'Upstox market data is connected' : 'Connect Upstox to load live NSE index quotes'}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {connection?.connected
-              ? 'The screener requests read-only index quotes from Upstox every 60 seconds. This feed does not generate strategy signals, and no broker orders are sent.'
-              : 'Quotes appear only after you authorize this app with Upstox. No sample prices or simulated market signals are shown.'}
+            {connection?.source === 'environment'
+              ? 'Quotes use the server-side JWT_2 access token. Update it in project Vars when Upstox expires it; the token is never sent to the browser.'
+              : connection?.connected
+                ? 'The screener requests read-only index quotes from your Upstox account every 60 seconds. This feed does not generate strategy signals, and no broker orders are sent.'
+                : 'Quotes appear only after a server token is configured or you authorize this app with Upstox. No sample prices or simulated market signals are shown.'}
           </p>
           {connectionError && <p className="mt-1 text-sm text-destructive">Unable to verify the Upstox connection. Reload this page to retry.</p>}
         </div>
@@ -265,13 +267,14 @@ export function AlgoBotScreener() {
         <section aria-labelledby="broker-title" className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div><div className="flex items-center gap-2"><LockKeyhole className="size-4 text-primary" aria-hidden="true" /><h2 id="broker-title" className="font-semibold text-foreground">Upstox market data</h2></div><p className="mt-1 text-sm text-muted-foreground">OAuth connection · quotes only</p></div>
-            <span className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{checkingConnection ? 'Checking' : connection?.connected ? 'Connected' : 'Not connected'}</span>
+            <span className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{checkingConnection ? 'Checking' : connection?.source === 'environment' ? 'JWT_2 token' : connection?.connected ? 'OAuth connected' : 'Not connected'}</span>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Authorization uses Upstox OAuth. The access token is encrypted in an HttpOnly cookie tied to your signed-in account and expires at Upstox&apos;s daily 3:30 AM IST reset. This connection cannot place, change, or cancel orders.</p>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Quotes use a per-user OAuth token when connected, otherwise the server-only <code>JWT_2</code> environment token. Tokens are never sent to the browser. This connection is read-only and cannot place, change, or cancel orders.</p>
           {connection?.expiresAt && <p className="mt-2 text-xs text-muted-foreground">Session expires {new Date(connection.expiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST</p>}
+          {connection?.source === 'environment' && <p className="mt-2 text-xs text-muted-foreground">Disconnecting personal OAuth leaves the shared JWT_2 token available for market quotes.</p>}
           {connectionActionError && <p role="alert" className="mt-2 text-sm text-destructive">{connectionActionError}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
-            {!connection?.connected || quoteError ? <a href="/api/upstox/connect" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">{quoteError ? 'Reconnect Upstox' : 'Connect Upstox'}</a> : <button type="button" onClick={() => void disconnectUpstox()} disabled={isDisconnecting} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/40 disabled:opacity-50">{isDisconnecting ? 'Disconnecting…' : 'Disconnect Upstox'}</button>}
+            {connection?.source === 'oauth' && !quoteError ? <button type="button" onClick={() => void disconnectUpstox()} disabled={isDisconnecting} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/40 disabled:opacity-50">{isDisconnecting ? 'Disconnecting…' : 'Disconnect personal OAuth'}</button> : <a href="/api/upstox/connect" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">{quoteError ? 'Reconnect Upstox' : connection?.source === 'environment' ? 'Use personal account' : 'Connect Upstox'}</a>}
           </div>
         </section>
         <section aria-labelledby="execution-title" className="rounded-xl border border-border bg-card p-4 sm:p-5">

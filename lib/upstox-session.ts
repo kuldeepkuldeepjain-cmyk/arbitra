@@ -127,10 +127,28 @@ export function decryptUpstoxSession(value: string | undefined): UpstoxTokenSess
   }
 }
 
+export type UpstoxConnectionState = {
+  source: 'oauth' | 'environment' | null
+  expiresAt: number | null
+}
+
+export async function getUpstoxConnectionState(userId: string): Promise<UpstoxConnectionState> {
+  const cookieStore = await cookies()
+  const session = decryptUpstoxSession(cookieStore.get(UPSTOX_TOKEN_COOKIE)?.value)
+  if (session?.userId === userId) return { source: 'oauth', expiresAt: session.expiresAt }
+
+  return process.env.JWT_2?.trim()
+    ? { source: 'environment', expiresAt: null }
+    : { source: null, expiresAt: null }
+}
+
 export async function getUpstoxAccessToken(userId: string) {
   const cookieStore = await cookies()
   const session = decryptUpstoxSession(cookieStore.get(UPSTOX_TOKEN_COOKIE)?.value)
-  return session?.userId === userId ? session.accessToken : null
+  if (session?.userId === userId) return session.accessToken
+
+  const serverToken = process.env.JWT_2?.trim()
+  return serverToken && serverToken.length <= 8192 ? serverToken : null
 }
 
 export function upstoxCookieOptions(maxAge: number) {

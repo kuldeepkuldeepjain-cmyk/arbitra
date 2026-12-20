@@ -222,9 +222,30 @@ export async function POST(request: Request) {
       source = 'live-market-fallback'
     }
 
+    const tradeSignal = smartMoney && smartMoney.entry !== null && smartMoney.stopLoss !== null && smartMoney.targets
+      ? {
+          direction: smartMoney.bias === 'Bullish' ? 'Long' as const : 'Short' as const,
+          analysisSource: source,
+          entry: smartMoney.entry,
+          entryZone: smartMoney.entryGap ? { lower: smartMoney.entryGap.lower, upper: smartMoney.entryGap.upper } : null,
+          stopLoss: smartMoney.stopLoss,
+          targets: smartMoney.targets,
+          reason: smartMoney.setupReason,
+        }
+      : {
+          direction: 'No clear setup' as const,
+          analysisSource: source,
+          entry: null,
+          entryZone: null,
+          stopLoss: null,
+          targets: null,
+          reason: smartMoney?.setupReason ?? 'Not enough confirmed chart structure to define an entry, stop, or targets.',
+        }
+
     return NextResponse.json({
       analysis,
       market,
+      tradeSignal,
       confluence: confluence.sufficient ? { score: confluence.score, label: confluence.label, tone: confluence.tone } : null,
       generatedAt: new Date().toISOString(),
       source,

@@ -41,6 +41,8 @@ export type ChartMarketData = {
   name: string
   instrument: string
   providerSymbol: string
+  category: AssetCategory
+  unit: string | null
   timeframe: AnalysisTimeframe
   candles: MarketCandle[]
   livePrice: number
@@ -58,11 +60,15 @@ const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; l
   '1d': { interval: '1d', range: '1y', label: 'Daily' },
 }
 
+export type AssetCategory = 'crypto' | 'metal'
+
 type AssetConfig = {
   symbol: string
   name: string
   instrument: string
   yahooSymbol: string
+  category?: AssetCategory
+  unit?: string
 }
 
 type Candle = { timestamp: number; close: number; high: number; low: number }
@@ -101,12 +107,15 @@ const CHART_ASSETS: AssetConfig[] = [
   { symbol: 'AVAX', name: 'Avalanche', instrument: 'Avalanche / U.S. Dollar', yahooSymbol: 'AVAX-USD' },
   { symbol: 'LINK', name: 'Chainlink', instrument: 'Chainlink / U.S. Dollar', yahooSymbol: 'LINK-USD' },
   { symbol: 'ADA', name: 'Cardano', instrument: 'Cardano / U.S. Dollar', yahooSymbol: 'ADA-USD' },
+  { symbol: 'GOLD', name: 'Gold', instrument: 'COMEX Gold Futures', yahooSymbol: 'GC=F', category: 'metal', unit: 'USD / troy oz' },
+  { symbol: 'SILVER', name: 'Silver', instrument: 'COMEX Silver Futures', yahooSymbol: 'SI=F', category: 'metal', unit: 'USD / troy oz' },
 ]
 
 const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [
   { symbol: 'BTC', name: 'Bitcoin', instrument: 'Bitcoin / U.S. Dollar', yahooSymbol: 'BTC-USD' },
   { symbol: 'ETH', name: 'Ether', instrument: 'Ethereum / U.S. Dollar', yahooSymbol: 'ETH-USD' },
   { symbol: 'GOLD', name: 'Gold', instrument: 'COMEX Gold Futures', yahooSymbol: 'GC=F' },
+  { symbol: 'SILVER', name: 'Silver', instrument: 'COMEX Silver Futures', yahooSymbol: 'SI=F' },
   { symbol: 'NIFTY50', name: 'NIFTY 50', instrument: 'NSE Nifty 50 Index', yahooSymbol: '^NSEI' },
   { symbol: 'BANKNIFTY', name: 'BANK NIFTY', instrument: 'NSE Bank Nifty Index', yahooSymbol: '^NSEBANK' },
 ]
@@ -357,6 +366,8 @@ export async function getChartMarketData(symbol: string, timeframe: AnalysisTime
     name: asset.name,
     instrument: asset.instrument,
     providerSymbol: asset.yahooSymbol,
+    category: asset.category ?? 'crypto',
+    unit: asset.unit ?? null,
     timeframe,
     candles: normalizedCandles.slice(-1500),
     livePrice,

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { auth } from '@/lib/auth'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
+import { computeConfluence } from '@/lib/market-confluence'
 import {
   getAnalysisAsset,
   getChartMarketData,
@@ -58,12 +59,24 @@ function buildLiveMarketAnalysis(market: ChartMarketData) {
   const bias = bullish ? 'Bullish' : bearish ? 'Bearish' : 'Neutral / mixed'
   const price = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format
   const sma50Text = sma50 === null ? 'not enough candles' : price(sma50)
+  const confluence = computeConfluence(candles, analyzeSmartMoney(candles))
 
   return [
+    `## Directional read`,
     `Live ${market.symbol} ${market.timeframe} candle analysis (updated ${market.updatedAt}).`,
     `Directional bias: ${bias}. Latest close: ${price(latest.close)}; SMA20: ${price(sma20)}; SMA50: ${sma50Text}.`,
+    ...(confluence.sufficient
+      ? [
+          `## Signal confluence`,
+          `${confluence.label} (score ${confluence.score}): ${confluence.bullishCount} bullish, ${confluence.neutralCount} neutral, and ${confluence.bearishCount} bearish factors.`,
+          ...confluence.factors.map(factor => `- ${factor.label}: ${factor.reading}. ${factor.detail}`),
+        ]
+      : []),
+    `## Trend & momentum`,
     `Recent ${Math.min(5, closes.length - 1)}-candle momentum: ${momentumPercent >= 0 ? '+' : ''}${momentumPercent.toFixed(2)}%; RSI14 estimate: ${rsi.toFixed(1)}.`,
+    `## Key levels`,
     `Recent support: ${price(support)}; resistance: ${price(resistance)}.`,
+    `## What would change the read`,
     bullish || bearish
       ? `The close, moving averages, and short-term momentum align with a ${bias.toLowerCase()} bias; a move back through the 20-period average would weaken that read.`
       : 'Trend and short-term momentum are mixed, so the available candles do not establish a clear directional setup.',
@@ -137,12 +150,25 @@ export async function POST(request: Request) {
     const rsi14 = averageLoss === 0 ? (averageGain === 0 ? 50 : 100) : 100 - 100 / (1 + averageGain / averageLoss)
     const priorVolumes = candles.slice(-21, -1).map(candle => candle.volume).filter(volume => volume > 0)
     const averageVolume = priorVolumes.length ? priorVolumes.reduce((sum, volume) => sum + volume, 0) / priorVolumes.length : null
+    const confluence = computeConfluence(candles, smartMoney)
     const marketFacts = {
       source: 'Yahoo Finance',
       symbol: market.symbol,
       asset: market.name,
+      assetClass: market.category === 'metal' ? 'Precious metal (COMEX futures)' : 'Cryptocurrency',
+      priceUnit: market.unit,
       instrument: market.instrument,
       providerSymbol: market.providerSymbol,
+      confluence: confluence.sufficient
+        ? {
+            score: confluence.score,
+            label: confluence.label,
+            factors: confluence.factors.map(factor => ({ factor: factor.label, reading: factor.reading, score: factor.score })),
+            atrPercent: confluence.atrPercent,
+            volatilityVsRecent: confluence.volatility,
+            rangePosition20: confluence.rangePosition,
+          }
+        : null,
       currency: market.currency,
       timeframe: market.timeframe,
       candlesAvailable: candles.length,
@@ -167,8 +193,10 @@ export async function POST(request: Request) {
         model: gateway('openai/gpt-5.6-luna'),
         system: [
           'You are a cautious, evidence-led technical analyst. Interpret only the supplied chart candles and server-calculated facts for the selected asset and timeframe.',
-          'Return a medium-detail Markdown report using exactly these headings and this order: ## Directional read, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.',
-          'Aim for 300–450 words total, with one short paragraph or two to four concise bullets per section. Avoid repeating the same evidence in multiple sections; prioritize what is most useful for understanding this chart over generic indicator definitions.',
+          'Return a medium-detail Markdown report using exactly these headings and this order: ## Directional read, ## Signal confluence, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.',
+          'Aim for 350–500 words total, with one short paragraph or two to four concise bullets per section. Avoid repeating the same evidence in multiple sections; prioritize what is most useful for understanding this chart over generic indicator definitions.',
+          'Under Signal confluence, quote the supplied confluence score and label exactly, name which factors agree and which disagree, and say what the ATR percent and volatility reading imply for position sizing risk in general terms. Do not recompute the score.',
+          'For assetClass "Precious metal (COMEX futures)", note that prices are futures quoted per troy ounce and may differ from spot, and that contract rolls can create gaps. Do not cite interest rates, the dollar, inflation, central banks, or any macro catalyst unless it is supplied in the data.',
           'Under Directional read, state the bias and whether evidence is aligned, mixed, or insufficient, then briefly explain the strongest evidence and the main conflicting signal, if any. Under Trend & momentum, interpret SMA20/SMA50, the 5/20-candle returns, RSI14 estimate, and relative volume when available; explain what each materially contributes to this specific read, and distinguish observed facts from interpretation.',
           'Under Key levels, cite the supplied support20 and resistance20, plus only relevant exact SMC swing, sweep, or fair-value-gap levels. Briefly explain why a level matters in the supplied structure. Do not call a level a guarantee or imply it will hold.',
           'Under Conditional scenario, include entry, stop, and T1/T2/T3 only if supplied smartMoney entry, stopLoss, and targets are all present. Reproduce each value exactly; never invent, round, recalculate, or substitute levels. Explain the structure/gap condition required before the scenario is relevant and how the supplied stop defines invalidation. Otherwise state clearly that no confirmed SMC entry exists and name the missing confirmation without proposing a trade.',
@@ -177,7 +205,7 @@ export async function POST(request: Request) {
         ].join(' '),
         prompt: `Write a readable report for this ${market.symbol} ${market.timeframe} chart. Returns are measured in candles of the selected timeframe. Values are verified server-calculated chart facts; candle times are Unix timestamps and candles contain OHLCV. Treat null values as unavailable.\n${JSON.stringify(marketFacts)}`,
         temperature: 0.2,
-        maxOutputTokens: 900,
+        maxOutputTokens: 1200,
         abortSignal: AbortSignal.timeout(45_000),
       })
       if (!result.text.trim()) throw new Error('The analysis service returned an empty report.')
@@ -191,6 +219,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       analysis,
       market,
+      confluence: confluence.sufficient ? { score: confluence.score, label: confluence.label, tone: confluence.tone } : null,
       generatedAt: new Date().toISOString(),
       source,
       warning: source === 'live-market-fallback'

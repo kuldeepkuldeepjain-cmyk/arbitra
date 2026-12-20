@@ -32,16 +32,28 @@ const timeframes: { value: AnalysisTimeframe; label: string }[] = [
   { value: '1d', label: 'Daily' },
 ]
 
-const symbols = [
-  { value: 'BTC', label: 'Bitcoin · BTC' },
-  { value: 'ETH', label: 'Ether · ETH' },
-  { value: 'SOL', label: 'Solana · SOL' },
-  { value: 'BNB', label: 'BNB · BNB' },
-  { value: 'XRP', label: 'XRP · XRP' },
-  { value: 'DOGE', label: 'Dogecoin · DOGE' },
-  { value: 'AVAX', label: 'Avalanche · AVAX' },
-  { value: 'LINK', label: 'Chainlink · LINK' },
-  { value: 'ADA', label: 'Cardano · ADA' },
+const symbolGroups = [
+  {
+    label: 'Crypto',
+    options: [
+      { value: 'BTC', label: 'Bitcoin · BTC' },
+      { value: 'ETH', label: 'Ether · ETH' },
+      { value: 'SOL', label: 'Solana · SOL' },
+      { value: 'BNB', label: 'BNB · BNB' },
+      { value: 'XRP', label: 'XRP · XRP' },
+      { value: 'DOGE', label: 'Dogecoin · DOGE' },
+      { value: 'AVAX', label: 'Avalanche · AVAX' },
+      { value: 'LINK', label: 'Chainlink · LINK' },
+      { value: 'ADA', label: 'Cardano · ADA' },
+    ],
+  },
+  {
+    label: 'Metals · futures',
+    options: [
+      { value: 'GOLD', label: 'Gold · XAU futures' },
+      { value: 'SILVER', label: 'Silver · XAG futures' },
+    ],
+  },
 ]
 
 async function loadChart(url: string): Promise<ChartMarketData> {
@@ -603,7 +615,11 @@ export function TechnicalCandlestickChart({
             onChange={event => onSymbolChange(event.target.value)}
             className="max-w-44 rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {symbols.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            {symbolGroups.map(group => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </optgroup>
+            ))}
           </select>
           {data && <span className={`font-mono text-sm font-semibold ${change >= 0 ? 'text-primary' : 'text-destructive'}`}>{change >= 0 ? '+' : ''}{change.toFixed(2)}% <span className="font-sans font-normal text-muted-foreground">range</span></span>}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
@@ -637,7 +653,7 @@ export function TechnicalCandlestickChart({
 
                   {data && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
                     <span className="text-xs font-medium text-muted-foreground">Latest live quote</span>
-                    <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)}{data.symbol === 'GOLD' ? ' / troy oz' : ''}</span>
+                    <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)}{data.category === 'metal' ? ' / troy oz' : ''}</span>
                   </div>}
 
                   {smartMoney ? (
@@ -809,13 +825,13 @@ export function TechnicalCandlestickChart({
         </details>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
-        <span>{data ? `${data.name} · ${data.instrument} (${data.providerSymbol})` : symbols.find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Source: {data?.source ?? 'Yahoo Finance'}</span>
+        <span>{data ? `${data.name} · ${data.instrument} (${data.providerSymbol})` : symbolGroups.flatMap(group => group.options).find(item => item.value === symbol)?.label} · {timeframes.find(item => item.value === timeframe)?.label} candles · Source: {data?.source ?? 'Yahoo Finance'}</span>
         <span>Auto-refresh · 5 seconds</span>
         {data && error
           ? <span role="status" className="font-mono text-destructive">Showing last successful quote · refresh failed</span>
           : data
             ? <time className="font-mono text-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
-              Quote {formattedPrice.format(data.livePrice)}{data.symbol === 'GOLD' ? ' / oz' : ''} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+              Quote {formattedPrice.format(data.livePrice)}{data.category === 'metal' ? ' / oz' : ''} · {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
             </time>
             : null}
       </footer>

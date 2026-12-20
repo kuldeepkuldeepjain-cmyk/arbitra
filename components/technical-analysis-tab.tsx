@@ -13,10 +13,14 @@ import {
 } from '@/components/ui/card'
 import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset } from '@/lib/technical-analysis'
 import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
+import { MarketConfluencePanel } from '@/components/market-confluence-panel'
+
+type ConfluenceSummary = { score: number; label: string; tone: 'bullish' | 'bearish' | 'mixed' }
 
 type AnalysisResult = {
   analysis: string
   market: ChartMarketData
+  confluence?: ConfluenceSummary | null
   generatedAt: string
   source?: 'ai' | 'live-market-fallback'
   warning?: string
@@ -24,6 +28,7 @@ type AnalysisResult = {
 
 type Report = {
   text: string
+  confluence: ConfluenceSummary | null
   generatedAt: string
   symbol: string
   timeframe: AnalysisTimeframe
@@ -57,25 +62,48 @@ function trendStyle(trend: TechnicalAsset['trend']) {
   return 'border-secondary/25 bg-secondary/10 text-secondary'
 }
 
+type ReportSection = { title: string | null; lines: string[] }
+
+function parseReport(text: string): ReportSection[] {
+  const sections: ReportSection[] = []
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    if (line.startsWith('## ')) {
+      sections.push({ title: line.slice(3), lines: [] })
+      continue
+    }
+    if (!sections.length) sections.push({ title: null, lines: [] })
+    sections[sections.length - 1].lines.push(line)
+  }
+  return sections
+}
+
 function ReportText({ text }: { text: string }) {
+  const sections = parseReport(text)
   return (
-    <div className="flex flex-col gap-3 text-sm leading-relaxed text-foreground">
-      {text.split('\n').map((line, index) => {
-        const content = line.trim()
-        if (!content) return null
-        if (content.startsWith('## ')) {
-          return <h3 key={index} className="mt-2 text-sm font-semibold tracking-tight text-foreground">{content.slice(3)}</h3>
-        }
-        if (content.startsWith('- ') || content.startsWith('* ')) {
-          return (
-            <p key={index} className="flex gap-2 pl-1 text-muted-foreground">
-              <span aria-hidden="true" className="text-primary">•</span>
-              <span>{content.slice(2)}</span>
-            </p>
-          )
-        }
-        return <p key={index} className="text-muted-foreground">{content}</p>
-      })}
+    <div className="flex flex-col gap-3 text-sm leading-relaxed">
+      {sections.map((section, sectionIndex) => (
+        <section
+          key={`${section.title ?? 'intro'}-${sectionIndex}`}
+          className={`rounded-lg border bg-card p-3.5 ${section.title === 'Conditional scenario' ? 'border-primary/25' : 'border-border'}`}
+        >
+          {section.title && <h3 className="mb-2 text-sm font-semibold tracking-tight text-foreground">{section.title}</h3>}
+          <div className="flex flex-col gap-2">
+            {section.lines.map((line, index) => {
+              if (line.startsWith('- ') || line.startsWith('* ')) {
+                return (
+                  <p key={index} className="flex gap-2 pl-1 text-muted-foreground">
+                    <span aria-hidden="true" className="text-primary">•</span>
+                    <span>{line.slice(2)}</span>
+                  </p>
+                )
+              }
+              return <p key={index} className="text-muted-foreground">{line}</p>
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
@@ -174,6 +202,32 @@ function AssetCard({ asset }: { asset: TechnicalAsset }) {
   )
 }
 
+function GoldSilverRatio({ assets }: { assets: TechnicalAsset[] }) {
+  const gold = assets.find(asset => asset.symbol === 'GOLD')
+  const silver = assets.find(asset => asset.symbol === 'SILVER')
+  if (!gold || !silver || silver.price <= 0) return null
+
+  const ratio = gold.price / silver.price
+  const goldLeads = gold.dailyChangePercent - silver.dailyChangePercent
+  const relative = Math.abs(goldLeads) < 0.05
+    ? 'Gold and silver moved about equally today.'
+    : goldLeads > 0
+      ? `Gold outperformed silver by ${goldLeads.toFixed(2)} points today, nudging the ratio higher.`
+      : `Silver outperformed gold by ${Math.abs(goldLeads).toFixed(2)} points today, nudging the ratio lower.`
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="max-w-xl">
+        <p className="text-sm font-semibold text-foreground">Gold / silver ratio</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          Troy ounces of silver needed to match one ounce of gold. {relative} The ratio describes relative pricing, not a trade signal.
+        </p>
+      </div>
+      <p className="font-mono text-3xl font-bold tracking-tight text-foreground">{ratio.toFixed(1)}</p>
+    </div>
+  )
+}
+
 export function TechnicalAnalysisTab() {
   const { data, error, isLoading, isValidating, mutate } = useSWR<TechnicalAnalysisSnapshot>(
     '/api/trader/technical-analysis',
@@ -201,6 +255,7 @@ export function TechnicalAnalysisTab() {
       }
       setReport({
         text: result.analysis,
+        confluence: result.confluence ?? null,
         generatedAt: result.generatedAt,
         symbol: result.market.symbol,
         timeframe: result.market.timeframe,
@@ -222,13 +277,13 @@ export function TechnicalAnalysisTab() {
         <div className="max-w-2xl">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
             <BarChart3 className="size-3.5" aria-hidden="true" />
-            Crypto market intelligence
+            Crypto and metals intelligence
           </div>
           <h1 id="technical-analysis-title" className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Analysis with AI
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Read live crypto price action, chart structure, momentum, and key levels in one workspace. Generate a cautious AI interpretation when you need more context.
+            Read live crypto, gold, and silver price action in one workspace: chart structure, signal confluence across timeframes, and key levels. Generate a cautious AI interpretation when you need more context.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -257,6 +312,12 @@ export function TechnicalAnalysisTab() {
         onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
       />
 
+      <MarketConfluencePanel
+        symbol={symbol}
+        timeframe={timeframe}
+        onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
+      />
+
       <Card className="border-border bg-card">
         <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
@@ -281,9 +342,16 @@ export function TechnicalAnalysisTab() {
           )}
           {report ? (
             <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
-              <p className="mb-3 text-xs text-muted-foreground">
-                {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()} · {report.source === 'ai' ? 'AI report' : 'Live-candle report'}
-              </p>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()} · {report.source === 'ai' ? 'AI report' : 'Live-candle report'}
+                </p>
+                {report.confluence && (
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${report.confluence.tone === 'bullish' ? 'border-primary/25 bg-primary/10 text-primary' : report.confluence.tone === 'bearish' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
+                    {report.confluence.label} · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}
+                  </span>
+                )}
+              </div>
               {report.warning && <p role="status" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">{report.warning}</p>}
               <ReportText text={report.text} />
             </div>
@@ -318,11 +386,12 @@ export function TechnicalAnalysisTab() {
           </div>
         ) : data ? (
           <>
+            <GoldSilverRatio assets={data.assets} />
             <div className="grid gap-3 lg:grid-cols-3">
               {data.assets.map(asset => <AssetCard key={asset.symbol} asset={asset} />)}
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Source: {data.source} · {data.timeframe}. Gold is represented by COMEX gold futures (GC=F), not spot gold; NIFTY 50 and BANK NIFTY use NSE index symbols. Provider quotes may be delayed.
+              Source: {data.source} · {data.timeframe}. Gold and silver are represented by COMEX futures (GC=F, SI=F), not spot prices; NIFTY 50 and BANK NIFTY use NSE index symbols. Provider quotes may be delayed.
             </p>
           </>
         ) : null}

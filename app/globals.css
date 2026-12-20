@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 html {
   scroll-behavior: smooth;
@@ -6,11 +8,9 @@ html {
 }
 
 ::selection {
-  background: rgba(0, 212, 255, 0.28);
-  color: #F5F8FC;
+  background: color-mix(in srgb, var(--brand-primary) 28%, transparent);
+  color: var(--arb-ink);
 }
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +30,7 @@ html {
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
+  --color-brand-primary: var(--brand-primary);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -58,55 +59,56 @@ html {
 
 :root {
   color-scheme: dark;
-  /* AlgoBot brand palette: midnight graphite, electric cyan, and restrained trust gold */
-  --arb-bg:        #050816;
-  --arb-card:      #0E1324;
-  --arb-cyan:      #00D4FF;
+  /* AlgoBot terminal palette: midnight navy, steel blue, and quiet graphite surfaces */
+  --brand-primary: #62a9e8;
+  --arb-bg:        #08101d;
+  --arb-card:      #0f1b2d;
+  --arb-cyan:      var(--brand-primary);
   --arb-gold:      #E8B85B;
-  --arb-signal:    #66E3D5;
+  --arb-signal:    var(--brand-primary);
   --arb-muted:     #9BA7B8;
   --arb-navy:      #081426;
   --arb-line:      rgba(125, 190, 255, 0.16);
-  --arb-surface:   #0E1324;
-  --arb-surface-2: #111C31;
+  --arb-surface:   #0f1b2d;
+  --arb-surface-2: #142238;
   --arb-ink:       #F5F8FC;
   --arb-soft-ink:  #A7B4C8;
-  --arb-focus:     #00D4FF;
+  --arb-focus:     var(--brand-primary);
 
-  --background: #050816;
-  --foreground: #FFFFFF;
-  --card: #0E1324;
-  --card-foreground: #FFFFFF;
+  --background: #08101d;
+  --foreground: #F5F8FC;
+  --card: #0f1b2d;
+  --card-foreground: #F5F8FC;
   --navy: #081426;
   --line: rgba(125, 190, 255, 0.16);
-  --popover: #0E1324;
-  --popover-foreground: #FFFFFF;
-  --primary: #00D4FF;
-  --primary-foreground: #050816;
-  --secondary: #E8B85B;
-  --secondary-foreground: #050816;
-  --muted: #0E1324;
+  --popover: #0f1b2d;
+  --popover-foreground: #F5F8FC;
+  --primary: var(--brand-primary);
+  --primary-foreground: #08101d;
+  --secondary: #142238;
+  --secondary-foreground: #F5F8FC;
+  --muted: #142238;
   --muted-foreground: #9BA7B8;
-  --accent: #66E3D5;
-  --accent-foreground: #050816;
+  --accent: var(--brand-primary);
+  --accent-foreground: #08101d;
   --destructive: oklch(0.704 0.191 22.216);
   --border: rgba(255,255,255,0.08);
   --input: rgba(255,255,255,0.06);
-  --ring: #00D4FF;
+  --ring: var(--brand-primary);
   --radius: 0.75rem;
-  --chart-1: #00D4FF;
+  --chart-1: var(--brand-primary);
   --chart-2: #E8B85B;
-  --chart-3: #66E3D5;
-  --chart-4: #9BA7B8;
-  --chart-5: #0E1324;
-  --sidebar: #0E1324;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #00D4FF;
-  --sidebar-primary-foreground: #050816;
-  --sidebar-accent: #0E1324;
-  --sidebar-accent-foreground: #FFFFFF;
+  --chart-3: #9BA7B8;
+  --chart-4: #6f829c;
+  --chart-5: #142238;
+  --sidebar: #0f1b2d;
+  --sidebar-foreground: #F5F8FC;
+  --sidebar-primary: var(--brand-primary);
+  --sidebar-primary-foreground: #08101d;
+  --sidebar-accent: #142238;
+  --sidebar-accent-foreground: #F5F8FC;
   --sidebar-border: rgba(255,255,255,0.08);
-  --sidebar-ring: #00D4FF;
+  --sidebar-ring: var(--brand-primary);
 }
 
 @layer base {
@@ -122,9 +124,9 @@ html {
   }
   /* Custom scrollbar for the dark theme */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #050816; }
-  ::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.2); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(0,212,255,0.4); }
+  ::-webkit-scrollbar-track { background: var(--background); }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--brand-primary) 20%, transparent); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--brand-primary) 40%, transparent); }
 }
 
 @layer utilities {

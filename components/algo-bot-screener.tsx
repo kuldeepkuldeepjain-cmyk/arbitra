@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import useSWR from 'swr'
 import {
   Activity,
   AlertTriangle,
@@ -9,13 +10,14 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
-  Clock3,
   Database,
   LockKeyhole,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Wifi,
   WifiOff,
+  RefreshCw,
 } from 'lucide-react'
 
 const strategyOptions = [
@@ -30,6 +32,28 @@ const strategyOptions = [
 
 const universes = ['NIFTY 50', 'BANK NIFTY', 'NIFTY FINANCIAL SERVICES', 'NIFTY NEXT 50', 'NIFTY 100', 'NIFTY 200', 'NIFTY 500', 'NSE F&O']
 
+type UpstoxConnection = { connected: boolean; source: 'oauth' | 'environment' | null; expiresAt: string | null }
+type MarketQuote = {
+  instrumentKey: string
+  symbol: string
+  lastPrice: number
+  netChange: number | null
+  percentChange: number | null
+  volume: number | null
+  ohlc: { open: number | null; high: number | null; low: number | null; close: number | null }
+  fetchedAt: string
+}
+
+async function fetchUpstoxJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) {
+    if (response.status === 429) throw new Error('Upstox request limit reached. Try again shortly.')
+    if (response.status === 401) throw new Error('Upstox rejected the token. Update JWT_2 in project Vars or connect a personal account.')
+    throw new Error('Upstox market data is temporarily unavailable.')
+  }
+  return response.json() as Promise<T>
+}
+
 export function AlgoBotScreener() {
   const [selectedStrategies, setSelectedStrategies] = useState<string[]>(['EMA Momentum', 'VWAP Breakout', 'Opening Range Breakout'])
   const [universe, setUniverse] = useState(universes[0])
@@ -39,6 +63,16 @@ export function AlgoBotScreener() {
   const [entry, setEntry] = useState('')
   const [stop, setStop] = useState('')
   const [query, setQuery] = useState('')
+  const [isDisconnecting, setIsDisconnecting] = useState(false)
+  const [connectionActionError, setConnectionActionError] = useState('')
+  const { data: connection, error: connectionError, mutate: refreshConnection, isLoading: checkingConnection } = useSWR<UpstoxConnection>('/api/upstox/status', fetchUpstoxJson, { revalidateOnFocus: true })
+  const quoteKey = connection?.connected && universe !== 'NSE F&O'
+    ? `/api/upstox/quotes?universe=${encodeURIComponent(universe)}`
+    : null
+  const { data: quote, error: quoteError, mutate: refreshQuote, isLoading: loadingQuote } = useSWR<MarketQuote>(quoteKey, fetchUpstoxJson, {
+    refreshInterval: 60_000,
+    revalidateOnFocus: true,
+  })
 
   const riskAmount = useMemo(() => {
     const capitalValue = Number(capital)
@@ -65,6 +99,20 @@ export function AlgoBotScreener() {
       : [...current, name])
   }
 
+  async function disconnectUpstox() {
+    setIsDisconnecting(true)
+    setConnectionActionError('')
+    try {
+      const response = await fetch('/api/upstox/disconnect', { method: 'POST' })
+      if (!response.ok) throw new Error('disconnect failed')
+      await refreshConnection()
+    } catch {
+      setConnectionActionError('Unable to disconnect Upstox right now.')
+    } finally {
+      setIsDisconnecting(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       <header className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-7">
@@ -75,11 +123,11 @@ export function AlgoBotScreener() {
             </div>
             <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">ALGO BOT Screener</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Intelligent Trading. Automated Execution. Smarter Risk Management.
+              Live Upstox quotes, transparent risk context, and no orders sent.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground"><WifiOff className="size-3.5" aria-hidden="true" /> Market feed unavailable</span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground">{connection?.connected ? <Wifi className="size-3.5" aria-hidden="true" /> : <WifiOff className="size-3.5" aria-hidden="true" />} {connection?.source === 'environment' ? 'JWT_2 token configured' : connection?.connected ? 'Upstox connected' : checkingConnection ? 'Checking market feed' : 'Market feed unavailable'}</span>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground"><LockKeyhole className="size-3.5" aria-hidden="true" /> Execution disabled</span>
           </div>
         </div>
@@ -88,10 +136,15 @@ export function AlgoBotScreener() {
       <section aria-label="Market data status" className="flex flex-col gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 sm:flex-row sm:items-start">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
         <div>
-          <h2 className="text-sm font-semibold text-foreground">No verified NSE/BSE data source is connected</h2>
+          <h2 className="text-sm font-semibold text-foreground">{connection?.connected ? 'Upstox market data is connected' : 'Connect Upstox to load live NSE index quotes'}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Scanner results are withheld until a licensed, fresh market feed and instrument master are configured. This workspace does not show sample quotes, generated signals, broker confirmations, or live financial figures.
+            {connection?.source === 'environment'
+              ? 'Quotes use the server-side JWT_2 access token. Update it in project Vars when Upstox expires it; the token is never sent to the browser.'
+              : connection?.connected
+                ? 'The screener requests read-only index quotes from your Upstox account every 60 seconds. This feed does not generate strategy signals, and no broker orders are sent.'
+                : 'Quotes appear only after a server token is configured or you authorize this app with Upstox. No sample prices or simulated market signals are shown.'}
           </p>
+          {connectionError && <p className="mt-1 text-sm text-destructive">Unable to verify the Upstox connection. Reload this page to retry.</p>}
         </div>
       </section>
 
@@ -167,12 +220,12 @@ export function AlgoBotScreener() {
         <div className="flex flex-col gap-4 border-b border-border p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
           <div>
             <div className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" aria-hidden="true" /><h2 id="scan-title" className="font-semibold text-foreground">Scanner workspace</h2></div>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Choose a market universe and timeframe. Results remain empty until verified data is available.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Choose an index universe for the live quote. The timeframe is reserved for future scans; no strategy signals are generated yet.</p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">Universe
               <select value={universe} onChange={(event) => setUniverse(event.target.value)} className="h-10 min-w-0 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {universes.map((item) => <option key={item}>{item}</option>)}
+                {universes.map((item) => <option key={item} disabled={item === 'NSE F&O'}>{item === 'NSE F&O' ? 'NSE F&O — instrument list required' : item}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">Entry timeframe
@@ -182,23 +235,47 @@ export function AlgoBotScreener() {
             </label>
           </div>
         </div>
-        <div className="flex flex-col items-center gap-3 px-5 py-10 text-center sm:py-14">
-          <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground"><Database className="size-5" aria-hidden="true" /></div>
-          <div className="max-w-lg">
-            <h3 className="font-semibold text-foreground">Waiting for a verified market data connection</h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{universe} · {timeframe} · {selectedStrategies.length} strategies selected. No scan has run and no results are being simulated.</p>
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><Database className="size-4 text-primary" aria-hidden="true" /> {universe} · Upstox live quote</div>
+            <button type="button" onClick={() => void refreshQuote()} disabled={!connection?.connected || loadingQuote} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-50"><RefreshCw className={`size-4 ${loadingQuote ? 'animate-spin' : ''}`} aria-hidden="true" /> Refresh quote</button>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground"><Clock3 className="size-3.5" aria-hidden="true" /> Signal time unavailable</div>
+          {quote && (
+            <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <div><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Last traded price</p><p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-foreground">₹{quote.lastPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p></div>
+                <p className={`font-mono text-sm font-medium ${quote.netChange !== null && quote.netChange < 0 ? 'text-destructive' : 'text-primary'}`}>{quote.netChange === null ? '—' : `${quote.netChange > 0 ? '+' : ''}${quote.netChange.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`} {quote.percentChange === null ? '' : `(${quote.percentChange > 0 ? '+' : ''}${quote.percentChange.toFixed(2)}%)`}</p>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-4">
+                {[
+                  ['Open', quote.ohlc.open],
+                  ['Day high', quote.ohlc.high],
+                  ['Day low', quote.ohlc.low],
+                  ['Volume', quote.volume],
+                ].map(([label, value]) => <div key={label as string}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 font-mono text-sm text-foreground">{typeof value === 'number' ? value.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—'}</dd></div>)}
+              </dl>
+              <p className="mt-4 text-xs text-muted-foreground">Fetched {new Date(quote.fetchedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST · snapshots refresh every 60 seconds</p>
+            </div>
+          )}
+          {!quote && !quoteError && <p role="status" className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{connection?.connected ? (loadingQuote ? 'Loading the latest Upstox quote…' : 'No quote is available for this index right now.') : 'Connect Upstox to request a live quote. No sample prices are displayed.'}</p>}
+          {quoteError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{quoteError.message}</p>}
+          <p className="text-xs leading-relaxed text-muted-foreground">Read-only market snapshot only. Strategy settings and the selected timeframe do not generate trading signals. No orders are submitted.</p>
         </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="broker-title" className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
-            <div><div className="flex items-center gap-2"><LockKeyhole className="size-4 text-primary" aria-hidden="true" /><h2 id="broker-title" className="font-semibold text-foreground">Broker adapter roadmap</h2></div><p className="mt-1 text-sm text-muted-foreground">First planned adapter: Profit Mart</p></div>
-            <span className="rounded-md border border-secondary/25 bg-secondary/10 px-2.5 py-1 text-xs font-medium text-secondary">Not connected</span>
+            <div><div className="flex items-center gap-2"><LockKeyhole className="size-4 text-primary" aria-hidden="true" /><h2 id="broker-title" className="font-semibold text-foreground">Upstox market data</h2></div><p className="mt-1 text-sm text-muted-foreground">OAuth connection · quotes only</p></div>
+            <span className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{checkingConnection ? 'Checking' : connection?.source === 'environment' ? 'JWT_2 token' : connection?.connected ? 'OAuth connected' : 'Not connected'}</span>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Broker identity, supported endpoints, authentication, data permissions, and current exchange requirements must be verified before credentials or integration flows are added.</p>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Quotes use a per-user OAuth token when connected, otherwise the server-only <code>JWT_2</code> environment token. Tokens are never sent to the browser. This connection is read-only and cannot place, change, or cancel orders.</p>
+          {connection?.expiresAt && <p className="mt-2 text-xs text-muted-foreground">Session expires {new Date(connection.expiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST</p>}
+          {connection?.source === 'environment' && <p className="mt-2 text-xs text-muted-foreground">Disconnecting personal OAuth leaves the shared JWT_2 token available for market quotes.</p>}
+          {connectionActionError && <p role="alert" className="mt-2 text-sm text-destructive">{connectionActionError}</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {connection?.source === 'oauth' && !quoteError ? <button type="button" onClick={() => void disconnectUpstox()} disabled={isDisconnecting} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/40 disabled:opacity-50">{isDisconnecting ? 'Disconnecting…' : 'Disconnect personal OAuth'}</button> : <a href="/api/upstox/connect" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">{quoteError ? 'Reconnect Upstox' : connection?.source === 'environment' ? 'Use personal account' : 'Connect Upstox'}</a>}
+          </div>
         </section>
         <section aria-labelledby="execution-title" className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <div className="flex items-start gap-3"><CircleHelp className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><div><h2 id="execution-title" className="font-semibold text-foreground">Execution is not enabled</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">Manual, approval-based and automated order modes are intentionally unavailable in this milestone. No broker order can be placed, changed or cancelled from this workspace.</p></div></div>

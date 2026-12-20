@@ -102,6 +102,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<Tab>('overview')
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'algo-bot-screener') {
+      setActiveTab('algo-bot-screener')
+    }
+  }, [])
+
   // Opportunities state — no auto-scan, user triggers manually
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
   const [loadingOpps, setLoadingOpps] = useState(false)

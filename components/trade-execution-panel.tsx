@@ -187,7 +187,7 @@ export function TradeExecutionPanel() {
       {/* Stat row */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Connected', value: accounts.length, sub: `${liveAccounts.length} live`, icon: Zap, color: 'text-amber-400' },
+          { label: 'Connected', value: accounts.length, sub: `${liveAccounts.length} live`, icon: Zap, color: 'text-primary' },
           { label: 'Orders Filled', value: closedCount, sub: `${pendingCount} open`, icon: CheckCircle2, color: 'text-green-400' },
           { label: 'Failed', value: failedCount, sub: 'check logs', icon: XCircle, color: 'text-red-400' },
         ].map(s => (
@@ -205,7 +205,7 @@ export function TradeExecutionPanel() {
       </div>
 
       {/* Tab nav */}
-      <div className="flex border-b border-slate-800">
+      <div className="flex overflow-x-auto border-b border-slate-800" role="group" aria-label="Trading tools">
         {([
           { id: 'order',    label: 'Place Order',  icon: TrendingUp },
           { id: 'transfer', label: 'Transfer',      icon: ArrowRightLeft },
@@ -214,9 +214,10 @@ export function TradeExecutionPanel() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
+            aria-pressed={activeTab === tab.id}
+            className={`flex shrink-0 items-center gap-2 px-4 sm:px-5 py-3 text-sm font-medium border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 ${
               activeTab === tab.id
-                ? 'border-amber-400 text-white'
+                ? 'border-primary text-white'
                 : 'border-transparent text-slate-500 hover:text-slate-300'
             }`}
           >
@@ -334,7 +335,7 @@ export function TradeExecutionPanel() {
                         onClick={() => setOrderForm(f => ({ ...f, orderType: type }))}
                         className={`py-2 rounded-xl border-2 font-semibold text-sm capitalize transition-all ${
                           orderForm.orderType === type
-                            ? 'border-amber-500/50 bg-amber-500/10 text-amber-400'
+                            ? 'border-primary/50 bg-primary/10 text-primary'
                             : 'border-slate-700 text-slate-500 hover:border-slate-600'
                         }`}
                       >
@@ -546,7 +547,7 @@ export function TradeExecutionPanel() {
                 <Button
                   onClick={handleTransfer}
                   disabled={transferring || !transferForm.fromAccountId || !transferForm.toAccountId || !transferForm.amount}
-                  className="w-full h-11 bg-amber-500 hover:bg-amber-600 text-black font-bold gap-2"
+                  className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
                 >
                   {transferring
                     ? <><RefreshCw className="w-4 h-4 animate-spin" /> Processing...</>
@@ -579,8 +580,8 @@ export function TradeExecutionPanel() {
         <Card className="bg-slate-900 border-slate-800 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
             <h3 className="text-white font-bold">Order History</h3>
-            <button onClick={load} className="text-slate-500 hover:text-slate-300 transition-colors">
-              <RefreshCw className="w-4 h-4" />
+            <button onClick={load} aria-label="Refresh order history" disabled={loadingHistory} className="rounded-md p-2 text-slate-500 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait">
+              <RefreshCw className={`w-4 h-4 ${loadingHistory ? 'animate-spin' : ''}`} />
             </button>
           </div>
           {loadingHistory ? (

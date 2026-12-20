@@ -299,14 +299,18 @@ export function TechnicalAnalysisTab() {
         </CardContent>
       </Card>
 
-      <section aria-labelledby="daily-overview-title" className="flex flex-col gap-3">
-        <header className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 id="daily-overview-title" className="text-lg font-semibold tracking-tight text-foreground">Daily market overview</h2>
-            <p className="text-sm text-muted-foreground">Cross-asset context from daily candles, separate from the selected chart timeframe.</p>
-          </div>
-          {data && <span className="text-xs text-muted-foreground">Updated {new Date(data.updatedAt).toLocaleTimeString()}</span>}
-        </header>
+      <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <span>Daily market overview <span className="ml-1 text-xs font-normal text-muted-foreground">· cross-market context</span></span>
+          {data && <span className="text-xs font-normal text-muted-foreground">Updated {new Date(data.updatedAt).toLocaleTimeString()}</span>}
+        </summary>
+        <section aria-labelledby="daily-overview-title" className="mt-4 flex flex-col gap-3">
+          <header className="flex flex-col gap-1 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="daily-overview-title" className="text-lg font-semibold tracking-tight text-foreground">Daily market overview</h2>
+              <p className="text-sm text-muted-foreground">Cross-asset context from daily candles, separate from the selected chart timeframe.</p>
+            </div>
+          </header>
         {isLoading && !data ? (
           <div role="status" className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm text-muted-foreground">
             <Loader className="size-4 animate-spin text-primary" aria-hidden="true" />
@@ -322,7 +326,8 @@ export function TechnicalAnalysisTab() {
             </p>
           </>
         ) : null}
-      </section>
+        </section>
+      </details>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Technical indicators are informational estimates, not a guarantee of future performance or personalized financial advice.

@@ -37,8 +37,9 @@ const TechnicalAnalysisTab = lazy(() => import('@/components/technical-analysis-
 const AlgoBotScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.AlgoBotScreener })))
 
 const TabLoader = () => (
-  <div className="flex items-center justify-center py-12">
-    <Loader className="w-5 h-5 animate-spin text-amber-400" />
+  <div role="status" aria-label="Loading trader workspace tab" className="flex items-center justify-center py-12">
+    <Loader aria-hidden="true" className="size-5 animate-spin text-primary" />
+    <span className="sr-only">Loading section</span>
   </div>
 )
 
@@ -283,7 +284,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
     .reduce((s, r) => s + parseFloat(r.amount as string), 0)
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#050816] font-sans">
+    <div data-trader-dashboard className="flex min-h-screen flex-col bg-background font-sans text-foreground">
       {/* Activation Fee Modal */}
               <ActivationFeeModal
                 serverIsActivated={hasActiveBotAccess}
@@ -300,7 +301,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
       />
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="border-b border-slate-800/80 bg-[#050816]/95 backdrop-blur-md sticky top-0 z-40">
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md">
         {/* Main header row */}
         <div className="max-w-screen-2xl mx-auto px-2.5 sm:px-4 md:px-6 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-2">
 
@@ -327,43 +328,45 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
           {/* Right: wallet + user + logout */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Wallet chip */}
-            <button
-              onClick={() => setActiveTab('wallet')}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-1.5 py-1.5 transition-all hover:border-amber-500/40 hover:bg-slate-700/80 group sm:gap-2 sm:px-2.5"
-            >
-              <Wallet className="w-3.5 h-3.5 text-primary shrink-0" />
-              <div className="flex flex-col items-start leading-none">
-                <span className="text-[9px] text-slate-500 font-medium uppercase tracking-wide">Balance</span>
-                {walletBalance == null ? (
-                  <span className="text-slate-500 text-xs mt-0.5 animate-pulse w-12 h-3 bg-slate-700 rounded" />
-                ) : walletBalanceVisible ? (
-                  <span className="text-primary font-bold text-xs font-mono">
-                    ${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                ) : (
-                  <span className="text-amber-400 font-bold text-xs tracking-widest">••••••</span>
-                )}
-              </div>
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={e => { e.stopPropagation(); setWalletBalanceVisible(v => !v) }}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); setWalletBalanceVisible(v => !v) } }}
-                className="text-slate-600 hover:text-slate-300 transition-colors cursor-pointer"
+            <div className="flex items-center gap-1 rounded-xl border border-border bg-card/80 p-1 transition-colors hover:border-primary/40 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('wallet')}
+                className="group flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-primary/5 sm:gap-2 sm:px-2"
               >
-                {walletBalanceVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              </span>
-            </button>
+                <Wallet aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                <span className="flex flex-col items-start leading-none">
+                  <span className="text-[9px] font-medium uppercase tracking-wide text-muted-foreground">Balance</span>
+                  {walletBalance == null ? (
+                    <span role="status" aria-label="Balance loading" className="mt-1 h-3 w-12 animate-pulse rounded bg-muted" />
+                  ) : walletBalanceVisible ? (
+                    <span className="mt-0.5 font-mono text-xs font-bold text-primary">
+                      ${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  ) : (
+                    <span className="mt-0.5 text-xs font-bold tracking-widest text-foreground">••••••</span>
+                  )}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setWalletBalanceVisible(visible => !visible)}
+                aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'}
+                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {walletBalanceVisible ? <EyeOff aria-hidden="true" className="size-3.5" /> : <Eye aria-hidden="true" className="size-3.5" />}
+              </button>
+            </div>
 
             {/* Activation plan shortcut — directly beside Balance */}
             <button
               type="button"
               onClick={() => setActiveTab('activation')}
-              className="flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-1.5 py-1.5 text-left transition-colors hover:border-amber-400/70 hover:bg-amber-500/20 sm:gap-1.5 sm:px-2"
+              className="flex items-center gap-1 rounded-xl border border-primary/25 bg-primary/10 px-1.5 py-1.5 text-left transition-colors hover:border-primary/50 hover:bg-primary/15 sm:gap-1.5 sm:px-2"
               aria-label="Open bot activation plans"
             >
-              <Bot className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span className="hidden sm:block text-[9px] font-bold uppercase leading-none tracking-wide text-amber-300">Activate</span>
+              <Bot aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+              <span className="hidden text-[9px] font-bold uppercase leading-none tracking-wide text-primary sm:block">Activate</span>
               <span className="text-[10px] font-bold leading-none text-white">INR</span>
               {activationStatus?.latestFee && (() => {
                 const feeStatus = activationStatus.latestFee.status
@@ -377,13 +380,13 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
             </button>
 
             {/* User badge */}
-            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 bg-slate-800/80 rounded-lg border border-slate-700">
-              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-[10px] font-bold text-black shrink-0">
+            <div className="hidden items-center gap-2 rounded-xl border border-border bg-card/80 px-2.5 py-1.5 sm:flex">
+              <div aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
                 {(user.name ?? user.email ?? 'T').charAt(0).toUpperCase()}
               </div>
               <div className="hidden md:block">
-                <p className="text-white text-xs font-medium leading-none truncate max-w-[100px]">{user.name ?? user.email}</p>
-                <p className="text-amber-400 text-[9px] font-semibold mt-0.5 leading-none">TRADER</p>
+                <p className="max-w-[100px] truncate text-xs font-medium leading-none text-foreground">{user.name ?? user.email}</p>
+                <p className="mt-0.5 text-[9px] font-semibold leading-none text-primary">TRADER</p>
               </div>
             </div>
 
@@ -441,14 +444,14 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
       })()}
 
       {/* ── Tab Navigation ─────────────────────────���───────������──── */}
-      <div className="sticky top-[4.75rem] z-30 border-b border-slate-800/60 bg-[#0a0f1e]/95 backdrop-blur-sm sm:top-[5.25rem] lg:top-14">
+      <div className="sticky top-[4.75rem] z-30 border-b border-border/70 bg-background/95 backdrop-blur-sm sm:top-[5.25rem] lg:top-14">
         <div className="mx-auto max-w-screen-2xl px-3 py-2 sm:hidden">
           <label className="sr-only" htmlFor="trader-workspace-section">Trader workspace section</label>
           <select
             id="trader-workspace-section"
             value={activeTab}
             onChange={event => setActiveTab(event.target.value as Tab)}
-            className="h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {TRADER_TAB_GROUPS.map(group => (
               <optgroup key={group.label} label={group.label}>
@@ -462,32 +465,38 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
           </select>
         </div>
         <nav aria-label="Trader workspace" className="mx-auto hidden max-w-screen-2xl overflow-x-auto scrollbar-none sm:block">
-          <div className="flex min-w-max px-3 sm:px-4 md:px-6">
-            {TRADER_TAB_GROUPS.flatMap(group => group.tabs).map(tab => {
-              const isActive = activeTab === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`relative -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-[11px] font-medium transition-all sm:px-4 sm:py-3 sm:text-[13px] ${
-                    isActive
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-slate-500 hover:border-slate-700 hover:text-slate-300'
-                  }`}
-                >
-                  <tab.icon aria-hidden="true" className={`size-3.5 shrink-0 ${isActive ? 'text-primary' : ''}`} />
-                  <span>{tab.label}</span>
-                  {tab.key === 'funds' && pendingCount > 0 && (
-                    <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-black">
-                      {pendingCount}
-                    </span>
-                  )}
-                  {isActive && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" />}
-                </button>
-              )
-            })}
+          <div className="flex min-w-max items-stretch gap-3 px-3 sm:px-4 md:px-6">
+            {TRADER_TAB_GROUPS.map(group => (
+              <div key={group.label} role="group" aria-label={group.label} className="flex flex-col justify-end pt-2">
+                <span className="px-2.5 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">{group.label}</span>
+                <div className="flex items-center gap-1">
+                  {group.tabs.map(tab => {
+                    const isActive = activeTab === tab.key
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-colors sm:px-3 sm:text-xs ${
+                          isActive
+                            ? 'border-primary/25 bg-primary/10 text-primary'
+                            : 'border-transparent text-muted-foreground hover:border-border hover:bg-card/80 hover:text-foreground'
+                        }`}
+                      >
+                        <tab.icon aria-hidden="true" className="size-3.5 shrink-0" />
+                        <span>{tab.label}</span>
+                        {tab.key === 'funds' && pendingCount > 0 && (
+                          <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-black">
+                            {pendingCount}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </nav>
       </div>
@@ -588,13 +597,14 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   <p className="text-sm text-muted-foreground">Jump back into the tools you use most.</p>
                 </div>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {[
-                  { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Live crypto charts, market structure, and AI reads', icon: BarChart3 },
-                  { key: 'trading-bot' as Tab, title: 'Trading bots', description: 'Manage automated strategies', icon: Bot },
-                  { key: 'auto-trade' as Tab, title: 'Auto trade', description: 'Configure execution settings', icon: Zap },
+                  { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3 },
+                  { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search },
+                  { key: 'opportunities' as Tab, title: 'Market opportunities', description: 'Compare exchange spreads and scan results', icon: TrendingUp },
+                  { key: 'trading-bot' as Tab, title: 'Trading bots', description: 'Manage available automated strategies', icon: Bot },
                   { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and bridges', icon: Link2 },
-                  { key: 'passive-income' as Tab, title: 'Passive income', description: 'Review available programs', icon: Gift },
+                  { key: 'wallet' as Tab, title: 'Wallet', description: 'Review balance and account activity', icon: Wallet },
                 ].map(({ key, title, description, icon: Icon }) => (
                   <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

@@ -35,9 +35,13 @@ const timeframes: { value: AnalysisTimeframe; label: string }[] = [
 const symbols = [
   { value: 'BTC', label: 'Bitcoin · BTC' },
   { value: 'ETH', label: 'Ether · ETH' },
-  { value: 'GOLD', label: 'Gold · COMEX futures' },
-  { value: 'NIFTY50', label: 'NIFTY 50 · NSE' },
-  { value: 'BANKNIFTY', label: 'BANK NIFTY · NSE' },
+  { value: 'SOL', label: 'Solana · SOL' },
+  { value: 'BNB', label: 'BNB · BNB' },
+  { value: 'XRP', label: 'XRP · XRP' },
+  { value: 'DOGE', label: 'Dogecoin · DOGE' },
+  { value: 'AVAX', label: 'Avalanche · AVAX' },
+  { value: 'LINK', label: 'Chainlink · LINK' },
+  { value: 'ADA', label: 'Cardano · ADA' },
 ]
 
 async function loadChart(url: string): Promise<ChartMarketData> {

@@ -59,7 +59,7 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
     tabs: [
       { key: 'overview', label: 'Overview', icon: Activity },
       { key: 'opportunities', label: 'Markets', icon: TrendingUp },
-      { key: 'technical-analysis', label: 'Technical Analysis', icon: BarChart3 },
+      { key: 'technical-analysis', label: 'Analysis with AI', icon: BarChart3 },
       { key: 'algo-bot-screener', label: 'ALGO BOT Screener', icon: Search },
     ],
   },
@@ -516,7 +516,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   </Button>
                   <Button variant="outline" onClick={() => setActiveTab('technical-analysis')} className="min-h-11 border-border bg-background">
                     <BarChart3 data-icon="inline-start" />
-                    Chart analysis
+                    Analysis with AI
                   </Button>
                   <Button variant="outline" onClick={() => setActiveTab('funds')} className="min-h-11 border-border bg-background">
                     <PlusCircle data-icon="inline-start" />
@@ -590,7 +590,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
               </div>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
                 {[
-                  { key: 'technical-analysis' as Tab, title: 'Chart analysis', description: 'Review live charts and structured SMC levels', icon: BarChart3 },
+                  { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Live crypto charts, market structure, and AI reads', icon: BarChart3 },
                   { key: 'trading-bot' as Tab, title: 'Trading bots', description: 'Manage automated strategies', icon: Bot },
                   { key: 'auto-trade' as Tab, title: 'Auto trade', description: 'Configure execution settings', icon: Zap },
                   { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and bridges', icon: Link2 },

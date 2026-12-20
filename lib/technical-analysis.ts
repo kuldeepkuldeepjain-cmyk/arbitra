@@ -35,6 +35,15 @@ export type TechnicalAnalysisSnapshot = {
 }
 
 export type AnalysisTimeframe = '5m' | '15m' | '1h' | '4h' | '1d'
+export type TechnicalTradeSignal = {
+  direction: 'Long' | 'Short' | 'No clear setup'
+  analysisSource: 'ai' | 'live-market-fallback'
+  entry: number | null
+  entryZone: { lower: number; upper: number } | null
+  stopLoss: number | null
+  targets: [number, number, number] | null
+  reason: string
+}
 export type MarketCandle = { time: number; open: number; high: number; low: number; close: number; volume: number }
 export type ChartMarketData = {
   symbol: string

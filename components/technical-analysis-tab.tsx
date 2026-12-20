@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset } from '@/lib/technical-analysis'
+import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset, TechnicalTradeSignal } from '@/lib/technical-analysis'
 import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
 import { MarketConfluencePanel } from '@/components/market-confluence-panel'
 
@@ -20,6 +20,7 @@ type ConfluenceSummary = { score: number; label: string; tone: 'bullish' | 'bear
 type AnalysisResult = {
   analysis: string
   market: ChartMarketData
+  tradeSignal: TechnicalTradeSignal
   confluence?: ConfluenceSummary | null
   generatedAt: string
   source?: 'ai' | 'live-market-fallback'
@@ -28,10 +29,12 @@ type AnalysisResult = {
 
 type Report = {
   text: string
+  tradeSignal: TechnicalTradeSignal
   confluence: ConfluenceSummary | null
   generatedAt: string
   symbol: string
   timeframe: AnalysisTimeframe
+  currency: string
   source: 'ai' | 'live-market-fallback'
   warning?: string
 }
@@ -255,10 +258,12 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
       }
       setReport({
         text: result.analysis,
+        tradeSignal: result.tradeSignal,
         confluence: result.confluence ?? null,
         generatedAt: result.generatedAt,
         symbol: result.market.symbol,
         timeframe: result.market.timeframe,
+        currency: result.market.currency,
         source: result.source ?? 'ai',
         warning: result.warning,
       })
@@ -348,6 +353,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         timeframe={timeframe}
         onSymbolChange={nextSymbol => { setSymbol(nextSymbol); setReport(null); setAnalysisError(null) }}
         onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
+        signal={report && report.symbol === symbol && report.timeframe === timeframe ? report.tradeSignal : null}
       />
 
       <MarketConfluencePanel
@@ -391,6 +397,28 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
                 )}
               </div>
               {report.warning && <p role="status" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">{report.warning}</p>}
+                <section aria-label="Chart signal levels" className="mb-4 rounded-xl border border-border bg-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">Chart signal map</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{report.source === 'ai' ? 'Levels are calculated from the analyzed candles and explained in the AI read.' : 'AI is unavailable; levels are derived from the latest candle structure.'}</p>
+
+                  </div>
+                  <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${report.tradeSignal.direction === 'Long' ? 'border-primary/25 bg-primary/10 text-primary' : report.tradeSignal.direction === 'Short' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
+                    {report.tradeSignal.direction === 'No clear setup' ? 'No signal' : `${report.tradeSignal.direction} scenario`}
+                  </span>
+                </div>
+                {report.tradeSignal.entry !== null && report.tradeSignal.stopLoss !== null && report.tradeSignal.targets ? (
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    <Metric label="Entry zone" value={report.tradeSignal.entryZone ? `${formatCurrency(report.tradeSignal.entryZone.lower, report.currency)} – ${formatCurrency(report.tradeSignal.entryZone.upper, report.currency)}` : formatCurrency(report.tradeSignal.entry, report.currency)} />
+                    <Metric label="Stop · SL" value={formatCurrency(report.tradeSignal.stopLoss, report.currency)} />
+                    {report.tradeSignal.targets.map((target, index) => <Metric key={`ai-target-${index + 1}`} label={`Target · T${index + 1}`} value={formatCurrency(target, report.currency)} />)}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{report.tradeSignal.reason}</p>
+                )}
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Conditional chart scenario only. No order is placed; levels can change as new candles arrive.</p>
+              </section>
               <ReportText text={report.text} />
             </div>
           ) : (

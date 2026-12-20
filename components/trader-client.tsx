@@ -179,7 +179,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
     else setRefreshing(true)
     try {
       const data = await getMarketOpportunities()
-      setOpportunities(data)
+      setOpportunities(data.filter(opportunity => opportunity.spread <= 10))
       setLastUpdated(new Date())
       setHasScanned(true)
     } catch (e) {

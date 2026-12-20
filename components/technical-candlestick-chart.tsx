@@ -22,7 +22,7 @@ import { AlertTriangle, BarChart3, Loader, RefreshCw, RotateCcw, X } from 'lucid
 import { Dialog } from '@base-ui/react/dialog'
 import { Button } from '@/components/ui/button'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
-import type { AnalysisTimeframe, ChartMarketData } from '@/lib/technical-analysis'
+import type { AnalysisTimeframe, ChartMarketData, TechnicalTradeSignal } from '@/lib/technical-analysis'
 
 const timeframes: { value: AnalysisTimeframe; label: string }[] = [
   { value: '5m', label: '5m' },
@@ -212,11 +212,13 @@ export function TechnicalCandlestickChart({
   timeframe,
   onSymbolChange,
   onTimeframeChange,
+  signal = null,
 }: {
   symbol: string
   timeframe: AnalysisTimeframe
   onSymbolChange: (symbol: string) => void
   onTimeframeChange: (timeframe: AnalysisTimeframe) => void
+  signal?: TechnicalTradeSignal | null
 }) {
   const chartContainer = useRef<HTMLDivElement>(null)
   const chartApi = useRef<IChartApi | null>(null)
@@ -235,6 +237,7 @@ export function TechnicalCandlestickChart({
   const markerPlugin = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const livePriceLine = useRef<IPriceLine | null>(null)
   const smartMoneyLines = useRef<IPriceLine[]>([])
+  const aiSignalLines = useRef<IPriceLine[]>([])
   const lastDataKey = useRef<string | null>(null)
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
   const [volumeEnabled, setVolumeEnabled] = useState(true)
@@ -474,6 +477,7 @@ export function TechnicalCandlestickChart({
       markerPlugin.current = null
       livePriceLine.current = null
       smartMoneyLines.current = []
+      aiSignalLines.current = []
       chart.remove()
     }
   }, [])
@@ -560,6 +564,8 @@ export function TechnicalCandlestickChart({
 
     for (const line of smartMoneyLines.current) candleSeries.current.removePriceLine(line)
     smartMoneyLines.current = []
+    for (const line of aiSignalLines.current) candleSeries.current.removePriceLine(line)
+    aiSignalLines.current = []
     const markers: SeriesMarker<Time>[] = []
     if (smartMoneyEnabled && smartMoney) {
       const addLevel = (price: number | null, title: string, color: string) => {
@@ -579,11 +585,13 @@ export function TechnicalCandlestickChart({
         addLevel(smartMoney.fairValueGap.lower, `${smartMoney.fairValueGap.direction} FVG`, '#62a9e8')
         addLevel(smartMoney.fairValueGap.upper, 'FVG boundary', '#62a9e8')
       }
-      addLevel(smartMoney.entry, 'Entry', '#26c99a')
-      addLevel(smartMoney.stopLoss, 'SL', '#ef596a')
-      addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', '#26c99a')
-      addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', '#26c99a')
-      addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', '#26c99a')
+      if (!signal || signal.direction === 'No clear setup') {
+        addLevel(smartMoney.entry, 'Entry', '#26c99a')
+        addLevel(smartMoney.stopLoss, 'SL', '#ef596a')
+        addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', '#26c99a')
+        addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', '#26c99a')
+        addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', '#26c99a')
+      }
 
       if (smartMoney.structure !== 'Range') {
         markers.push({
@@ -605,6 +613,25 @@ export function TechnicalCandlestickChart({
         })
       }
     }
+    if (signal?.entry !== null && signal?.entry !== undefined && signal.stopLoss !== null && signal.targets) {
+      const addSignalLevel = (price: number, title: string, color: string) => {
+        aiSignalLines.current.push(candleSeries.current!.createPriceLine({
+          price,
+          title,
+          color,
+          lineWidth: title.includes('Entry') || title.includes('SL') ? 2 : 1,
+          axisLabelVisible: true,
+          lineVisible: true,
+        }))
+      }
+      if (signal.entryZone) {
+        addSignalLevel(signal.entryZone.lower, 'AI entry zone low', '#62a9e8')
+        addSignalLevel(signal.entryZone.upper, 'AI entry zone high', '#62a9e8')
+      }
+      addSignalLevel(signal.entry, 'AI entry', '#62a9e8')
+      addSignalLevel(signal.stopLoss, 'AI stop · SL', '#ef596a')
+      signal.targets.forEach((target, index) => addSignalLevel(target, `AI target · T${index + 1}`, '#26c99a'))
+    }
     markers.sort((left, right) => Number(left.time) - Number(right.time))
     markerPlugin.current?.setMarkers(markers)
     const dataKey = `${data.symbol}:${data.timeframe}`
@@ -612,7 +639,7 @@ export function TechnicalCandlestickChart({
       chartApi.current.timeScale().fitContent()
       lastDataKey.current = dataKey
     }
-  }, [data, smartMoney, smartMoneyEnabled])
+  }, [data, smartMoney, smartMoneyEnabled, signal])
 
   useEffect(() => {
     volumeSeries.current?.applyOptions({ visible: volumeEnabled })
@@ -815,6 +842,22 @@ export function TechnicalCandlestickChart({
         </section>
       )}
       {liveStats && <ChartQuickRead trend={liveStats.trend} momentum={liveStats.macdDirection} rsi={liveStats.rsi} />}
+      {signal && (
+        <div aria-live="polite" className="flex flex-wrap items-center gap-2 border-b border-border bg-background/60 px-4 py-3 sm:px-5">
+          <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+            {signal.direction === 'No clear setup'
+              ? `${signal.analysisSource === 'ai' ? 'AI read' : 'Chart read'} · no setup`
+              : `${signal.analysisSource === 'ai' ? 'AI-reviewed' : 'Chart-derived'} · ${signal.direction} scenario`}
+          </span>
+          {signal.entry !== null && signal.stopLoss !== null && signal.targets ? (
+            <>
+              <span className="text-xs text-muted-foreground">Entry {formattedPrice.format(signal.entry)}</span>
+              <span className="text-xs text-destructive">SL {formattedPrice.format(signal.stopLoss)}</span>
+              <span className="text-xs text-primary">Targets {signal.targets.map(target => formattedPrice.format(target)).join(' · ')}</span>
+            </>
+          ) : <span className="text-xs text-muted-foreground">{signal.reason}</span>}
+        </div>
+      )}
       <div className="relative">
         <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + indicatorPaneHeight * 2}px` }} />
         <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>

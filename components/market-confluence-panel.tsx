@@ -10,14 +10,14 @@ import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import { computeConfluence, type Confluence, type ConfluenceTone } from '@/lib/market-confluence'
 import type { AnalysisTimeframe, ChartMarketData } from '@/lib/technical-analysis'
 
-const ALIGNMENT_TIMEFRAMES: { value: AnalysisTimeframe; label: string }[] = [
+export const ALIGNMENT_TIMEFRAMES: { value: AnalysisTimeframe; label: string }[] = [
   { value: '15m', label: '15m' },
   { value: '1h', label: '1h' },
   { value: '4h', label: '4h' },
   { value: '1d', label: 'Daily' },
 ]
 
-async function loadChart(url: string): Promise<ChartMarketData> {
+export async function loadChart(url: string): Promise<ChartMarketData> {
   const response = await fetch(url, { cache: 'no-store' })
   const result: unknown = await response.json().catch(() => null)
   if (!response.ok) {
@@ -37,7 +37,7 @@ type AlignmentData = {
   failed: AnalysisTimeframe[]
 }
 
-async function loadAlignment([, symbol]: readonly [string, string]): Promise<AlignmentData> {
+export async function loadAlignment([, symbol]: readonly [string, string]): Promise<AlignmentData> {
   const settled = await Promise.allSettled(
     ALIGNMENT_TIMEFRAMES.map(item => loadChart(`/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${item.value}`)),
   )

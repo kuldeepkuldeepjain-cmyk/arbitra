@@ -94,6 +94,32 @@ async function loadChart(url: string): Promise<ChartMarketData> {
   return result as ChartMarketData
 }
 
+// lightweight-charts only parses hex/rgb/hsl; theme tokens use color-mix(), so rasterize to get concrete RGBA.
+function resolveThemeColor(token: string, fallback: string): string {
+  try {
+    const probe = document.createElement('span')
+    probe.style.color = `var(${token})`
+    probe.style.display = 'none'
+    document.body.appendChild(probe)
+    const computed = getComputedStyle(probe).color
+    probe.remove()
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context || !computed) return fallback
+    context.clearRect(0, 0, 1, 1)
+    context.fillStyle = '#000000'
+    context.fillStyle = computed
+    context.fillRect(0, 0, 1, 1)
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
+    if (alpha === 0) return fallback
+    return `rgba(${red}, ${green}, ${blue}, ${(alpha / 255).toFixed(3)})`
+  } catch {
+    return fallback
+  }
+}
+
 function exponentialMovingAverage(values: number[], period: number): Array<number | null> {
   const output: Array<number | null> = Array(values.length).fill(null)
   if (values.length < period) return output
@@ -338,10 +364,9 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     if (!chartContainer.current) return
-    const theme = getComputedStyle(document.documentElement)
-    const chartSurface = theme.getPropertyValue('--card').trim() || '#ffffff'
-    const chartText = theme.getPropertyValue('--muted-foreground').trim() || '#52677c'
-    const chartBorder = theme.getPropertyValue('--border').trim() || '#dce5ee'
+    const chartSurface = resolveThemeColor('--card', '#ffffff')
+    const chartText = resolveThemeColor('--muted-foreground', '#52677c')
+    const chartBorder = resolveThemeColor('--border', '#dce5ee')
     const chart = createChart(chartContainer.current, {
       autoSize: true,
       height: 390,

@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, Loader2, MailCheck, ShieldCheck } from 'lucide
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authClient } from '@/lib/auth-client'
+import { AlgoBotLogo } from '@/components/logo'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -79,7 +80,7 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <div className="mb-5 flex items-center gap-3">
-                <img src="/algobot-logo.png" alt="AlgoBot" className="size-12 rounded-xl object-contain" />
+                <AlgoBotLogo size="lg" variant="icon" />
                 <div><p className="text-sm font-bold tracking-tight text-foreground">AlgoBot</p><p className="text-xs text-muted-foreground">Secure account recovery</p></div>
               </div>
               <ShieldCheck className="mb-4 size-8 text-primary" />
@@ -112,7 +113,7 @@ export default function ForgotPasswordPage() {
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   {loading ? 'Please wait...' : step === 'email' ? 'Send reset code' : 'Reset password'}
                 </button>
-                {step === 'otp' && <button type="button" disabled={loading} onClick={async () => { setError(''); const { error: resendError } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim().toLowerCase(), type: 'forget-password' }); if (resendError) setError('We could not resend the code. Please try again.') }} className="text-sm text-[#00c8ff] hover:underline">Resend code</button>}
+                {step === 'otp' && <button type="button" disabled={loading} onClick={async () => { setError(''); const { error: resendError } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim().toLowerCase(), type: 'forget-password' }); if (resendError) setError('We could not resend the code. Please try again.') }} className="text-sm text-brand-strong hover:underline">Resend code</button>}
               </form>
             </>
           )}

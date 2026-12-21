@@ -10,7 +10,7 @@ const reasons = [
     desc: 'Sub-50ms WebSocket feeds ensure you always see the freshest spreads before others.',
     stat: '47ms',
     statLabel: 'avg. latency',
-    accent: '#00D4FF',
+    accent: '#1F5F93',
   },
   {
     icon: Brain,
@@ -18,7 +18,7 @@ const reasons = [
     desc: 'GPT-4 scoring factors 12+ variables per opportunity including liquidity, volatility, and fees.',
     stat: 'GPT-4',
     statLabel: 'AI engine',
-    accent: '#6C63FF',
+    accent: '#1F5F93',
   },
   {
     icon: BarChart3,
@@ -26,7 +26,7 @@ const reasons = [
     desc: 'Bloomberg-level data density with interactive charts, heat maps, and spread history.',
     stat: '200+',
     statLabel: 'data points',
-    accent: '#00FF99',
+    accent: '#1F5F93',
   },
   {
     icon: LayoutDashboard,
@@ -34,7 +34,7 @@ const reasons = [
     desc: 'Customizable widgets, saved filters, watchlists, and a command palette for power users.',
     stat: '12+',
     statLabel: 'exchanges',
-    accent: '#00D4FF',
+    accent: '#1F5F93',
   },
   {
     icon: ShieldCheck,
@@ -42,7 +42,7 @@ const reasons = [
     desc: 'AES-256 key encryption, read-only API permissions, and full audit logging on every action.',
     stat: 'AES-256',
     statLabel: 'encryption',
-    accent: '#6C63FF',
+    accent: '#1F5F93',
   },
   {
     icon: Activity,
@@ -50,7 +50,7 @@ const reasons = [
     desc: '99.9% uptime SLA with auto-failover and multi-region WebSocket relay infrastructure.',
     stat: '99.9%',
     statLabel: 'uptime SLA',
-    accent: '#00FF99',
+    accent: '#1F5F93',
   },
   {
     icon: Palette,
@@ -58,7 +58,7 @@ const reasons = [
     desc: 'Apple-level design polish with fluid animations, glassmorphism, and dark/light modes.',
     stat: 'WCAG AA',
     statLabel: 'accessible',
-    accent: '#00D4FF',
+    accent: '#1F5F93',
   },
   {
     icon: Database,
@@ -66,14 +66,14 @@ const reasons = [
     desc: 'Direct exchange WebSocket connections — no third-party aggregators inflating latency.',
     stat: '38,400+',
     statLabel: 'markets',
-    accent: '#6C63FF',
+    accent: '#1F5F93',
   },
 ]
 
 export function WhyChooseUs() {
   return (
     <section className="py-28 relative">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#6C63FF]/20 to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#1F5F93]/20 to-transparent" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <motion.div
@@ -83,13 +83,13 @@ export function WhyChooseUs() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00D4FF]/20 bg-[#00D4FF]/5 text-[#00D4FF] text-xs font-medium mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-brand-primary/20 bg-brand-primary/5 text-brand-strong text-xs font-medium mb-4">
             Why AlgoBot
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 text-balance">
+          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4 text-balance">
             Built for Serious Traders
           </h2>
-          <p className="text-[#98A2B3] text-lg max-w-xl mx-auto">
+          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
             Every feature is designed around one goal: giving you the best intelligence, fastest.
           </p>
         </motion.div>
@@ -103,7 +103,7 @@ export function WhyChooseUs() {
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: (i % 4) * 0.08 }}
               whileHover={{ y: -4 }}
-              className="relative p-6 rounded-2xl border border-white/[0.06] bg-[#0E1324]/60 group overflow-hidden"
+              className="relative p-6 rounded-2xl border border-border bg-card/60 group overflow-hidden"
             >
               {/* Hover glow */}
               <div
@@ -117,11 +117,11 @@ export function WhyChooseUs() {
                 <r.icon className="w-5 h-5" style={{ color: r.accent }} />
               </div>
               <div className="mb-3">
-                <span className="text-2xl font-bold text-white">{r.stat}</span>
-                <span className="text-xs text-[#98A2B3] ml-2">{r.statLabel}</span>
+                <span className="text-2xl font-bold text-foreground">{r.stat}</span>
+                <span className="text-xs text-muted-foreground ml-2">{r.statLabel}</span>
               </div>
-              <h3 className="text-sm font-semibold text-white mb-2">{r.title}</h3>
-              <p className="text-xs text-[#98A2B3] leading-relaxed">{r.desc}</p>
+              <h3 className="text-sm font-semibold text-foreground mb-2">{r.title}</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">{r.desc}</p>
             </motion.div>
           ))}
         </div>

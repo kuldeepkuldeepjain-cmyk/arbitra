@@ -52,34 +52,26 @@ export function Pricing() {
   const [hovered, setHovered] = useState<'free' | 'bot' | null>(null)
 
   return (
-    <section id="pricing" className="relative py-24 overflow-hidden" style={{ backgroundColor: '#050816' }}>
-      {/* Background glow */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0,212,255,0.06) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,255,153,0.04) 0%, transparent 70%)',
-        }}
-      />
+    <section id="pricing" className="relative overflow-hidden bg-background py-24">
 
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border mb-5 text-xs font-semibold tracking-widest uppercase" style={{ borderColor: 'rgba(0,212,255,0.25)', color: '#00D4FF', backgroundColor: 'rgba(0,212,255,0.06)' }}>
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-primary/30 bg-accent px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-brand-strong">
             <Zap className="w-3 h-3" />
             Simple Pricing
           </div>
-          <h2 className="text-4xl sm:text-5xl font-bold text-white mb-4 text-balance">
+          <h2 className="mb-4 text-balance text-4xl font-bold text-foreground sm:text-5xl">
             Choose Your AlgoBot Plan.{' '}
-            <span style={{ color: '#00FF99' }}>Trade With Clarity.</span>
+            <span className="text-brand-strong">Trade With Clarity.</span>
           </h2>
-          <p className="text-lg max-w-xl mx-auto" style={{ color: '#98A2B3' }}>
+          <p className="mx-auto max-w-xl text-lg text-muted-foreground">
             Start free, then choose the access period that fits your trading workflow. Paid AlgoBot activation is available in INR with clear, one-time plan pricing.
           </p>
         </div>
 
-        <div className="mx-auto mb-10 grid max-w-3xl grid-cols-3 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025]">
-          {[['4', 'activation plans'], ['1', 'simple payment'], ['0', 'auto-renewals']].map(([value, label], index) => <div key={label} className={`px-3 py-4 text-center ${index > 0 ? 'border-l border-white/[0.08]' : ''}`}><p className="text-2xl font-black text-white">{value}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#98A2B3]">{label}</p></div>)}
+        <div className="mx-auto mb-10 grid max-w-3xl grid-cols-3 overflow-hidden rounded-2xl border border-border bg-muted">
+          {[['4', 'activation plans'], ['1', 'simple payment'], ['0', 'auto-renewals']].map(([value, label], index) => <div key={label} className={`px-3 py-4 text-center ${index > 0 ? 'border-l border-border' : ''}`}><p className="text-2xl font-black text-foreground">{value}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</p></div>)}
         </div>
 
         {/* Cards */}
@@ -89,25 +81,20 @@ export function Pricing() {
           <div
             onMouseEnter={() => setHovered('free')}
             onMouseLeave={() => setHovered(null)}
-            className="relative rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1"
-            style={{
-              backgroundColor: '#0E1324',
-              borderColor: hovered === 'free' ? 'rgba(152,162,179,0.3)' : 'rgba(255,255,255,0.08)',
-            }}
+            className={`relative rounded-2xl border bg-card p-8 transition-all duration-300 hover:-translate-y-1 ${hovered === 'free' ? 'border-brand-primary/45' : 'border-border'}`}
           >
             <div className="mb-6">
-              <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: '#98A2B3' }}>Viewer</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Viewer</p>
               <div className="flex items-end gap-2 mb-1">
-                <span className="text-5xl font-bold text-white">$0</span>
-                <span className="text-sm pb-2" style={{ color: '#98A2B3' }}>forever</span>
+                <span className="text-5xl font-bold text-foreground">$0</span>
+                <span className="pb-2 text-sm text-muted-foreground">forever</span>
               </div>
-              <p className="text-sm" style={{ color: '#98A2B3' }}>Great for exploring arbitrage concepts and getting started.</p>
+              <p className="text-sm text-muted-foreground">Great for exploring arbitrage concepts and getting started.</p>
             </div>
 
             <Link
               href="/sign-up"
-              className="flex items-center justify-center w-full py-3 rounded-xl text-sm font-semibold transition-all duration-200 mb-8"
-              style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.1)' }}
+              className="mb-8 flex w-full items-center justify-center rounded-xl border border-border bg-muted py-3 text-sm font-semibold text-foreground transition-colors hover:border-brand-primary/40 hover:bg-accent"
             >
               Get Started Free
             </Link>
@@ -116,10 +103,10 @@ export function Pricing() {
               {FREE_FEATURES.map((f) => (
                 <li key={f.label} className="flex items-start gap-3">
                   {f.included
-                    ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: '#00FF99' }} />
-                    : <XCircle     className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'rgba(152,162,179,0.4)' }} />
+                    ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-strong" />
+                    : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
                   }
-                  <span className="text-sm" style={{ color: f.included ? '#E2E8F0' : 'rgba(152,162,179,0.5)' }}>
+                  <span className={`text-sm ${f.included ? 'text-foreground' : 'text-muted-foreground'}`}>
                     {f.label}
                   </span>
                 </li>
@@ -131,20 +118,12 @@ export function Pricing() {
           <div
             onMouseEnter={() => setHovered('bot')}
             onMouseLeave={() => setHovered(null)}
-            className="relative rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1"
-            style={{
-              background: 'linear-gradient(145deg, #0E1B2E 0%, #0A1628 50%, #071220 100%)',
-              border: '1px solid rgba(0,212,255,0.35)',
-              boxShadow: hovered === 'bot'
-                ? '0 0 60px rgba(0,212,255,0.18), 0 0 120px rgba(0,255,153,0.08), inset 0 1px 0 rgba(0,212,255,0.15)'
-                : '0 0 40px rgba(0,212,255,0.1), inset 0 1px 0 rgba(0,212,255,0.1)',
-            }}
+            className={`relative rounded-2xl border bg-card p-8 transition-all duration-300 hover:-translate-y-1 ${hovered === 'bot' ? 'border-brand-primary/60 shadow-lg shadow-brand-primary/10' : 'border-brand-primary/30 shadow-sm'}`}
           >
             {/* Most Popular badge */}
             <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
               <div
-                className="flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest"
-                style={{ background: 'linear-gradient(90deg, #00D4FF, #00FF99)', color: '#050816' }}
+                className="flex items-center gap-1.5 rounded-full bg-brand-primary px-4 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground"
               >
                 <Sparkles className="w-3 h-3" />
                 Best Value
@@ -152,28 +131,23 @@ export function Pricing() {
             </div>
 
             <div className="mb-6">
-              <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: '#00D4FF' }}>AlgoBot Trading Plans</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand-strong">AlgoBot Trading Plans</p>
               <div className="grid grid-cols-2 gap-2 mb-4">
                 {INR_PLANS.map((plan) => (
-                  <div key={plan.name} className="relative rounded-xl p-3" style={{ backgroundColor: plan.popular ? 'rgba(0,212,255,0.12)' : 'rgba(255,255,255,0.04)', border: plan.popular ? '1px solid rgba(0,212,255,0.45)' : '1px solid rgba(255,255,255,0.08)' }}>
-                    {plan.popular && <span className="absolute -top-2 right-2 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase" style={{ backgroundColor: '#00D4FF', color: '#050816' }}>Popular</span>}
-                    <p className="text-xs font-semibold text-white">{plan.name}</p>
-                    <p className="mt-1 text-2xl font-black" style={{ color: '#00FF99' }}>{plan.price}</p>
-                    <p className="mt-0.5 text-[10px]" style={{ color: '#98A2B3' }}>{plan.detail}</p>
+                  <div key={plan.name} className={`relative rounded-xl border p-3 ${plan.popular ? 'border-brand-primary/50 bg-accent' : 'border-border bg-muted'}`}>
+                    {plan.popular && <span className="absolute -top-2 right-2 rounded-full bg-brand-primary px-2 py-0.5 text-[9px] font-bold uppercase text-primary-foreground">Popular</span>}
+                    <p className="text-xs font-semibold text-foreground">{plan.name}</p>
+                    <p className="mt-1 text-2xl font-black text-brand-strong">{plan.price}</p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">{plan.detail}</p>
                   </div>
                 ))}
               </div>
-              <p className="text-sm" style={{ color: '#98A2B3' }}>Full AlgoBot access with strategy automation, risk controls, market scanning, and execution workflows. No hidden recurring charges.</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">Full AlgoBot access with strategy automation, risk controls, market scanning, and execution workflows. No hidden recurring charges.</p>
             </div>
 
             <Link
               href="/sign-up"
-              className="group flex items-center justify-center gap-2 w-full py-3.5 rounded-xl text-sm font-bold transition-all duration-200 mb-8"
-              style={{
-                background: 'linear-gradient(135deg, #00D4FF, #00FF99)',
-                color: '#050816',
-                boxShadow: '0 0 20px rgba(0,212,255,0.4)',
-              }}
+              className="group mb-8 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-primary py-3.5 text-sm font-bold text-primary-foreground transition-colors duration-200 hover:bg-brand-primary/90"
             >
               Unlock Everything Now
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
@@ -184,15 +158,14 @@ export function Pricing() {
               {BOT_FEATURES.map((f) => (
                 <div
                   key={f.label}
-                  className="flex items-start gap-3 p-3 rounded-xl"
-                  style={{ backgroundColor: 'rgba(0,212,255,0.04)', border: '1px solid rgba(0,212,255,0.08)' }}
+                  className="flex items-start gap-3 rounded-xl border border-border bg-muted p-3"
                 >
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: 'rgba(0,212,255,0.1)' }}>
-                    <f.icon className="w-3.5 h-3.5" style={{ color: '#00D4FF' }} />
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent">
+                    <f.icon className="h-3.5 w-3.5 text-brand-strong" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-white leading-tight">{f.label}</p>
-                    <p className="text-xs mt-0.5 leading-relaxed" style={{ color: '#98A2B3' }}>{f.sub}</p>
+                    <p className="text-xs font-semibold text-foreground leading-tight">{f.label}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{f.sub}</p>
                   </div>
                 </div>
               ))}
@@ -200,11 +173,10 @@ export function Pricing() {
 
             {/* Bottom reassurance */}
             <div
-              className="mt-6 flex items-center justify-center gap-2 py-3 rounded-xl"
-              style={{ backgroundColor: 'rgba(0,255,153,0.05)', border: '1px solid rgba(0,255,153,0.12)' }}
+              className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-border bg-muted py-3"
             >
-              <Lock className="w-3.5 h-3.5" style={{ color: '#00FF99' }} />
-              <span className="text-xs font-medium" style={{ color: '#00FF99' }}>
+              <Lock className="h-3.5 w-3.5 text-brand-strong" />
+              <span className="text-xs font-medium text-muted-foreground">
                 Secure INR payment &nbsp;·&nbsp; Admin-reviewed activation &nbsp;·&nbsp; No hidden renewals
               </span>
             </div>
@@ -212,7 +184,7 @@ export function Pricing() {
         </div>
 
         {/* Bottom comparison note */}
-        <p className="text-center mt-10 text-xs" style={{ color: 'rgba(152,162,179,0.5)' }}>
+        <p className="mt-10 text-center text-xs text-muted-foreground">
           * Paid AlgoBot activation plans are billed in INR. Payment and activation are reviewed through the secure dashboard workflow.
         </p>
       </div>

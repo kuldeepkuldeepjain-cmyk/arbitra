@@ -29,14 +29,14 @@ type ActivePanel = 'deposit' | 'withdraw' | 'shift' | null
 const NETWORKS: Network[] = ['TRC20', 'BEP20', 'ERC20']
 
 const NETWORK_META: Record<Network, { color: string; bg: string; border: string; dot: string }> = {
-  TRC20: { color: 'text-red-400',   bg: 'bg-red-500/10',   border: 'border-red-500/25',   dot: 'bg-red-400' },
-  BEP20: { color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/25', dot: 'bg-amber-400' },
-  ERC20: { color: 'text-blue-400',  bg: 'bg-blue-500/10',  border: 'border-blue-500/25',  dot: 'bg-blue-400' },
+  TRC20: { color: 'text-red-700',   bg: 'bg-red-500/10',   border: 'border-red-500/25',   dot: 'bg-red-400' },
+  BEP20: { color: 'text-amber-700', bg: 'bg-amber-500/10', border: 'border-amber-500/25', dot: 'bg-amber-400' },
+  ERC20: { color: 'text-blue-700',  bg: 'bg-blue-500/10',  border: 'border-blue-500/25',  dot: 'bg-blue-400' },
 }
 
 function NetworkBadge({ network }: { network: string }) {
   const meta = NETWORK_META[network as Network]
-  if (!meta) return <span className="text-xs font-mono text-slate-500">{network}</span>
+  if (!meta) return <span className="text-xs font-mono text-muted-foreground">{network}</span>
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full border ${meta.color} ${meta.bg} ${meta.border}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
@@ -47,12 +47,12 @@ function NetworkBadge({ network }: { network: string }) {
 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string; icon: React.ElementType }> = {
-    pending:   { label: 'Pending',   cls: 'text-amber-400 bg-amber-500/10 border-amber-500/20',  icon: Clock },
-    confirmed: { label: 'Confirmed', cls: 'text-green-400 bg-green-500/10 border-green-500/20',  icon: CheckCircle2 },
-    approved:  { label: 'Approved',  cls: 'text-green-400 bg-green-500/10 border-green-500/20',  icon: CheckCircle2 },
-    rejected:  { label: 'Rejected',  cls: 'text-red-400 bg-red-500/10 border-red-500/20',        icon: XCircle },
+    pending:   { label: 'Pending',   cls: 'text-amber-700 bg-amber-500/10 border-amber-500/20',  icon: Clock },
+    confirmed: { label: 'Confirmed', cls: 'text-green-700 bg-green-500/10 border-green-500/20',  icon: CheckCircle2 },
+    approved:  { label: 'Approved',  cls: 'text-green-700 bg-green-500/10 border-green-500/20',  icon: CheckCircle2 },
+    rejected:  { label: 'Rejected',  cls: 'text-red-700 bg-red-500/10 border-red-500/20',        icon: XCircle },
   }
-  const s = map[status] ?? { label: status, cls: 'text-slate-400 bg-slate-500/10 border-slate-500/20', icon: Info }
+  const s = map[status] ?? { label: status, cls: 'text-muted-foreground bg-muted/10 border-border/20', icon: Info }
   const Icon = s.icon
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border ${s.cls}`}>
@@ -64,11 +64,11 @@ function StatusPill({ status }: { status: string }) {
 
 function SectionHeader({ title, icon: Icon, iconColor }: { title: string; icon: React.ElementType; iconColor: string }) {
   return (
-    <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-800">
+    <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">
       <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${iconColor} bg-current/10`} style={{ background: 'transparent' }}>
         <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
       </div>
-      <h3 className="text-white font-bold text-sm">{title}</h3>
+      <h3 className="text-foreground font-bold text-sm">{title}</h3>
     </div>
   )
 }
@@ -194,7 +194,7 @@ export function TraderWallet() {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3">
         <div className="w-10 h-10 rounded-full border-2 border-amber-500/20 border-t-amber-400 animate-spin" />
-        <p className="text-slate-500 text-sm">Loading wallet...</p>
+        <p className="text-muted-foreground text-sm">Loading wallet...</p>
       </div>
     )
   }
@@ -206,18 +206,18 @@ export function TraderWallet() {
       {toast && (
         <div className={`fixed top-4 right-4 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2.5 border ${
           toast.type === 'success'
-            ? 'bg-slate-900 border-green-700/50 text-green-300'
-            : 'bg-slate-900 border-red-700/50 text-red-300'
+            ? 'bg-card border-green-700/50 text-green-700'
+            : 'bg-card border-red-700/50 text-red-700'
         }`}>
           {toast.type === 'success'
-            ? <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
-            : <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />}
+            ? <CheckCircle2 className="w-4 h-4 text-green-700 shrink-0" />
+            : <AlertCircle className="w-4 h-4 text-red-700 shrink-0" />}
           {toast.msg}
         </div>
       )}
 
       {/* ── BALANCE HERO ── */}
-      <Card className="bg-slate-900 border-slate-800 overflow-hidden">
+      <Card className="bg-card border-border overflow-hidden">
         {/* Top: balance + refresh */}
         <div className="px-5 sm:px-6 pt-5 pb-4">
           <div className="flex items-start justify-between mb-5">
@@ -226,15 +226,15 @@ export function TraderWallet() {
                 <Wallet className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="text-white font-bold text-base leading-none">My Wallet</p>
-                <p className="text-slate-500 text-xs mt-0.5">USDT • All networks</p>
+                <p className="text-foreground font-bold text-base leading-none">My Wallet</p>
+                <p className="text-muted-foreground text-xs mt-0.5">USDT • All networks</p>
               </div>
             </div>
             <button
               onClick={load}
               aria-label="Refresh wallet"
               disabled={loading}
-              className="p-2.5 rounded-lg border border-slate-800 text-slate-500 hover:text-white hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait"
+              className="p-2.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-primary' : ''}`} />
             </button>
@@ -243,20 +243,20 @@ export function TraderWallet() {
           {/* Balance + withdrawal window badge */}
           <div className="flex items-end justify-between gap-4 mb-5">
             <div>
-              <p className="text-slate-500 text-xs mb-1">Available Balance</p>
+              <p className="text-muted-foreground text-xs mb-1">Available Balance</p>
               <div className="flex items-baseline gap-2">
                 <span className="text-primary text-3xl font-black">USDT</span>
-                <span className="text-white text-4xl sm:text-5xl font-black tracking-tight tabular-nums">
+                <span className="text-foreground text-4xl sm:text-5xl font-black tracking-tight tabular-nums">
                   {available.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             </div>
             <div className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
               s?.canWithdrawNow !== false
-                ? 'bg-green-500/10 border-green-500/20 text-green-400'
-                : 'bg-slate-800 border-slate-700 text-slate-500'
+                ? 'bg-green-500/10 border-green-500/20 text-green-700'
+                : 'bg-muted border-border text-muted-foreground'
             }`}>
-              <div className={`w-1.5 h-1.5 rounded-full ${s?.canWithdrawNow !== false ? 'bg-green-400' : 'bg-slate-600'}`} />
+              <div className={`w-1.5 h-1.5 rounded-full ${s?.canWithdrawNow !== false ? 'bg-green-400' : 'bg-muted'}`} />
               {s?.canWithdrawNow !== false ? 'Withdrawal Open' : 'Weekly Gate Closed'}
             </div>
           </div>
@@ -270,9 +270,9 @@ export function TraderWallet() {
                 {refPct > 0  && <div className="bg-purple-400 rounded-full" style={{ width: `${refPct}%` }} />}
               </div>
               <div className="flex items-center gap-4 mt-2">
-                <span className="flex items-center gap-1 text-xs text-slate-500"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" />Deposits</span>
-                <span className="flex items-center gap-1 text-xs text-slate-500"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />Profits</span>
-                <span className="flex items-center gap-1 text-xs text-slate-500"><span className="w-2 h-2 rounded-full bg-purple-400 inline-block" />Referrals</span>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground"><span className="w-2 h-2 rounded-full bg-green-500 inline-block" />Deposits</span>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />Profits</span>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground"><span className="w-2 h-2 rounded-full bg-purple-400 inline-block" />Referrals</span>
               </div>
             </div>
           )}
@@ -280,9 +280,9 @@ export function TraderWallet() {
           {/* Action buttons */}
           <div className="grid grid-cols-3 gap-2">
             {([
-              { key: 'deposit',  label: 'Deposit',    icon: ArrowDownCircle, active: 'bg-green-600 border-green-600 text-white', idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-green-700/60 hover:text-green-400' },
-              { key: 'shift',    label: 'Auto-Trade', icon: Zap,             active: 'bg-primary border-primary text-primary-foreground', idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-primary/60 hover:text-primary' },
-              { key: 'withdraw', label: 'Withdraw',   icon: ArrowUpCircle,   active: 'bg-red-600 border-red-600 text-white',    idle: 'bg-slate-800 border-slate-700 text-slate-300 hover:border-red-700/60 hover:text-red-400' },
+              { key: 'deposit',  label: 'Deposit',    icon: ArrowDownCircle, active: 'bg-green-600 border-green-600 text-foreground', idle: 'bg-muted border-border text-foreground hover:border-green-700/60 hover:text-green-700' },
+              { key: 'shift',    label: 'Auto-Trade', icon: Zap,             active: 'bg-primary border-primary text-primary-foreground', idle: 'bg-muted border-border text-foreground hover:border-primary/60 hover:text-primary' },
+              { key: 'withdraw', label: 'Withdraw',   icon: ArrowUpCircle,   active: 'bg-red-600 border-red-600 text-foreground',    idle: 'bg-muted border-border text-foreground hover:border-red-700/60 hover:text-red-700' },
             ] as const).map(btn => {
               const Icon = btn.icon
               const isActive = activePanel === btn.key
@@ -303,20 +303,20 @@ export function TraderWallet() {
 
         {/* ── DEPOSIT PANEL ── */}
         {activePanel === 'deposit' && (
-          <div className="border-t border-slate-800 bg-slate-950/50">
+          <div className="border-t border-border bg-background/50">
             <div className="px-5 sm:px-6 py-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-white font-bold flex items-center gap-2">
-                  <ArrowDownCircle className="w-4 h-4 text-green-400" />
+                <h3 className="text-foreground font-bold flex items-center gap-2">
+                  <ArrowDownCircle className="w-4 h-4 text-green-700" />
                   Deposit USDT
                 </h3>
-                <button onClick={() => setActivePanel(null)} className="text-slate-500 hover:text-white transition-colors">
+                <button onClick={() => setActivePanel(null)} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Network tabs */}
-              <div className="flex gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-xl w-fit">
+              <div className="flex gap-1.5 p-1 bg-card border border-border rounded-xl w-fit">
                 {NETWORKS.map(n => {
                   const meta = NETWORK_META[n]
                   return (
@@ -326,7 +326,7 @@ export function TraderWallet() {
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                         depNetwork === n
                           ? `${meta.color} ${meta.bg} ${meta.border}`
-                          : 'text-slate-500 border-transparent hover:text-slate-300'
+                          : 'text-muted-foreground border-transparent hover:text-foreground'
                       }`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
@@ -338,25 +338,25 @@ export function TraderWallet() {
 
               {/* Address box */}
               {depositAddr ? (
-                <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
-                  <div className="px-4 py-2.5 bg-slate-800/60 border-b border-slate-700 flex items-center justify-between">
-                    <p className="text-slate-400 text-xs font-medium">Send USDT ({depNetwork}) to this address</p>
+                <div className="bg-card border border-border rounded-xl overflow-hidden">
+                  <div className="px-4 py-2.5 bg-muted/60 border-b border-border flex items-center justify-between">
+                    <p className="text-muted-foreground text-xs font-medium">Send USDT ({depNetwork}) to this address</p>
                     <button
                       onClick={() => copyToClipboard(depositAddr.address, 'dep-addr')}
-                      className={`flex items-center gap-1 text-xs font-semibold transition-colors ${copied === 'dep-addr' ? 'text-green-400' : 'text-slate-400 hover:text-white'}`}
+                      className={`flex items-center gap-1 text-xs font-semibold transition-colors ${copied === 'dep-addr' ? 'text-green-700' : 'text-muted-foreground hover:text-foreground'}`}
                     >
                       {copied === 'dep-addr' ? <><Check className="w-3 h-3" />Copied</> : <><Copy className="w-3 h-3" />Copy</>}
                     </button>
                   </div>
                   <div className="px-4 py-3">
-                    <code className="text-amber-300 text-xs sm:text-sm font-mono break-all leading-relaxed select-all">
+                    <code className="text-amber-700 text-xs sm:text-sm font-mono break-all leading-relaxed select-all">
                       {depositAddr.address}
                     </code>
-                    {depositAddr.label && <p className="text-slate-600 text-xs mt-1.5">{depositAddr.label}</p>}
+                    {depositAddr.label && <p className="text-muted-foreground text-xs mt-1.5">{depositAddr.label}</p>}
                   </div>
                 </div>
               ) : (
-                <div className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-4 flex items-center gap-2 text-slate-500 text-sm">
+                <div className="bg-card border border-border rounded-xl px-4 py-4 flex items-center gap-2 text-muted-foreground text-sm">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   No deposit address configured for {depNetwork}. Contact admin.
                 </div>
@@ -365,41 +365,41 @@ export function TraderWallet() {
               <form onSubmit={handleDeposit} className="space-y-3">
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-slate-400 text-xs font-medium mb-1.5 block">Amount (USDT)</label>
+                    <label className="text-muted-foreground text-xs font-medium mb-1.5 block">Amount (USDT)</label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-bold">USDT </span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-bold">USDT </span>
                       <input
                         type="number" min="1" step="0.01"
                         value={depAmount} onChange={e => setDepAmount(e.target.value)}
                         required placeholder="0.00"
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-7 pr-3 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-green-500/50 transition-colors"
+                        className="w-full bg-card border border-border rounded-xl pl-7 pr-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-green-500/50 transition-colors"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-slate-400 text-xs font-medium mb-1.5 block">
-                      TX Hash <span className="text-slate-600">(optional)</span>
+                    <label className="text-muted-foreground text-xs font-medium mb-1.5 block">
+                      TX Hash <span className="text-muted-foreground">(optional)</span>
                     </label>
                     <input
                       type="text" value={depTxHash} onChange={e => setDepTxHash(e.target.value)}
                       placeholder="Paste tx hash for faster confirmation"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs font-mono focus:outline-none focus:border-green-500/50 transition-colors"
+                      className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-foreground placeholder-muted-foreground text-xs font-mono focus:outline-none focus:border-green-500/50 transition-colors"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-green-500/5 border border-green-500/15 text-xs text-slate-400">
-                  <Info className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-green-500/5 border border-green-500/15 text-xs text-muted-foreground">
+                  <Info className="w-3.5 h-3.5 text-green-700 shrink-0" />
                   After sending, submit this form. Admin confirms within 1–24 hours.
                 </div>
 
                 <div className="flex gap-2">
                   <Button type="button" variant="ghost" onClick={() => setActivePanel(null)}
-                    className="flex-1 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl">
+                    className="flex-1 border border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl">
                     Cancel
                   </Button>
                   <Button type="submit" disabled={submittingDep}
-                    className="flex-1 bg-green-700 hover:bg-green-600 text-white font-bold rounded-xl disabled:opacity-50">
+                    className="flex-1 bg-green-700 hover:bg-green-600 text-foreground font-bold rounded-xl disabled:opacity-50">
                     {submittingDep ? 'Submitting...' : 'Submit Deposit'}
                   </Button>
                 </div>
@@ -410,14 +410,14 @@ export function TraderWallet() {
 
         {/* ── SHIFT TO AUTO-TRADE PANEL ── */}
         {activePanel === 'shift' && (
-          <div className="border-t border-slate-800 bg-slate-950/50">
+          <div className="border-t border-border bg-background/50">
             <div className="px-5 sm:px-6 py-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-white font-bold flex items-center gap-2">
+                <h3 className="text-foreground font-bold flex items-center gap-2">
                   <Zap className="w-4 h-4 text-primary" />
                   Shift to Auto-Trade
                 </h3>
-                <button onClick={() => setActivePanel(null)} className="text-slate-500 hover:text-white transition-colors">
+                <button onClick={() => setActivePanel(null)} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -425,12 +425,12 @@ export function TraderWallet() {
               {/* Rate cards */}
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { label: 'Gross Return', value: '10%/mo', color: 'text-amber-400', border: 'border-amber-500/20', bg: 'bg-amber-500/5' },
-                  { label: 'Platform Fee', value: '2%/mo',  color: 'text-red-400',   border: 'border-red-500/20',   bg: 'bg-red-500/5' },
-                  { label: 'Net Profit',   value: '8%/mo',  color: 'text-green-400', border: 'border-green-500/20', bg: 'bg-green-500/5' },
+                  { label: 'Gross Return', value: '10%/mo', color: 'text-amber-700', border: 'border-amber-500/20', bg: 'bg-amber-500/5' },
+                  { label: 'Platform Fee', value: '2%/mo',  color: 'text-red-700',   border: 'border-red-500/20',   bg: 'bg-red-500/5' },
+                  { label: 'Net Profit',   value: '8%/mo',  color: 'text-green-700', border: 'border-green-500/20', bg: 'bg-green-500/5' },
                 ].map(item => (
                   <div key={item.label} className={`rounded-xl border ${item.border} ${item.bg} px-3 py-2.5 text-center`}>
-                    <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wide">{item.label}</p>
+                    <p className="text-muted-foreground text-[10px] font-medium uppercase tracking-wide">{item.label}</p>
                     <p className={`font-black text-lg ${item.color} leading-tight mt-0.5`}>{item.value}</p>
                   </div>
                 ))}
@@ -439,52 +439,52 @@ export function TraderWallet() {
               <form onSubmit={handleShift} className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-slate-400 text-xs font-medium">Amount to shift (USDT)</label>
-                    <span className="text-xs text-slate-500">
-                      Available: <span className="text-white font-semibold">${available.toFixed(2)}</span>
+                    <label className="text-muted-foreground text-xs font-medium">Amount to shift (USDT)</label>
+                    <span className="text-xs text-muted-foreground">
+                      Available: <span className="text-foreground font-semibold">${available.toFixed(2)}</span>
                     </span>
                   </div>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-bold">USDT </span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-bold">USDT </span>
                     <input
                       type="number" min="100" max={Math.min(5000, available)} step="0.01"
                       value={shiftAmount} onChange={e => setShiftAmount(e.target.value)}
                       required placeholder="Min USDT 100"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-7 pr-24 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-amber-500/50 transition-colors"
+                      className="w-full bg-card border border-border rounded-xl pl-7 pr-24 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-amber-500/50 transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShiftAmount(Math.min(5000, available).toFixed(2))}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-amber-400 hover:text-amber-300 font-semibold transition-colors"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-amber-700 hover:text-amber-700 font-semibold transition-colors"
                     >
                       Max ${Math.min(5000, available).toFixed(0)}
                     </button>
                   </div>
-                  <p className="text-slate-600 text-xs mt-1">Range: USDT 100 – USDT 5,000 per plan</p>
+                  <p className="text-muted-foreground text-xs mt-1">Range: USDT 100 – USDT 5,000 per plan</p>
                 </div>
 
                 {/* Live profit preview */}
                 {shiftAmount && !isNaN(parseFloat(shiftAmount)) && parseFloat(shiftAmount) >= 100 && (
                   <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
                     <div>
-                      <p className="text-slate-400 text-xs">Estimated monthly profit</p>
-                      <p className="text-slate-500 text-xs">at 8% net return</p>
+                      <p className="text-muted-foreground text-xs">Estimated monthly profit</p>
+                      <p className="text-muted-foreground text-xs">at 8% net return</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-amber-400 font-black text-xl">
+                      <p className="text-amber-700 font-black text-xl">
                         +${((parseFloat(shiftAmount) * 8) / 100).toFixed(2)}
                       </p>
-                      <p className="text-slate-600 text-xs">/ month</p>
+                      <p className="text-muted-foreground text-xs">/ month</p>
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-1.5 px-3 py-3 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <p className="flex items-start gap-2 text-xs text-slate-400 leading-relaxed">
-                    <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1.5 px-3 py-3 rounded-xl bg-muted/50 border border-border/50">
+                  <p className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+                    <Zap className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                     Funds shift instantly. Daily profits return to your wallet automatically.
                   </p>
-                  <p className="flex items-start gap-2 text-xs text-slate-500 leading-relaxed">
+                  <p className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     Only one active plan at a time. Principal is locked until plan ends.
                   </p>
@@ -492,7 +492,7 @@ export function TraderWallet() {
 
                 <div className="flex gap-2">
                   <Button type="button" variant="ghost" onClick={() => { setActivePanel(null); setShiftAmount('') }}
-                    className="flex-1 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl">
+                    className="flex-1 border border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl">
                     Cancel
                   </Button>
                   <Button type="submit" disabled={submittingShift || available < 100}
@@ -508,14 +508,14 @@ export function TraderWallet() {
 
         {/* ── WITHDRAW PANEL ── */}
         {activePanel === 'withdraw' && (
-          <div className="border-t border-slate-800 bg-slate-950/50">
+          <div className="border-t border-border bg-background/50">
             <div className="px-5 sm:px-6 py-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-white font-bold flex items-center gap-2">
-                  <ArrowUpCircle className="w-4 h-4 text-red-400" />
+                <h3 className="text-foreground font-bold flex items-center gap-2">
+                  <ArrowUpCircle className="w-4 h-4 text-red-700" />
                   Withdraw USDT
                 </h3>
-                <button onClick={() => setActivePanel(null)} className="text-slate-500 hover:text-white transition-colors">
+                <button onClick={() => setActivePanel(null)} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -523,12 +523,12 @@ export function TraderWallet() {
               {/* Weekly gate banner */}
               {s?.canWithdrawNow === false && s.nextWithdrawalAvailable ? (
                 <div className="flex items-start gap-3 px-4 py-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
-                  <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-amber-300 text-sm font-bold">Withdrawal window not open</p>
-                    <p className="text-amber-300/70 text-xs mt-0.5 leading-relaxed">
+                    <p className="text-amber-700 text-sm font-bold">Withdrawal window not open</p>
+                    <p className="text-amber-700/70 text-xs mt-0.5 leading-relaxed">
                       One withdrawal per week. Your next window opens on{' '}
-                      <span className="text-amber-300 font-semibold">
+                      <span className="text-amber-700 font-semibold">
                         {new Date(s.nextWithdrawalAvailable).toLocaleDateString('en-US', {
                           weekday: 'long', month: 'long', day: 'numeric',
                         })}
@@ -537,7 +537,7 @@ export function TraderWallet() {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-green-500/5 border border-green-500/15 text-xs text-green-400 font-medium">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-green-500/5 border border-green-500/15 text-xs text-green-700 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   Weekly withdrawal window is open &mdash; min. USDT 100 USDT
                 </div>
@@ -546,7 +546,7 @@ export function TraderWallet() {
               {s?.canWithdrawNow !== false && (
                 <form onSubmit={handleWithdraw} className="space-y-3">
                   {/* Network */}
-                  <div className="flex gap-1.5 p-1 bg-slate-900 border border-slate-800 rounded-xl w-fit">
+                  <div className="flex gap-1.5 p-1 bg-card border border-border rounded-xl w-fit">
                     {NETWORKS.map(n => {
                       const meta = NETWORK_META[n]
                       return (
@@ -554,7 +554,7 @@ export function TraderWallet() {
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                             withNetwork === n
                               ? `${meta.color} ${meta.bg} ${meta.border}`
-                              : 'text-slate-500 border-transparent hover:text-slate-300'
+                              : 'text-muted-foreground border-transparent hover:text-foreground'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
@@ -567,62 +567,62 @@ export function TraderWallet() {
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-slate-400 text-xs font-medium">Amount (USDT)</label>
+                        <label className="text-muted-foreground text-xs font-medium">Amount (USDT)</label>
                         <button type="button" onClick={() => setWithAmount(available.toFixed(2))}
-                          className="text-xs text-amber-400 hover:text-amber-300 font-semibold transition-colors">
+                          className="text-xs text-amber-700 hover:text-amber-700 font-semibold transition-colors">
                           Max ${available.toFixed(2)}
                         </button>
                       </div>
                       <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-bold">USDT </span>
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-bold">USDT </span>
                         <input
                           type="number" min="100" step="0.01" max={available}
                           value={withAmount} onChange={e => setWithAmount(e.target.value)}
                           required placeholder="Min USDT 100"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-7 pr-3 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-red-500/50 transition-colors"
+                          className="w-full bg-card border border-border rounded-xl pl-7 pr-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-red-500/50 transition-colors"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="text-slate-400 text-xs font-medium mb-1.5 block">Your {withNetwork} Address</label>
+                      <label className="text-muted-foreground text-xs font-medium mb-1.5 block">Your {withNetwork} Address</label>
                       <input
                         type="text" value={withAddress} onChange={e => setWithAddress(e.target.value)}
                         required placeholder="Wallet address"
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white placeholder-slate-600 text-xs font-mono focus:outline-none focus:border-red-500/50 transition-colors"
+                        className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-foreground placeholder-muted-foreground text-xs font-mono focus:outline-none focus:border-red-500/50 transition-colors"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-slate-400 text-xs font-medium mb-1.5 flex items-center gap-1">
-                      Transaction Hash ID <span className="text-red-400 text-xs">*required</span>
+                    <label className="text-muted-foreground text-xs font-medium mb-1.5 flex items-center gap-1">
+                      Transaction Hash ID <span className="text-red-700 text-xs">*required</span>
                     </label>
                     <input
                       type="text" value={withTxHash} onChange={e => setWithTxHash(e.target.value)}
                       required placeholder="TX hash / TXID from your exchange"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-amber-200 placeholder-slate-600 text-xs font-mono focus:outline-none focus:border-red-500/50 transition-colors"
+                      className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-amber-700 placeholder-muted-foreground text-xs font-mono focus:outline-none focus:border-red-500/50 transition-colors"
                     />
-                    <p className="text-slate-600 text-xs mt-1">Copy from your exchange or wallet after initiating the withdrawal.</p>
+                    <p className="text-muted-foreground text-xs mt-1">Copy from your exchange or wallet after initiating the withdrawal.</p>
                   </div>
 
-                  <div className="space-y-1.5 px-3 py-3 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                    <p className="flex items-start gap-2 text-xs text-slate-400 leading-relaxed">
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1.5 px-3 py-3 rounded-xl bg-muted/50 border border-border/50">
+                    <p className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                       Processed within 24 hours. Minimum USDT 100 per request.
                     </p>
-                    <p className="flex items-start gap-2 text-xs text-slate-500 leading-relaxed">
-                      <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                    <p className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+                      <AlertCircle className="w-3.5 h-3.5 text-red-700 shrink-0 mt-0.5" />
                       Double-check address — crypto transfers are irreversible.
                     </p>
                   </div>
 
                   <div className="flex gap-2">
                     <Button type="button" variant="ghost" onClick={() => setActivePanel(null)}
-                      className="flex-1 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl">
+                      className="flex-1 border border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl">
                       Cancel
                     </Button>
                     <Button type="submit" disabled={submittingWith || available < 100}
-                      className="flex-1 bg-red-700 hover:bg-red-600 text-white font-bold rounded-xl disabled:opacity-40">
+                      className="flex-1 bg-red-700 hover:bg-red-600 text-foreground font-bold rounded-xl disabled:opacity-40">
                       {submittingWith ? 'Submitting...' : 'Request Withdrawal'}
                     </Button>
                   </div>
@@ -631,7 +631,7 @@ export function TraderWallet() {
 
               {s?.canWithdrawNow === false && (
                 <Button type="button" variant="ghost" onClick={() => setActivePanel(null)}
-                  className="w-full border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl">
+                  className="w-full border border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl">
                   Close
                 </Button>
               )}
@@ -647,52 +647,52 @@ export function TraderWallet() {
             label: 'Deposited',
             value: s?.totalDeposited ?? 0,
             sub: s?.pendingDeposit ? `+USDT ${s.pendingDeposit.toFixed(2)} pending` : 'Confirmed',
-            icon: ArrowDownCircle, dot: 'bg-green-400', color: 'text-green-400',
+            icon: ArrowDownCircle, dot: 'bg-green-400', color: 'text-green-700',
           },
           {
             label: 'Trade Profits',
             value: s?.tradeProfits ?? 0,
             sub: '8% net monthly',
-            icon: TrendingUp, dot: 'bg-amber-400', color: 'text-amber-400',
+            icon: TrendingUp, dot: 'bg-amber-400', color: 'text-amber-700',
           },
           {
             label: 'Referral Income',
             value: s?.referralEarnings ?? 0,
             sub: 'L1 USDT 30 · L2 USDT 10 · L3 USDT 5',
-            icon: Gift, dot: 'bg-purple-400', color: 'text-purple-400',
+            icon: Gift, dot: 'bg-purple-400', color: 'text-purple-700',
           },
           {
             label: 'Auto-Trade Locked',
             value: -(s?.autoTradeShifted ?? 0),
             sub: 'Principal in plan',
-            icon: Zap, dot: 'bg-amber-500', color: 'text-amber-500',
+            icon: Zap, dot: 'bg-amber-500', color: 'text-amber-700',
           },
           {
             label: 'Withdrawn',
             value: s?.totalWithdrawn ?? 0,
             sub: s?.pendingWithdrawal ? `USDT ${s.pendingWithdrawal.toFixed(2)} pending` : 'All-time payouts',
-            icon: ArrowUpCircle, dot: 'bg-red-400', color: 'text-red-400',
+            icon: ArrowUpCircle, dot: 'bg-red-400', color: 'text-red-700',
           },
         ].map(({ label, value, sub, icon: Icon, dot, color }) => (
-          <div key={label} className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2">
+          <div key={label} className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-              <p className="text-slate-500 text-xs leading-none truncate">{label}</p>
+              <p className="text-muted-foreground text-xs leading-none truncate">{label}</p>
             </div>
             <p className={`text-base font-black tabular-nums ${color}`}>
               {value < 0 ? '-' : ''}${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
-            <p className="text-slate-600 text-[10px] leading-none">{sub}</p>
+            <p className="text-muted-foreground text-[10px] leading-none">{sub}</p>
           </div>
         ))}
       </div>
 
       {/* Activation badge */}
       {s?.activationDebit ? (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 border border-slate-800">
-          <ShieldCheck className="w-4 h-4 text-green-400 shrink-0" />
-          <p className="text-slate-400 text-sm">
-            <span className="text-green-400 font-semibold">Account activated</span>
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-card border border-border">
+          <ShieldCheck className="w-4 h-4 text-green-700 shrink-0" />
+          <p className="text-muted-foreground text-sm">
+            <span className="text-green-700 font-semibold">Account activated</span>
             {' '}— USDT 100 one-time activation fee deducted.
           </p>
         </div>
@@ -700,25 +700,25 @@ export function TraderWallet() {
 
       {/* ── DEPOSIT HISTORY ── */}
       {(s?.recentDeposits?.length ?? 0) > 0 && (
-        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
-          <SectionHeader title="Deposit History" icon={ArrowDownCircle} iconColor="text-green-400" />
-          <div className="divide-y divide-slate-800/70">
+        <Card className="bg-card border-border overflow-hidden">
+          <SectionHeader title="Deposit History" icon={ArrowDownCircle} iconColor="text-green-700" />
+          <div className="divide-y divide-border/70">
             {visibleDeposits?.map(dep => (
               <div key={dep.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <NetworkBadge network={dep.network} />
                   <div className="min-w-0">
-                    <p className="text-white text-sm font-bold tabular-nums">
+                    <p className="text-foreground text-sm font-bold tabular-nums">
                       ${parseFloat(String(dep.amount)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                     </p>
-                    <p className="text-slate-600 text-xs">
+                    <p className="text-muted-foreground text-xs">
                       {new Date(dep.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   {dep.txHash && (
-                    <code className="hidden sm:block text-slate-600 text-xs font-mono">
+                    <code className="hidden sm:block text-muted-foreground text-xs font-mono">
                       {dep.txHash.slice(0, 8)}…{dep.txHash.slice(-6)}
                     </code>
                   )}
@@ -730,7 +730,7 @@ export function TraderWallet() {
           {(s?.recentDeposits?.length ?? 0) > 4 && (
             <button
               onClick={() => setShowAllDeposits(v => !v)}
-              className="w-full py-3 text-xs text-slate-500 hover:text-slate-300 flex items-center justify-center gap-1.5 border-t border-slate-800 transition-colors"
+              className="w-full py-3 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 border-t border-border transition-colors"
             >
               {showAllDeposits
                 ? <><ChevronUp className="w-3.5 h-3.5" />Show less</>
@@ -742,18 +742,18 @@ export function TraderWallet() {
 
       {/* ── WITHDRAWAL HISTORY ── */}
       {(s?.recentWithdrawals?.length ?? 0) > 0 && (
-        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
-          <SectionHeader title="Withdrawal History" icon={ArrowUpCircle} iconColor="text-red-400" />
-          <div className="divide-y divide-slate-800/70">
+        <Card className="bg-card border-border overflow-hidden">
+          <SectionHeader title="Withdrawal History" icon={ArrowUpCircle} iconColor="text-red-700" />
+          <div className="divide-y divide-border/70">
             {visibleWith?.map(w => (
               <div key={w.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <NetworkBadge network={w.network} />
                   <div className="min-w-0">
-                    <p className="text-white text-sm font-bold tabular-nums">
+                    <p className="text-foreground text-sm font-bold tabular-nums">
                       ${parseFloat(String(w.amount)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                     </p>
-                    <p className="text-slate-600 text-xs font-mono truncate max-w-[140px]">
+                    <p className="text-muted-foreground text-xs font-mono truncate max-w-[140px]">
                       {w.walletAddress?.slice(0, 8)}…{w.walletAddress?.slice(-6)}
                     </p>
                   </div>
@@ -764,7 +764,7 @@ export function TraderWallet() {
                     <button
                       onClick={() => handleCancelWithdrawal(w.id)}
                       title="Cancel withdrawal"
-                      className="w-7 h-7 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 hover:bg-red-500/20 transition-colors"
+                      className="w-7 h-7 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-700 hover:bg-red-500/20 transition-colors"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -776,7 +776,7 @@ export function TraderWallet() {
           {(s?.recentWithdrawals?.length ?? 0) > 4 && (
             <button
               onClick={() => setShowAllWith(v => !v)}
-              className="w-full py-3 text-xs text-slate-500 hover:text-slate-300 flex items-center justify-center gap-1.5 border-t border-slate-800 transition-colors"
+              className="w-full py-3 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 border-t border-border transition-colors"
             >
               {showAllWith
                 ? <><ChevronUp className="w-3.5 h-3.5" />Show less</>

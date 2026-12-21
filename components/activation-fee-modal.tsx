@@ -25,9 +25,9 @@ type ActivationStatus = Awaited<ReturnType<typeof getActivationStatus>>
 type PaymentMethod = Awaited<ReturnType<typeof getActivationPaymentMethods>>[number]
 
 const NETWORK_META: Record<string, { color: string; bg: string; border: string; badge: string }> = {
-  TRC20: { color: 'text-red-400',    bg: 'bg-red-500/10',    border: 'border-red-500/30',    badge: 'TRON' },
-  BEP20: { color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', badge: 'BNB Chain' },
-  ERC20: { color: 'text-blue-400',   bg: 'bg-blue-500/10',   border: 'border-blue-500/30',   badge: 'Ethereum' },
+  TRC20: { color: 'text-red-700',    bg: 'bg-red-500/10',    border: 'border-red-500/30',    badge: 'TRON' },
+  BEP20: { color: 'text-yellow-700', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', badge: 'BNB Chain' },
+  ERC20: { color: 'text-blue-700',   bg: 'bg-blue-500/10',   border: 'border-blue-500/30',   badge: 'Ethereum' },
 }
 
 
@@ -149,7 +149,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
   const noAddresses = paymentMethods.length === 0
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
 
         {/* Top accent bar */}
         <div className="h-1 w-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600" />
@@ -158,7 +158,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
         <div className="absolute top-4 right-4 flex items-center gap-1">
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             title="Close activation"
             aria-label="Close activation"
           >
@@ -167,7 +167,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
           <button
             onClick={handleSignOut}
             disabled={signingOut}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors text-xs font-medium disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-red-700 hover:bg-red-500/10 transition-colors text-xs font-medium disabled:opacity-50"
             title="Sign out"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -179,11 +179,11 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
         <div className="px-6 pt-6 pb-4">
           <div className="flex items-center gap-3 mb-1">
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
-              <Shield className="w-5 h-5 text-amber-400" />
+              <Shield className="w-5 h-5 text-amber-700" />
             </div>
             <div>
-              <h2 className="text-white font-bold text-lg leading-tight">Account Activation Required</h2>
-              <p className="text-slate-400 text-xs mt-0.5">
+              <h2 className="text-foreground font-bold text-lg leading-tight">Account Activation Required</h2>
+              <p className="text-muted-foreground text-xs mt-0.5">
                 Your {GRACE_PERIOD_DAYS}-day free trial has ended — activate your Algo Bot plan with INR payment
               </p>
             </div>
@@ -193,16 +193,16 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
         {/* Fee badge */}
         <div className="mx-6 mb-5 flex items-center gap-4 bg-amber-500/5 border border-amber-500/20 rounded-xl px-5 py-4">
           <div>
-            <p className="text-slate-400 text-xs font-medium uppercase tracking-wide">Activation Fee</p>
-            <p className="text-amber-400 font-black text-3xl font-mono leading-tight">{isCryptoPayment ? `${cryptoAmount} USDT` : `₹${selectedAmount.toLocaleString('en-IN')}`} <span className="text-base font-semibold text-slate-400">selected plan</span></p>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">Activation Fee</p>
+            <p className="text-amber-700 font-black text-3xl font-mono leading-tight">{isCryptoPayment ? `${cryptoAmount} USDT` : `₹${selectedAmount.toLocaleString('en-IN')}`} <span className="text-base font-semibold text-muted-foreground">selected plan</span></p>
           </div>
           <div className="ml-auto text-right">
-            <p className="text-slate-500 text-xs">Multi-Level Referral Plan</p>
+            <p className="text-muted-foreground text-xs">Multi-Level Referral Plan</p>
             <div className="mt-1 space-y-0.5">
               {[['L1 Direct', '$30'], ['L2', '$10'], ['L3', '$5']].map(([lv, amt]) => (
                 <div key={lv} className="flex items-center gap-2 justify-end">
-                  <span className="text-slate-500 text-xs">{lv}</span>
-                  <span className="text-green-400 text-xs font-bold">{amt}</span>
+                  <span className="text-muted-foreground text-xs">{lv}</span>
+                  <span className="text-green-700 text-xs font-bold">{amt}</span>
                 </div>
               ))}
             </div>
@@ -214,16 +214,16 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
           {/* ── PENDING STATE ── */}
           {(hasPending || submitted) && (
             <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 flex items-start gap-3">
-              <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
               <div>
-                <p className="text-amber-300 font-semibold text-sm">Payment Under Review</p>
-                <p className="text-slate-400 text-xs mt-1 leading-relaxed">
+                <p className="text-amber-700 font-semibold text-sm">Payment Under Review</p>
+                <p className="text-muted-foreground text-xs mt-1 leading-relaxed">
                   Your activation fee has been submitted and is awaiting admin confirmation.
                   You can continue using the dashboard — your account will be fully activated once approved.
                 </p>
                 {status?.latestFee?.txHash && (
                   <div className="mt-2 flex items-center gap-1.5">
-                    <code className="text-slate-400 text-xs font-mono bg-slate-800 px-2 py-0.5 rounded truncate max-w-[260px]">
+                    <code className="text-muted-foreground text-xs font-mono bg-muted px-2 py-0.5 rounded truncate max-w-[260px]">
                       {status.latestFee.txHash}
                     </code>
                     <CopyBtn text={status.latestFee.txHash} />
@@ -231,7 +231,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                 )}
                 <Button
                   onClick={onClose}
-                  className="mt-3 h-8 px-4 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold gap-1.5"
+                  className="mt-3 h-8 px-4 text-xs bg-amber-600 hover:bg-amber-500 text-foreground font-semibold gap-1.5"
                 >
                   Continue to Dashboard <ChevronRight className="w-3.5 h-3.5" />
                 </Button>
@@ -242,10 +242,10 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
           {/* ── REJECTED STATE ── */}
           {hasRejected && !submitted && (
             <div className="bg-red-500/5 border border-red-500/20 rounded-xl p-4 flex items-start gap-3">
-              <XCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+              <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
               <div>
-                <p className="text-red-300 font-semibold text-sm">Previous Submission Rejected</p>
-                <p className="text-slate-400 text-xs mt-1 leading-relaxed">
+                <p className="text-red-700 font-semibold text-sm">Previous Submission Rejected</p>
+                <p className="text-muted-foreground text-xs mt-1 leading-relaxed">
                   {status?.latestFee?.note
                     ? `Reason: ${status.latestFee.note}`
                     : 'Your previous submission was not confirmed. Please re-submit with the correct transaction hash.'}
@@ -258,16 +258,16 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
           {!hasPending && !submitted && (
             <>
               {noAddresses ? (
-                <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-4 flex items-center gap-3 text-slate-400 text-sm">
-                  <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+                <div className="bg-muted/60 border border-border rounded-xl p-4 flex items-center gap-3 text-muted-foreground text-sm">
+                  <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
                   Deposit addresses are being configured by the admin. Please check back shortly.
                 </div>
               ) : (
                 <>
                   {/* Step 1 — Choose network */}
                   <div>
-                    <p className="text-slate-300 text-sm font-semibold mb-2.5 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 text-xs flex items-center justify-center font-bold">1</span>
+                    <p className="text-foreground text-sm font-semibold mb-2.5 flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-700 text-xs flex items-center justify-center font-bold">1</span>
                       Choose a plan and payment method
                     </p>
                     <div className="grid grid-cols-2 gap-2 mb-3">
@@ -277,10 +277,10 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                         { id: 3, name: '6 Months', durationMonths: 6, priceInr: '85000', description: 'Popular plan' },
                         { id: 4, name: '12 Months', durationMonths: 12, priceInr: '125000', description: 'Annual value' },
                       ]).map(plan => (
-                        <button key={plan.id} type="button" onClick={() => setSelectedPlanId(plan.id)} className={`rounded-xl border p-3 text-left transition ${selectedPlanId === plan.id ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40' : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'}`}>
-                          <span className="block text-xs font-semibold text-slate-300">{plan.name}</span>
-                          <span className="mt-1 block text-lg font-black text-amber-300">₹{Number(plan.priceInr).toLocaleString('en-IN')}</span>
-                          <span className="block text-[10px] text-slate-500">{plan.description}</span>
+                        <button key={plan.id} type="button" onClick={() => setSelectedPlanId(plan.id)} className={`rounded-xl border p-3 text-left transition ${selectedPlanId === plan.id ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40' : 'border-border bg-muted/50 hover:border-border'}`}>
+                          <span className="block text-xs font-semibold text-foreground">{plan.name}</span>
+                          <span className="mt-1 block text-lg font-black text-amber-700">₹{Number(plan.priceInr).toLocaleString('en-IN')}</span>
+                          <span className="block text-[10px] text-muted-foreground">{plan.description}</span>
                         </button>
                       ))}
                     </div>
@@ -300,21 +300,21 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                               }
                             }}
                             className={`w-full text-left rounded-xl border px-4 py-3 transition-all cursor-pointer ${
-                              isSelected ? 'bg-amber-500/10 border-amber-500/50 ring-1 ring-amber-500/30' : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'
+                              isSelected ? 'bg-amber-500/10 border-amber-500/50 ring-1 ring-amber-500/30' : 'bg-muted/50 border-border hover:border-border'
                             }`}
                           >
                             <div className="flex items-center gap-3">
-                              <div className="px-2 py-0.5 rounded-md text-xs font-bold border bg-amber-500/10 text-amber-300 border-amber-500/30">
+                              <div className="px-2 py-0.5 rounded-md text-xs font-bold border bg-amber-500/10 text-amber-700 border-amber-500/30">
                                 {method.label}
                               </div>
                               <div className="flex-1 min-w-0">
-                                {method.currency === 'USDT' && method.walletAddress && <div className="flex items-center gap-1"><p className="text-slate-300 text-xs font-mono truncate">{method.walletAddress}</p><CopyBtn text={method.walletAddress} size="sm" /></div>}
-                                {method.currency !== 'USDT' && method.upiId && <p className="text-slate-300 text-xs font-mono truncate">UPI: {method.upiId}</p>}
-                                {method.instructions && <p className="text-slate-500 text-xs">{method.instructions}</p>}
+                                {method.currency === 'USDT' && method.walletAddress && <div className="flex items-center gap-1"><p className="text-foreground text-xs font-mono truncate">{method.walletAddress}</p><CopyBtn text={method.walletAddress} size="sm" /></div>}
+                                {method.currency !== 'USDT' && method.upiId && <p className="text-foreground text-xs font-mono truncate">UPI: {method.upiId}</p>}
+                                {method.instructions && <p className="text-muted-foreground text-xs">{method.instructions}</p>}
                               </div>
                               {method.upiId && (
-                                <div onClick={(event) => event.stopPropagation()} className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-600 bg-slate-900/70 px-1.5 py-1">
-                                  <span className="hidden text-[10px] font-medium text-slate-400 sm:inline">Copy UPI</span>
+                                <div onClick={(event) => event.stopPropagation()} className="flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card/70 px-1.5 py-1">
+                                  <span className="hidden text-[10px] font-medium text-muted-foreground sm:inline">Copy UPI</span>
                                   <CopyBtn text={method.upiId} size="sm" />
                                 </div>
                               )}
@@ -323,7 +323,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                               ) : method.qrImageUrl ? (
                                 <img src={method.qrImageUrl} alt={`${method.label} INR payment QR code`} className="h-24 w-24 shrink-0 rounded-lg bg-white object-contain p-1 opacity-70" />
                               ) : isSelected ? (
-                                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-amber-500/40 text-center text-[10px] text-amber-300">UPI ID required for QR</div>
+                                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-amber-500/40 text-center text-[10px] text-amber-700">UPI ID required for QR</div>
                               ) : null}
                             </div>
                           </div>
@@ -334,28 +334,28 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
 
                   {/* Step 2 — TX Hash */}
                   <div>
-                    <p className="text-slate-300 text-sm font-semibold mb-2.5 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 text-xs flex items-center justify-center font-bold">2</span>
+                    <p className="text-foreground text-sm font-semibold mb-2.5 flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-700 text-xs flex items-center justify-center font-bold">2</span>
                       {isCryptoPayment ? `Send ${cryptoAmount} USDT, then paste the transaction hash` : 'Pay in INR, then paste the UTR / transaction reference'}
                     </p>
                     <div className="relative">
-                      <Wallet className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                      <Wallet className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                       <input
                         type="text"
                         value={txHash}
                         onChange={e => { setTxHash(e.target.value); setSubmitError(null) }}
                         placeholder={isCryptoPayment ? 'e.g. 0x... or blockchain transaction hash' : 'e.g. UPI123456789 or bank reference'}
-                        className="w-full bg-slate-800 border border-slate-700 focus:border-amber-500/50 rounded-xl pl-10 pr-4 py-3 text-white placeholder-slate-600 text-sm font-mono focus:outline-none transition-colors"
+                        className="w-full bg-muted border border-border focus:border-amber-500/50 rounded-xl pl-10 pr-4 py-3 text-foreground placeholder-muted-foreground text-sm font-mono focus:outline-none transition-colors"
                       />
                     </div>
-                    <p className="text-slate-600 text-xs mt-1.5 ml-0.5">
+                    <p className="text-muted-foreground text-xs mt-1.5 ml-0.5">
                       Paste the full transaction hash from your wallet after sending.
                     </p>
                   </div>
 
                   {/* Error */}
                   {submitError && (
-                    <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2.5 text-red-400 text-xs">
+                    <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2.5 text-red-700 text-xs">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       {submitError}
                     </div>
@@ -365,7 +365,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                   <Button
                     onClick={handleSubmit}
                     disabled={submitting || !txHash || typeof txHash !== 'string' || !txHash.trim()}
-                    className="w-full h-11 bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="w-full h-11 bg-amber-600 hover:bg-amber-500 text-foreground font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {submitting ? (
                       <>
@@ -386,7 +386,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
 
           {/* Info note */}
           {!hasPending && !submitted && (
-            <p className="text-slate-600 text-xs text-center leading-relaxed">
+            <p className="text-muted-foreground text-xs text-center leading-relaxed">
               Your Algo Bot access will be activated within 24 hours after admin confirmation.
               Contact support if you have any issues.
             </p>

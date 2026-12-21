@@ -36,7 +36,7 @@ export function FAQ() {
 
   return (
     <section className="py-28 relative">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#6C63FF]/20 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-px bg-border" />
 
       <div className="max-w-3xl mx-auto px-6">
         <motion.div
@@ -46,13 +46,13 @@ export function FAQ() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#6C63FF]/30 bg-[#6C63FF]/10 text-[#6C63FF] text-xs font-medium mb-4">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-primary/30 bg-accent px-3 py-1.5 text-xs font-medium text-brand-strong">
             Frequently Asked Questions
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 text-balance">
+          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4 text-balance">
             Got Questions?
           </h2>
-          <p className="text-[#98A2B3] text-lg">
+          <p className="text-muted-foreground text-lg">
             Everything you need to know about AlgoBot.
           </p>
         </motion.div>
@@ -67,8 +67,8 @@ export function FAQ() {
               transition={{ duration: 0.4, delay: i * 0.06 }}
               className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
                 open === i
-                  ? 'border-[#00D4FF]/20 bg-[#0E1324]'
-                  : 'border-white/[0.06] bg-[#0E1324]/40 hover:border-white/[0.1]'
+                  ? 'border-brand-primary/20 bg-card'
+                  : 'border-border bg-card/40 hover:border-border'
               }`}
             >
               <button
@@ -76,11 +76,11 @@ export function FAQ() {
                 onClick={() => setOpen(open === i ? null : i)}
                 aria-expanded={open === i}
               >
-                <span className="text-sm font-medium text-white pr-4">{faq.q}</span>
-                <span className="flex-shrink-0 w-6 h-6 rounded-full border border-white/10 flex items-center justify-center">
+                <span className="text-sm font-medium text-foreground pr-4">{faq.q}</span>
+                <span className="flex-shrink-0 w-6 h-6 rounded-full border border-border/10 flex items-center justify-center">
                   {open === i
-                    ? <Minus className="w-3.5 h-3.5 text-[#00D4FF]" />
-                    : <Plus className="w-3.5 h-3.5 text-[#98A2B3]" />
+                    ? <Minus className="w-3.5 h-3.5 text-brand-strong" />
+                    : <Plus className="w-3.5 h-3.5 text-muted-foreground" />
                   }
                 </span>
               </button>
@@ -92,7 +92,7 @@ export function FAQ() {
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.3 }}
                   >
-                    <p className="px-6 pb-5 text-sm text-[#98A2B3] leading-relaxed">{faq.a}</p>
+                    <p className="px-6 pb-5 text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
                   </motion.div>
                 )}
               </AnimatePresence>

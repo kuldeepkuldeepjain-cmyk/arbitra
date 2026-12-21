@@ -93,7 +93,7 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
           variant="outline"
           className="h-16 flex flex-col items-center justify-center gap-1"
         >
-          <ArrowDownCircle className="w-5 h-5 text-green-500" />
+          <ArrowDownCircle className="w-5 h-5 text-green-700" />
           <span className="text-xs font-semibold">Add Funds</span>
         </Button>
         <Button
@@ -106,7 +106,7 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
           variant="outline"
           className="h-16 flex flex-col items-center justify-center gap-1"
         >
-          <ArrowUpCircle className="w-5 h-5 text-blue-500" />
+          <ArrowUpCircle className="w-5 h-5 text-blue-700" />
           <span className="text-xs font-semibold">Withdraw</span>
         </Button>
       </div>
@@ -116,7 +116,7 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
   const isDeposit = activeMode === 'deposit'
 
   return (
-    <Card className="p-4 bg-slate-900 border-slate-700">
+    <Card className="p-4 bg-card border-border">
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -125,7 +125,7 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
           </h3>
           <button
             onClick={() => setActiveMode(null)}
-            className="text-slate-400 hover:text-slate-200 text-lg"
+            className="text-muted-foreground hover:text-foreground text-lg"
           >
             ×
           </button>
@@ -139,8 +139,8 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
               onClick={() => setNetwork(n.value)}
               className={`py-2 px-3 rounded text-xs font-semibold transition ${
                 network === n.value
-                  ? `${n.color} text-white`
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? `${n.color} text-foreground`
+                  : 'bg-muted text-foreground hover:bg-muted'
               }`}
             >
               {n.label.split(' ')[0]}
@@ -150,13 +150,13 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
 
         {/* Withdrawal check */}
         {!isDeposit && withdrawalStatus === undefined && (
-          <div className="text-xs text-slate-400">Checking availability...</div>
+          <div className="text-xs text-muted-foreground">Checking availability...</div>
         )}
 
         {!isDeposit && withdrawalStatus && !withdrawalStatus.available && (
           <div className="bg-amber-900/20 border border-amber-700 rounded p-2 flex gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-            <span className="text-xs text-amber-200">
+            <AlertTriangle className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
+            <span className="text-xs text-amber-700">
               Next withdrawal in {withdrawalStatus.daysLeft} day{withdrawalStatus.daysLeft !== 1 ? 's' : ''}
             </span>
           </div>
@@ -164,26 +164,26 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
 
         {/* Amount input */}
         <div>
-          <label className="text-xs text-slate-400 mb-1 block">Amount (USDT)</label>
+          <label className="text-xs text-muted-foreground mb-1 block">Amount (USDT)</label>
           <input
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-slate-500"
+            className="w-full bg-muted border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-border"
           />
         </div>
 
         {/* Deposit-specific fields */}
         {isDeposit && (
           <div>
-            <label className="text-xs text-slate-400 mb-1 block">Transaction Hash</label>
+            <label className="text-xs text-muted-foreground mb-1 block">Transaction Hash</label>
             <input
               type="text"
               value={txHash}
               onChange={(e) => setTxHash(e.target.value)}
               placeholder="Paste tx hash"
-              className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-xs focus:outline-none focus:border-slate-500 font-mono"
+              className="w-full bg-muted border border-border rounded px-3 py-2 text-xs focus:outline-none focus:border-border font-mono"
             />
           </div>
         )}
@@ -191,20 +191,20 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
         {/* Withdraw-specific fields */}
         {!isDeposit && (
           <div>
-            <label className="text-xs text-slate-400 mb-1 block">Wallet Address</label>
+            <label className="text-xs text-muted-foreground mb-1 block">Wallet Address</label>
             <input
               type="text"
               value={walletAddress}
               onChange={(e) => setWalletAddress(e.target.value)}
               placeholder={`${network} address`}
-              className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-xs focus:outline-none focus:border-slate-500 font-mono"
+              className="w-full bg-muted border border-border rounded px-3 py-2 text-xs focus:outline-none focus:border-border font-mono"
             />
           </div>
         )}
 
         {/* Error message */}
         {error && (
-          <div className="bg-red-900/20 border border-red-700 rounded p-2 text-xs text-red-200">
+          <div className="bg-red-900/20 border border-red-700 rounded p-2 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -212,8 +212,8 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
         {/* Success message */}
         {success && (
           <div className="bg-green-900/20 border border-green-700 rounded p-2 flex gap-2">
-            <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-            <span className="text-xs text-green-200">
+            <Check className="w-4 h-4 text-green-700 flex-shrink-0" />
+            <span className="text-xs text-green-700">
               {isDeposit ? 'Deposit submitted!' : 'Withdrawal submitted!'}
             </span>
           </div>
@@ -221,8 +221,8 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
 
         {/* Balance info for withdrawal */}
         {!isDeposit && (
-          <div className="text-xs text-slate-400 bg-slate-800 rounded p-2">
-            Available: <span className="text-white font-semibold">${walletBalance.toFixed(2)}</span>
+          <div className="text-xs text-muted-foreground bg-muted rounded p-2">
+            Available: <span className="text-foreground font-semibold">${walletBalance.toFixed(2)}</span>
           </div>
         )}
 
@@ -249,7 +249,7 @@ export function WalletQuickActions({ walletBalance }: { walletBalance: number })
         <Button
           onClick={() => setActiveMode(null)}
           variant="ghost"
-          className="w-full text-slate-400"
+          className="w-full text-muted-foreground"
         >
           Cancel
         </Button>

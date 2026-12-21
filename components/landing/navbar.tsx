@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import { Menu, X } from 'lucide-react'
+import { AlgoBotLogo } from '@/components/logo'
 
 const navLinks = [
   { label: 'Features', href: '#features' },
@@ -31,14 +32,14 @@ export function Navbar() {
       transition={{ duration: 0.6, ease: 'easeOut' }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'bg-[#050816]/80 backdrop-blur-xl border-b border-white/[0.06]'
+          ? 'bg-background/80 backdrop-blur-xl border-b border-border'
           : 'bg-transparent'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center group">
-          <img src="/algobot-logo.png" alt="AlgoBot" className="h-10 w-auto object-contain" />
+        <Link href="/" className="flex items-center group [&_img]:h-14 [&_img]:w-auto">
+          <AlgoBotLogo size="lg" />
         </Link>
 
         {/* Desktop nav */}
@@ -47,7 +48,7 @@ export function Navbar() {
             <a
               key={link.href}
               href={link.href}
-              className="px-4 py-2 text-sm text-[#98A2B3] hover:text-white transition-colors rounded-lg hover:bg-white/[0.04]"
+              className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-muted"
             >
               {link.label}
             </a>
@@ -58,13 +59,13 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           <Link
             href="/sign-in"
-            className="text-sm text-[#98A2B3] hover:text-white transition-colors px-4 py-2"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors px-4 py-2"
           >
             Sign In
           </Link>
           <Link
             href="/sign-up"
-            className="text-sm font-semibold px-5 py-2.5 rounded-lg bg-[#00D4FF] text-[#050816] hover:bg-[#00D4FF]/90 transition-all shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:shadow-[0_0_30px_rgba(0,212,255,0.5)]"
+            className="text-sm font-semibold px-5 py-2.5 rounded-lg bg-brand-primary text-primary-foreground hover:bg-brand-primary/90 transition-all shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:shadow-[0_0_30px_rgba(0,212,255,0.5)]"
           >
             Start Free
           </Link>
@@ -72,7 +73,7 @@ export function Navbar() {
 
         {/* Mobile menu toggle */}
         <button
-          className="md:hidden text-[#98A2B3] hover:text-white p-2"
+          className="md:hidden text-muted-foreground hover:text-foreground p-2"
           onClick={() => setOpen(!open)}
           aria-label="Toggle menu"
         >
@@ -87,7 +88,7 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-[#0E1324]/95 backdrop-blur-xl border-b border-white/[0.06] px-6 pb-6"
+            className="md:hidden bg-card/95 backdrop-blur-xl border-b border-border px-6 pb-6"
           >
             <nav className="flex flex-col gap-1 pt-4">
               {navLinks.map((link) => (
@@ -95,16 +96,16 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="px-4 py-3 text-sm text-[#98A2B3] hover:text-white transition-colors rounded-lg hover:bg-white/[0.04]"
+                  className="px-4 py-3 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-muted"
                 >
                   {link.label}
                 </a>
               ))}
-              <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-white/[0.06]">
-                <Link href="/sign-in" className="text-center py-3 text-sm text-[#98A2B3]">Sign In</Link>
+              <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-border">
+                <Link href="/sign-in" className="text-center py-3 text-sm text-muted-foreground">Sign In</Link>
                 <Link
                   href="/sign-up"
-                  className="text-center py-3 text-sm font-semibold rounded-lg bg-[#00D4FF] text-[#050816]"
+                  className="text-center py-3 text-sm font-semibold rounded-lg bg-brand-primary text-primary-foreground"
                 >
                   Start Free
                 </Link>

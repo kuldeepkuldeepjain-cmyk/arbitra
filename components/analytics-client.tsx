@@ -94,22 +94,22 @@ export function AnalyticsClient({ user }: { user: any }) {
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header */}
-      <header className="border-b border-slate-700 bg-slate-800/50 backdrop-blur-sm sticky top-0 z-40">
+      <header className="border-b border-border bg-muted/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
-              className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-300" />
+              <ArrowLeft className="w-5 h-5 text-foreground" />
             </button>
-            <h1 className="text-2xl font-bold text-white">Analytics Dashboard</h1>
+            <h1 className="text-2xl font-bold text-foreground">Analytics Dashboard</h1>
           </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={handleLogout}
-            className="text-slate-300 hover:text-white hover:bg-slate-700"
+            className="text-foreground hover:text-foreground hover:bg-muted"
           >
             <LogOut className="w-4 h-4 mr-2" />
             Sign Out
@@ -120,52 +120,52 @@ export function AnalyticsClient({ user }: { user: any }) {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
         {loading ? (
-          <div className="text-center text-slate-400">
+          <div className="text-center text-muted-foreground">
             <div className="animate-pulse">Loading analytics...</div>
           </div>
         ) : (
           <>
             {/* Opportunity Statistics */}
-            <h2 className="text-xl font-bold text-white mb-4">Opportunity Statistics</h2>
+            <h2 className="text-xl font-bold text-foreground mb-4">Opportunity Statistics</h2>
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Total Found</div>
-                <div className="text-3xl font-bold text-white">{oppStats.total}</div>
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Total Found</div>
+                <div className="text-3xl font-bold text-foreground">{oppStats.total}</div>
               </Card>
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">AI Scored</div>
-                <div className="text-3xl font-bold text-amber-400">{oppStats.scored}</div>
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">AI Scored</div>
+                <div className="text-3xl font-bold text-amber-700">{oppStats.scored}</div>
               </Card>
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Avg Profit</div>
-                <div className="text-3xl font-bold text-green-400">{oppStats.avgProfit.toFixed(2)}%</div>
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Avg Profit</div>
+                <div className="text-3xl font-bold text-green-700">{oppStats.avgProfit.toFixed(2)}%</div>
               </Card>
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Max Profit</div>
-                <div className="text-3xl font-bold text-green-500">{oppStats.maxProfit.toFixed(2)}%</div>
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Max Profit</div>
+                <div className="text-3xl font-bold text-green-700">{oppStats.maxProfit.toFixed(2)}%</div>
               </Card>
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Min Profit</div>
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Min Profit</div>
                 <div className="text-3xl font-bold text-amber-600">{oppStats.minProfit.toFixed(2)}%</div>
               </Card>
             </div>
 
             {/* Portfolio Statistics */}
-            <h2 className="text-xl font-bold text-white mb-4">Portfolio Overview</h2>
+            <h2 className="text-xl font-bold text-foreground mb-4">Portfolio Overview</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Holdings</div>
-                <div className="text-3xl font-bold text-white">{portfolioStats.positions}</div>
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Holdings</div>
+                <div className="text-3xl font-bold text-foreground">{portfolioStats.positions}</div>
               </Card>
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Total Value</div>
-                <div className="text-3xl font-bold text-white">
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Total Value</div>
+                <div className="text-3xl font-bold text-foreground">
                   ${portfolioStats.totalValue.toFixed(2)}
                 </div>
               </Card>
-              <Card className="bg-slate-800 border-slate-700 p-6">
-                <div className="text-slate-400 text-sm mb-2">Cost Basis</div>
-                <div className="text-3xl font-bold text-slate-300">
+              <Card className="bg-muted border-border p-6">
+                <div className="text-muted-foreground text-sm mb-2">Cost Basis</div>
+                <div className="text-3xl font-bold text-foreground">
                   ${portfolioStats.totalCost.toFixed(2)}
                 </div>
               </Card>
@@ -173,26 +173,26 @@ export function AnalyticsClient({ user }: { user: any }) {
 
             {/* Top Symbols */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              <Card className="bg-slate-800 border-slate-700 overflow-hidden">
-                <div className="border-b border-slate-700 p-6">
+              <Card className="bg-muted border-border overflow-hidden">
+                <div className="border-b border-border p-6">
                   <div className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-amber-400" />
-                    <h3 className="text-lg font-bold text-white">Top Symbols</h3>
+                    <TrendingUp className="w-5 h-5 text-amber-700" />
+                    <h3 className="text-lg font-bold text-foreground">Top Symbols</h3>
                   </div>
                 </div>
-                <div className="divide-y divide-slate-700">
+                <div className="divide-y divide-border">
                   {topSymbols.length === 0 ? (
-                    <div className="p-6 text-slate-400 text-sm">No data available</div>
+                    <div className="p-6 text-muted-foreground text-sm">No data available</div>
                   ) : (
                     topSymbols.map(([symbol, stats]) => (
-                      <div key={symbol} className="p-4 hover:bg-slate-700/30 transition-colors">
+                      <div key={symbol} className="p-4 hover:bg-muted/30 transition-colors">
                         <div className="flex justify-between items-center mb-2">
-                          <span className="font-semibold text-white">{symbol}</span>
-                          <span className="text-sm text-slate-400">{stats.count} opps</span>
+                          <span className="font-semibold text-foreground">{symbol}</span>
+                          <span className="text-sm text-muted-foreground">{stats.count} opps</span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-slate-400">Avg: {stats.avgProfit.toFixed(2)}%</span>
-                          <span className="text-green-400">Max: {stats.maxProfit.toFixed(2)}%</span>
+                          <span className="text-muted-foreground">Avg: {stats.avgProfit.toFixed(2)}%</span>
+                          <span className="text-green-700">Max: {stats.maxProfit.toFixed(2)}%</span>
                         </div>
                       </div>
                     ))
@@ -200,24 +200,24 @@ export function AnalyticsClient({ user }: { user: any }) {
                 </div>
               </Card>
 
-              <Card className="bg-slate-800 border-slate-700 overflow-hidden">
-                <div className="border-b border-slate-700 p-6">
+              <Card className="bg-muted border-border overflow-hidden">
+                <div className="border-b border-border p-6">
                   <div className="flex items-center gap-2">
-                    <BarChart3 className="w-5 h-5 text-blue-400" />
-                    <h3 className="text-lg font-bold text-white">Exchange Activity</h3>
+                    <BarChart3 className="w-5 h-5 text-blue-700" />
+                    <h3 className="text-lg font-bold text-foreground">Exchange Activity</h3>
                   </div>
                 </div>
-                <div className="divide-y divide-slate-700">
+                <div className="divide-y divide-border">
                   {topExchanges.length === 0 ? (
-                    <div className="p-6 text-slate-400 text-sm">No data available</div>
+                    <div className="p-6 text-muted-foreground text-sm">No data available</div>
                   ) : (
                     topExchanges.map(([exchange, stats]) => (
-                      <div key={exchange} className="p-4 hover:bg-slate-700/30 transition-colors">
+                      <div key={exchange} className="p-4 hover:bg-muted/30 transition-colors">
                         <div className="flex justify-between items-center mb-2">
-                          <span className="font-semibold text-white capitalize">{exchange}</span>
-                          <span className="text-sm text-slate-400">{stats.count} trades</span>
+                          <span className="font-semibold text-foreground capitalize">{exchange}</span>
+                          <span className="text-sm text-muted-foreground">{stats.count} trades</span>
                         </div>
-                        <div className="text-sm text-slate-400">
+                        <div className="text-sm text-muted-foreground">
                           {stats.opportunities.size} unique pairs
                         </div>
                       </div>
@@ -228,22 +228,22 @@ export function AnalyticsClient({ user }: { user: any }) {
             </div>
 
             {/* Insights */}
-            <Card className="bg-slate-800 border-slate-700 p-6">
-              <h3 className="text-lg font-bold text-white mb-4">Key Insights</h3>
+            <Card className="bg-muted border-border p-6">
+              <h3 className="text-lg font-bold text-foreground mb-4">Key Insights</h3>
               <div className="space-y-3 text-sm">
                 {oppStats.total > 0 && (
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-green-400 rounded-full mt-1.5 flex-shrink-0" />
-                    <p className="text-slate-300">
+                    <p className="text-foreground">
                       Found {oppStats.total} total opportunities with an average profit margin of{' '}
-                      <span className="font-semibold text-green-400">{oppStats.avgProfit.toFixed(2)}%</span>
+                      <span className="font-semibold text-green-700">{oppStats.avgProfit.toFixed(2)}%</span>
                     </p>
                   </div>
                 )}
                 {oppStats.scored > 0 && (
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-amber-400 rounded-full mt-1.5 flex-shrink-0" />
-                    <p className="text-slate-300">
+                    <p className="text-foreground">
                       {oppStats.scored} opportunities have been scored with AI analysis
                     </p>
                   </div>
@@ -251,8 +251,8 @@ export function AnalyticsClient({ user }: { user: any }) {
                 {topSymbols.length > 0 && (
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-blue-400 rounded-full mt-1.5 flex-shrink-0" />
-                    <p className="text-slate-300">
-                      <span className="font-semibold text-white">{topSymbols[0][0]}</span> is the most
+                    <p className="text-foreground">
+                      <span className="font-semibold text-foreground">{topSymbols[0][0]}</span> is the most
                       active symbol with {topSymbols[0][1].count} opportunities
                     </p>
                   </div>
@@ -260,9 +260,9 @@ export function AnalyticsClient({ user }: { user: any }) {
                 {portfolioStats.positions > 0 && (
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-purple-400 rounded-full mt-1.5 flex-shrink-0" />
-                    <p className="text-slate-300">
+                    <p className="text-foreground">
                       You&apos;re currently holding{' '}
-                      <span className="font-semibold text-white">{portfolioStats.positions}</span> positions
+                      <span className="font-semibold text-foreground">{portfolioStats.positions}</span> positions
                       worth ${portfolioStats.totalValue.toFixed(2)}
                     </p>
                   </div>

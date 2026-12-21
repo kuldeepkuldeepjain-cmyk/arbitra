@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
+import { AlgoBotLogo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -239,7 +240,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             Back to Home
           </Link>
           <div className="mb-5 flex items-center gap-3">
-            <img src="/algobot-logo.png" alt="AlgoBot" className="size-12 rounded-xl object-contain" />
+            <AlgoBotLogo size="lg" variant="icon" />
             <div>
               <p className="text-sm font-bold tracking-tight text-foreground">AlgoBot</p>
               <p className="text-xs text-muted-foreground">Algorithmic trading intelligence</p>
@@ -318,9 +319,9 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                       {referralChecking ? (
                         <span className="text-muted-foreground animate-pulse">...</span>
                       ) : referralValid === true ? (
-                        <span className="text-green-500">&#10003;</span>
+                        <span className="text-green-700">&#10003;</span>
                       ) : referralValid === false ? (
-                        <span className="text-red-400">&#10007;</span>
+                        <span className="text-red-700">&#10007;</span>
                       ) : null}
                     </span>
                   )}
@@ -329,7 +330,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   <p className="text-xs text-green-600">Valid referral code applied.</p>
                 )}
                 {referralValid === false && referralCode.length >= 6 && (
-                  <p className="text-xs text-red-500">Referral code not found.</p>
+                  <p className="text-xs text-red-700">Referral code not found.</p>
                 )}
               </div>
             </>
@@ -392,7 +393,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
 
           {successMessage && (
-            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300" role="status">
+            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-700" role="status">
               {successMessage}
             </div>
           )}

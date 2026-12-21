@@ -327,21 +327,25 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     if (!chartContainer.current) return
+    const theme = getComputedStyle(document.documentElement)
+    const chartSurface = theme.getPropertyValue('--card').trim() || '#ffffff'
+    const chartText = theme.getPropertyValue('--muted-foreground').trim() || '#52677c'
+    const chartBorder = theme.getPropertyValue('--border').trim() || '#dce5ee'
     const chart = createChart(chartContainer.current, {
       autoSize: true,
       height: 390,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0d10' },
-        textColor: '#b7bdc7',
+        background: { type: ColorType.Solid, color: chartSurface },
+        textColor: chartText,
         fontFamily: 'Inter, system-ui, sans-serif',
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: 'rgba(255,255,255,0.055)' },
-        horzLines: { color: 'rgba(255,255,255,0.055)' },
+        vertLines: { color: chartBorder },
+        horzLines: { color: chartBorder },
       },
-      rightPriceScale: { borderColor: 'rgba(255,255,255,0.12)', autoScale: true },
-      timeScale: { borderColor: 'rgba(255,255,255,0.12)', timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      rightPriceScale: { borderColor: chartBorder, autoScale: true },
+      timeScale: { borderColor: chartBorder, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
       crosshair: { vertLine: { color: 'rgba(98,169,232,0.55)' }, horzLine: { color: 'rgba(98,169,232,0.55)' } },
@@ -365,7 +369,7 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     })
     sma50Series.current = chart.addSeries(LineSeries, {
-      color: '#b7bdc7',
+      color: chartText,
       lineWidth: 2,
       title: 'SMA 50',
       priceLineVisible: false,
@@ -421,7 +425,7 @@ export function TechnicalCandlestickChart({
     }, rsiPaneIndex)
     rsiGuides.current = [
       { price: 70, color: 'rgba(239,89,106,0.55)', title: '70' },
-      { price: 50, color: 'rgba(183,189,199,0.3)', title: '' },
+      { price: 50, color: chartBorder, title: '' },
       { price: 30, color: 'rgba(38,201,154,0.55)', title: '30' },
     ].map(guide => rsiSeries.current!.createPriceLine({
       price: guide.price,
@@ -450,7 +454,7 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     }, macdPaneIndex)
     macdSignalSeries.current = chart.addSeries(LineSeries, {
-      color: '#b7bdc7',
+      color: chartText,
       lineWidth: 1,
       title: 'Signal',
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },

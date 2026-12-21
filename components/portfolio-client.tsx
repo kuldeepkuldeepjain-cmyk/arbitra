@@ -76,22 +76,22 @@ export function PortfolioClient({ user }: { user: any }) {
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header */}
-      <header className="border-b border-slate-700 bg-slate-800/50 backdrop-blur-sm sticky top-0 z-40">
+      <header className="border-b border-border bg-muted/50 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
-              className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-300" />
+              <ArrowLeft className="w-5 h-5 text-foreground" />
             </button>
-            <h1 className="text-2xl font-bold text-white">Portfolio</h1>
+            <h1 className="text-2xl font-bold text-foreground">Portfolio</h1>
           </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={handleLogout}
-            className="text-slate-300 hover:text-white hover:bg-slate-700"
+            className="text-foreground hover:text-foreground hover:bg-muted"
           >
             Sign Out
           </Button>
@@ -102,23 +102,23 @@ export function PortfolioClient({ user }: { user: any }) {
       <main className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
         {/* Portfolio Summary */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <Card className="bg-slate-800 border-slate-700 p-6">
-            <div className="text-slate-400 text-sm mb-2">Total Value</div>
-            <div className="text-3xl font-bold text-white">
+          <Card className="bg-muted border-border p-6">
+            <div className="text-muted-foreground text-sm mb-2">Total Value</div>
+            <div className="text-3xl font-bold text-foreground">
               ${totalValue.toFixed(2)}
             </div>
           </Card>
-          <Card className="bg-slate-800 border-slate-700 p-6">
-            <div className="text-slate-400 text-sm mb-2">Total Cost Basis</div>
-            <div className="text-3xl font-bold text-slate-300">
+          <Card className="bg-muted border-border p-6">
+            <div className="text-muted-foreground text-sm mb-2">Total Cost Basis</div>
+            <div className="text-3xl font-bold text-foreground">
               ${totalCost.toFixed(2)}
             </div>
           </Card>
-          <Card className="bg-slate-800 border-slate-700 p-6">
-            <div className="text-slate-400 text-sm mb-2">Unrealized Gain/Loss</div>
+          <Card className="bg-muted border-border p-6">
+            <div className="text-muted-foreground text-sm mb-2">Unrealized Gain/Loss</div>
             <div
               className={`text-3xl font-bold flex items-center gap-2 ${
-                totalGain >= 0 ? 'text-green-400' : 'text-red-400'
+                totalGain >= 0 ? 'text-green-700' : 'text-red-700'
               }`}
             >
               {totalGain >= 0 ? (
@@ -144,11 +144,11 @@ export function PortfolioClient({ user }: { user: any }) {
 
         {/* Add Position Form */}
         {showAddForm && (
-          <Card className="bg-slate-800 border-slate-700 p-6 mb-8">
+          <Card className="bg-muted border-border p-6 mb-8">
             <form onSubmit={handleAddPosition}>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
-                  <Label className="text-slate-300 mb-2 block">Symbol</Label>
+                  <Label className="text-foreground mb-2 block">Symbol</Label>
                   <Input
                     type="text"
                     placeholder="BTC, ETH, etc."
@@ -156,11 +156,11 @@ export function PortfolioClient({ user }: { user: any }) {
                     onChange={(e) =>
                       setFormData({ ...formData, symbol: e.target.value })
                     }
-                    className="bg-slate-700 border-slate-600 text-white placeholder-slate-500"
+                    className="bg-muted border-border text-foreground placeholder-muted-foreground"
                   />
                 </div>
                 <div>
-                  <Label className="text-slate-300 mb-2 block">Quantity</Label>
+                  <Label className="text-foreground mb-2 block">Quantity</Label>
                   <Input
                     type="number"
                     placeholder="0.00"
@@ -169,11 +169,11 @@ export function PortfolioClient({ user }: { user: any }) {
                     onChange={(e) =>
                       setFormData({ ...formData, quantity: e.target.value })
                     }
-                    className="bg-slate-700 border-slate-600 text-white placeholder-slate-500"
+                    className="bg-muted border-border text-foreground placeholder-muted-foreground"
                   />
                 </div>
                 <div>
-                  <Label className="text-slate-300 mb-2 block">Price (USD)</Label>
+                  <Label className="text-foreground mb-2 block">Price (USD)</Label>
                   <Input
                     type="number"
                     placeholder="0.00"
@@ -182,14 +182,14 @@ export function PortfolioClient({ user }: { user: any }) {
                     onChange={(e) =>
                       setFormData({ ...formData, price: e.target.value })
                     }
-                    className="bg-slate-700 border-slate-600 text-white placeholder-slate-500"
+                    className="bg-muted border-border text-foreground placeholder-muted-foreground"
                   />
                 </div>
               </div>
               <div className="flex gap-3">
                 <Button
                   type="submit"
-                  className="bg-green-600 hover:bg-green-700 text-white font-semibold"
+                  className="bg-green-600 hover:bg-green-700 text-foreground font-semibold"
                 >
                   Add Position
                 </Button>
@@ -197,7 +197,7 @@ export function PortfolioClient({ user }: { user: any }) {
                   type="button"
                   variant="outline"
                   onClick={() => setShowAddForm(false)}
-                  className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                  className="border-border text-foreground hover:bg-muted"
                 >
                   Cancel
                 </Button>
@@ -207,46 +207,46 @@ export function PortfolioClient({ user }: { user: any }) {
         )}
 
         {/* Portfolio Positions */}
-        <Card className="bg-slate-800 border-slate-700 overflow-hidden">
-          <div className="border-b border-slate-700 p-6">
-            <h2 className="text-xl font-bold text-white">Positions</h2>
-            <p className="text-slate-400 text-sm mt-1">
+        <Card className="bg-muted border-border overflow-hidden">
+          <div className="border-b border-border p-6">
+            <h2 className="text-xl font-bold text-foreground">Positions</h2>
+            <p className="text-muted-foreground text-sm mt-1">
               {portfolio.length} position{portfolio.length !== 1 ? 's' : ''}
             </p>
           </div>
 
           {loading ? (
-            <div className="p-8 text-center text-slate-400">
+            <div className="p-8 text-center text-muted-foreground">
               <div className="animate-pulse">Loading portfolio...</div>
             </div>
           ) : portfolio.length === 0 ? (
-            <div className="p-8 text-center text-slate-400">
+            <div className="p-8 text-center text-muted-foreground">
               No positions yet. Add your first position to get started.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-slate-700 bg-slate-900/50">
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-slate-300">
+                  <tr className="border-b border-border bg-card/50">
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">
                       Symbol
                     </th>
-                    <th className="px-6 py-4 text-right text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">
                       Quantity
                     </th>
-                    <th className="px-6 py-4 text-right text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">
                       Avg Cost
                     </th>
-                    <th className="px-6 py-4 text-right text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">
                       Current Value
                     </th>
-                    <th className="px-6 py-4 text-right text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">
                       Gain/Loss
                     </th>
-                    <th className="px-6 py-4 text-center text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">
                       %
                     </th>
-                    <th className="px-6 py-4 text-center text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">
                       Action
                     </th>
                   </tr>
@@ -260,26 +260,26 @@ export function PortfolioClient({ user }: { user: any }) {
                     const gainPct = ((gain) / (qty * cost)) * 100
 
                     return (
-                      <tr key={pos.id} className="border-b border-slate-700 hover:bg-slate-700/30 transition-colors">
-                        <td className="px-6 py-4 text-white font-semibold">{pos.symbol}</td>
-                        <td className="px-6 py-4 text-right text-slate-300">
+                      <tr key={pos.id} className="border-b border-border hover:bg-muted/30 transition-colors">
+                        <td className="px-6 py-4 text-foreground font-semibold">{pos.symbol}</td>
+                        <td className="px-6 py-4 text-right text-foreground">
                           {qty.toFixed(8)}
                         </td>
-                        <td className="px-6 py-4 text-right text-slate-300">
+                        <td className="px-6 py-4 text-right text-foreground">
                           ${cost.toFixed(2)}
                         </td>
-                        <td className="px-6 py-4 text-right text-slate-300">
+                        <td className="px-6 py-4 text-right text-foreground">
                           ${value.toFixed(2)}
                         </td>
-                        <td className={`px-6 py-4 text-right font-semibold ${gain >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        <td className={`px-6 py-4 text-right font-semibold ${gain >= 0 ? 'text-green-700' : 'text-red-700'}`}>
                           ${Math.abs(gain).toFixed(2)}
                         </td>
-                        <td className={`px-6 py-4 text-center font-semibold ${gainPct >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        <td className={`px-6 py-4 text-center font-semibold ${gainPct >= 0 ? 'text-green-700' : 'text-red-700'}`}>
                           {gainPct.toFixed(2)}%
                         </td>
                         <td className="px-6 py-4 text-center">
-                          <button className="p-1 hover:bg-slate-700 rounded transition-colors">
-                            <Trash2 className="w-4 h-4 text-red-400" />
+                          <button className="p-1 hover:bg-muted rounded transition-colors">
+                            <Trash2 className="w-4 h-4 text-red-700" />
                           </button>
                         </td>
                       </tr>

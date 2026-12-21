@@ -41,9 +41,9 @@ const QUICK_QUESTIONS = [
 ]
 
 const RISK_COLOR: Record<string, string> = {
-  Low: 'text-green-400 bg-green-500/10 border-green-500/20',
-  Medium: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  High: 'text-red-400 bg-red-500/10 border-red-500/20',
+  Low: 'text-green-700 bg-green-500/10 border-green-500/20',
+  Medium: 'text-amber-700 bg-amber-500/10 border-amber-500/20',
+  High: 'text-red-700 bg-red-500/10 border-red-500/20',
 }
 
 function formatVol(v: number) {
@@ -64,7 +64,7 @@ function MarkdownText({ text }: { text: string }) {
         return (
           <p
             key={i}
-            className={`text-sm leading-relaxed ${isBullet ? 'pl-3 border-l border-slate-700' : ''}`}
+            className={`text-sm leading-relaxed ${isBullet ? 'pl-3 border-l border-border' : ''}`}
             dangerouslySetInnerHTML={{ __html: content }}
           />
         )
@@ -220,20 +220,20 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
       />
 
       {/* Modal */}
-      <div className="relative w-full sm:max-w-3xl h-[95vh] sm:h-[85vh] flex flex-col bg-slate-950 border border-slate-700/60 sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div className="relative w-full sm:max-w-3xl h-[95vh] sm:h-[85vh] flex flex-col bg-background border border-border/60 sm:rounded-2xl shadow-2xl overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-800 bg-slate-900 shrink-0">
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-border bg-card shrink-0">
           <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
-            <Bot className="w-5 h-5 text-amber-400" />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-400 border-2 border-slate-900" />
+            <Bot className="w-5 h-5 text-amber-700" />
+            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-400 border-2 border-border" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-white font-bold text-sm sm:text-base">ArbitrageIQ AI Advisor</h2>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/25">AI</span>
+              <h2 className="text-foreground font-bold text-sm sm:text-base">ArbitrageIQ AI Advisor</h2>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/25">AI</span>
             </div>
-            <p className="text-slate-500 text-xs truncate">
+            <p className="text-muted-foreground text-xs truncate">
               {connected
                 ? `Live data — ${opportunities.length} opportunities loaded`
                 : 'Offline mode — limited responses'}
@@ -241,14 +241,14 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {connected
-              ? <Wifi className="w-3.5 h-3.5 text-green-400" />
-              : <WifiOff className="w-3.5 h-3.5 text-red-400" />
+              ? <Wifi className="w-3.5 h-3.5 text-green-700" />
+              : <WifiOff className="w-3.5 h-3.5 text-red-700" />
             }
             {messages.length > 0 && (
               <button
                 onClick={clearChat}
                 disabled={streaming}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-300 hover:bg-slate-800 transition-colors disabled:opacity-50"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50"
                 title="Clear chat"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -256,7 +256,7 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
             )}
             <button
               onClick={() => !streaming && onClose()}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -273,14 +273,14 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
               {/* Welcome */}
               <div className="flex gap-3">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0 mt-0.5">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <Sparkles className="w-4 h-4 text-amber-700" />
                 </div>
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 max-w-lg">
-                  <p className="text-white text-sm leading-relaxed font-medium">
+                <div className="bg-card border border-border rounded-2xl rounded-tl-sm px-4 py-3 max-w-lg">
+                  <p className="text-foreground text-sm leading-relaxed font-medium">
                     Hello! I&apos;m your ArbitrageIQ AI Advisor.
                   </p>
-                  <p className="text-slate-400 text-sm leading-relaxed mt-1">
-                    I have access to your <span className="text-amber-400 font-medium">{opportunities.length} live opportunities</span> and can help you find the best arbitrage plays, understand risks, and plan execution strategies.
+                  <p className="text-muted-foreground text-sm leading-relaxed mt-1">
+                    I have access to your <span className="text-amber-700 font-medium">{opportunities.length} live opportunities</span> and can help you find the best arbitrage plays, understand risks, and plan execution strategies.
                   </p>
                 </div>
               </div>
@@ -288,29 +288,29 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
               {/* Top 3 live opportunities */}
               {top3.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider px-1">Top Opportunities Right Now</p>
+                  <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wider px-1">Top Opportunities Right Now</p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {top3.map((opp, i) => (
                       <button
                         key={opp.symbol + i}
                         onClick={() => sendMessage(`Analyze the ${opp.symbol} arbitrage opportunity: buy on ${opp.buyExchange}, sell on ${opp.sellExchange}. What's the best execution strategy?`)}
-                        className="text-left p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/30 transition-all group"
+                        className="text-left p-3 rounded-xl bg-card border border-border hover:border-amber-500/30 transition-all group"
                       >
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-white font-bold text-sm">{opp.symbol}</span>
+                          <span className="text-foreground font-bold text-sm">{opp.symbol}</span>
                           <span className={`text-xs px-1.5 py-0.5 rounded-full border font-medium ${RISK_COLOR[opp.risk]}`}>
                             {opp.risk}
                           </span>
                         </div>
-                        <p className="text-slate-400 text-xs mb-1.5">{opp.buyExchange} → {opp.sellExchange}</p>
+                        <p className="text-muted-foreground text-xs mb-1.5">{opp.buyExchange} → {opp.sellExchange}</p>
                         <div className="flex items-center justify-between">
-                          <span className="text-green-400 font-bold text-sm">+{opp.netProfit.toFixed(2)}%</span>
-                          <span className="text-amber-400 text-xs font-medium">
+                          <span className="text-green-700 font-bold text-sm">+{opp.netProfit.toFixed(2)}%</span>
+                          <span className="text-amber-700 text-xs font-medium">
                             +${((opp.netProfit / 100) * 1000).toFixed(2)}/1k
                           </span>
                         </div>
-                        <p className="text-slate-600 text-xs mt-1">Vol: {formatVol(opp.volume24h)}</p>
-                        <div className="flex items-center gap-1 mt-2 text-slate-600 group-hover:text-amber-400 transition-colors">
+                        <p className="text-muted-foreground text-xs mt-1">Vol: {formatVol(opp.volume24h)}</p>
+                        <div className="flex items-center gap-1 mt-2 text-muted-foreground group-hover:text-amber-700 transition-colors">
                           <span className="text-xs">Analyze</span>
                           <ChevronRight className="w-3 h-3" />
                         </div>
@@ -322,19 +322,19 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
 
               {/* Quick questions */}
               <div className="space-y-2">
-                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider px-1">Quick Questions</p>
+                <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wider px-1">Quick Questions</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {QUICK_QUESTIONS.map(q => (
                     <button
                       key={q.label}
                       onClick={() => sendMessage(q.prompt)}
-                      className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/30 hover:bg-slate-800/60 transition-all text-left group"
+                      className="flex items-center gap-2.5 p-3 rounded-xl bg-card border border-border hover:border-amber-500/30 hover:bg-muted/60 transition-all text-left group"
                     >
-                      <div className="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 group-hover:border-amber-500/30 transition-colors">
-                        <q.icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-400 transition-colors" />
+                      <div className="w-7 h-7 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 group-hover:border-amber-500/30 transition-colors">
+                        <q.icon className="w-3.5 h-3.5 text-muted-foreground group-hover:text-amber-700 transition-colors" />
                       </div>
-                      <span className="text-slate-300 text-sm group-hover:text-white transition-colors">{q.label}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-amber-400 ml-auto transition-colors" />
+                      <span className="text-foreground text-sm group-hover:text-foreground transition-colors">{q.label}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-amber-700 ml-auto transition-colors" />
                     </button>
                   ))}
                 </div>
@@ -351,19 +351,19 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
                   <div className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                     msg.role === 'user'
                       ? 'bg-amber-500/15 border border-amber-500/25'
-                      : 'bg-slate-800 border border-slate-700'
+                      : 'bg-muted border border-border'
                   }`}>
                     {msg.role === 'user'
-                      ? <span className="text-amber-400 text-xs font-bold">You</span>
-                      : <Bot className="w-3.5 h-3.5 text-slate-400" />
+                      ? <span className="text-amber-700 text-xs font-bold">You</span>
+                      : <Bot className="w-3.5 h-3.5 text-muted-foreground" />
                     }
                   </div>
 
                   {/* Bubble */}
                   <div className={`max-w-[85%] px-4 py-3 rounded-2xl ${
                     msg.role === 'user'
-                      ? 'bg-amber-500/10 border border-amber-500/20 rounded-tr-sm text-white'
-                      : 'bg-slate-900 border border-slate-800 rounded-tl-sm text-slate-200'
+                      ? 'bg-amber-500/10 border border-amber-500/20 rounded-tr-sm text-foreground'
+                      : 'bg-card border border-border rounded-tl-sm text-foreground'
                   }`}>
                     {msg.role === 'assistant' && msg.content ? (
                       <MarkdownText text={msg.content} />
@@ -389,7 +389,7 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
         </div>
 
         {/* Input Footer */}
-        <div className="border-t border-slate-800 bg-slate-900/80 px-4 sm:px-5 py-3 shrink-0">
+        <div className="border-t border-border bg-card/80 px-4 sm:px-5 py-3 shrink-0">
           <div className="flex gap-2 items-end">
             <div className="flex-1 relative">
               <textarea
@@ -400,7 +400,7 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
                 placeholder="Ask about opportunities, risks, execution steps..."
                 rows={1}
                 disabled={streaming}
-                className="w-full resize-none bg-slate-800 border border-slate-700 hover:border-slate-600 focus:border-amber-500/50 rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors disabled:opacity-60 leading-relaxed max-h-32 overflow-y-auto"
+                className="w-full resize-none bg-muted border border-border hover:border-border focus:border-amber-500/50 rounded-xl px-4 py-3 pr-12 text-sm text-foreground placeholder-muted-foreground focus:outline-none transition-colors disabled:opacity-60 leading-relaxed max-h-32 overflow-y-auto"
                 style={{ minHeight: '46px' }}
               />
               {input.trim() && !streaming && (
@@ -417,13 +417,13 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
                 variant="outline"
                 size="sm"
                 onClick={stopStreaming}
-                className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:border-red-500/60 shrink-0 h-[46px] px-4"
+                className="border-red-500/40 text-red-700 hover:bg-red-500/10 hover:border-red-500/60 shrink-0 h-[46px] px-4"
               >
                 Stop
               </Button>
             )}
           </div>
-          <p className="text-slate-600 text-[10px] mt-2 text-center">
+          <p className="text-muted-foreground text-[10px] mt-2 text-center">
             AI responses are for informational purposes only. Always verify opportunities before trading.
           </p>
         </div>

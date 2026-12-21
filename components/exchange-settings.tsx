@@ -44,18 +44,18 @@ export function ExchangeSettings() {
   return (
     <div>
       <div className="mb-8">
-        <h2 className="text-xl font-bold text-white mb-2">Connected Exchanges</h2>
-        <p className="text-slate-400">Manage your exchange API credentials for automated trading</p>
+        <h2 className="text-xl font-bold text-foreground mb-2">Connected Exchanges</h2>
+        <p className="text-muted-foreground">Manage your exchange API credentials for automated trading</p>
       </div>
 
       {exchanges.length > 0 && (
         <div className="grid gap-4 mb-8">
           {exchanges.map((exchange) => (
-            <Card key={exchange.id} className="bg-slate-800 border-slate-700 p-4">
+            <Card key={exchange.id} className="bg-muted border-border p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-white">{exchange.exchange}</h3>
-                  <p className="text-sm text-slate-400 mt-1">
+                  <h3 className="font-semibold text-foreground">{exchange.exchange}</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
                     API Key: {exchange.apiKey.substring(0, 10)}...
                   </p>
                 </div>
@@ -63,7 +63,7 @@ export function ExchangeSettings() {
                   variant="ghost"
                   size="sm"
                   onClick={() => handleRemoveExchange(exchange.id)}
-                  className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                  className="text-red-700 hover:text-red-700 hover:bg-red-500/10"
                 >
                   <Trash2 className="w-4 h-4" />
                 </Button>
@@ -82,12 +82,12 @@ export function ExchangeSettings() {
           Add Exchange Account
         </Button>
       ) : (
-        <Card className="bg-slate-800 border-slate-700 p-6">
-          <h3 className="text-lg font-semibold text-white mb-6">Add Exchange Account</h3>
+        <Card className="bg-muted border-border p-6">
+          <h3 className="text-lg font-semibold text-foreground mb-6">Add Exchange Account</h3>
 
           <form onSubmit={handleAddExchange} className="space-y-4">
             <div>
-              <Label htmlFor="exchange" className="text-white">
+              <Label htmlFor="exchange" className="text-foreground">
                 Exchange
               </Label>
               <select
@@ -95,7 +95,7 @@ export function ExchangeSettings() {
                 value={formData.exchange}
                 onChange={(e) => setFormData({ ...formData, exchange: e.target.value })}
                 required
-                className="w-full mt-2 bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-amber-500"
+                className="w-full mt-2 bg-muted border border-border rounded-lg px-4 py-2 text-foreground focus:outline-none focus:border-amber-500"
               >
                 <option value="">Select an exchange...</option>
                 {EXCHANGES.map((ex) => (
@@ -107,7 +107,7 @@ export function ExchangeSettings() {
             </div>
 
             <div>
-              <Label htmlFor="apiKey" className="text-white">
+              <Label htmlFor="apiKey" className="text-foreground">
                 API Key
               </Label>
               <Input
@@ -117,12 +117,12 @@ export function ExchangeSettings() {
                 onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
                 required
                 placeholder="Enter your API key"
-                className="bg-slate-700 border-slate-600 text-white mt-2"
+                className="bg-muted border-border text-foreground mt-2"
               />
             </div>
 
             <div>
-              <Label htmlFor="apiSecret" className="text-white">
+              <Label htmlFor="apiSecret" className="text-foreground">
                 API Secret
               </Label>
               <Input
@@ -132,12 +132,12 @@ export function ExchangeSettings() {
                 onChange={(e) => setFormData({ ...formData, apiSecret: e.target.value })}
                 required
                 placeholder="Enter your API secret"
-                className="bg-slate-700 border-slate-600 text-white mt-2"
+                className="bg-muted border-border text-foreground mt-2"
               />
             </div>
 
             <div>
-              <Label htmlFor="passphrase" className="text-white">
+              <Label htmlFor="passphrase" className="text-foreground">
                 Passphrase (Optional)
               </Label>
               <Input
@@ -146,7 +146,7 @@ export function ExchangeSettings() {
                 value={formData.passphrase}
                 onChange={(e) => setFormData({ ...formData, passphrase: e.target.value })}
                 placeholder="Enter passphrase if required"
-                className="bg-slate-700 border-slate-600 text-white mt-2"
+                className="bg-muted border-border text-foreground mt-2"
               />
             </div>
 
@@ -155,7 +155,7 @@ export function ExchangeSettings() {
                 type="button"
                 variant="outline"
                 onClick={() => setShowForm(false)}
-                className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                className="border-border text-foreground hover:bg-muted"
               >
                 Cancel
               </Button>

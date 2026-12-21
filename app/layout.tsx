@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'AlgoBot',
   },
   icons: {
@@ -34,11 +34,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#050816' },
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#f3f7fb',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -53,16 +50,16 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={inter.className} style={{ backgroundColor: '#050816' }}>
+    <html lang="en" className={`${inter.className} bg-background text-foreground`}>
       <head>
         <link rel="icon" href="/algobot-logo.png" sizes="32x32" type="image/png" />
         <link rel="shortcut icon" href="/algobot-logo.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="AlgoBot" />
       </head>
-      <body className="antialiased font-sans" style={{ backgroundColor: '#050816', color: '#FFFFFF' }}>
+      <body className="antialiased bg-background font-sans text-foreground">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

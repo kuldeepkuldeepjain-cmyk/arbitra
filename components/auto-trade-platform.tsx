@@ -56,14 +56,14 @@ function Sparkline({ values, color = '#f59e0b' }: { values: number[]; color?: st
 function StatCard({ label, value, sub, icon: Icon, color, accent }:
   { label: string; value: string; sub?: string; icon: React.ElementType; color: string; accent: string }) {
   return (
-    <Card className="bg-slate-900 border-slate-800 p-5 flex items-start gap-4">
+    <Card className="bg-card border-border p-5 flex items-start gap-4">
       <div className={`p-2.5 rounded-xl ${accent}`}>
         <Icon className={`w-5 h-5 ${color}`} />
       </div>
       <div className="min-w-0">
-        <p className="text-slate-500 text-xs font-medium uppercase tracking-wide">{label}</p>
+        <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">{label}</p>
         <p className={`text-2xl font-bold ${color} mt-0.5`}>{value}</p>
-        {sub && <p className="text-slate-500 text-xs mt-0.5">{sub}</p>}
+        {sub && <p className="text-muted-foreground text-xs mt-0.5">{sub}</p>}
       </div>
     </Card>
   )
@@ -74,25 +74,25 @@ function ReturnBreakdown({ gross, fee, net }: { gross: number; fee: number; net:
   return (
     <div className="space-y-3">
       {/* Stacked bar */}
-      <div className="flex rounded-full overflow-hidden h-3 bg-slate-800">
+      <div className="flex rounded-full overflow-hidden h-3 bg-muted">
         <div className="bg-green-500 transition-all" style={{ width: `${(net / gross) * 100}%` }} title={`Net ${net}%`} />
         <div className="bg-red-500/70 transition-all" style={{ width: `${(fee / gross) * 100}%` }} title={`Fee ${fee}%`} />
       </div>
       <div className="flex items-center gap-6 text-xs">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block" />
-          <span className="text-slate-400">Gross</span>
-          <span className="text-amber-400 font-bold">{gross}%</span>
+          <span className="text-muted-foreground">Gross</span>
+          <span className="text-amber-700 font-bold">{gross}%</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-red-500/70 inline-block" />
-          <span className="text-slate-400">Platform Fee</span>
-          <span className="text-red-400 font-bold">{fee}%</span>
+          <span className="text-muted-foreground">Platform Fee</span>
+          <span className="text-red-700 font-bold">{fee}%</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-green-500 inline-block" />
-          <span className="text-slate-400">Your Net</span>
-          <span className="text-green-400 font-bold">{net}%</span>
+          <span className="text-muted-foreground">Your Net</span>
+          <span className="text-green-700 font-bold">{net}%</span>
         </div>
       </div>
     </div>
@@ -106,11 +106,11 @@ function MonthlyProjection({ principal, netPct }: { principal: number; netPct: n
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-800">
-            <th className="py-2.5 px-4 text-left text-xs text-slate-500 font-medium uppercase tracking-wider">Period</th>
-            <th className="py-2.5 px-4 text-right text-xs text-slate-500 font-medium uppercase tracking-wider">Total Return</th>
-            <th className="py-2.5 px-4 text-right text-xs text-slate-500 font-medium uppercase tracking-wider">Net Profit</th>
-            <th className="py-2.5 px-4 text-right text-xs text-slate-500 font-medium uppercase tracking-wider">Balance</th>
+          <tr className="border-b border-border">
+            <th className="py-2.5 px-4 text-left text-xs text-muted-foreground font-medium uppercase tracking-wider">Period</th>
+            <th className="py-2.5 px-4 text-right text-xs text-muted-foreground font-medium uppercase tracking-wider">Total Return</th>
+            <th className="py-2.5 px-4 text-right text-xs text-muted-foreground font-medium uppercase tracking-wider">Net Profit</th>
+            <th className="py-2.5 px-4 text-right text-xs text-muted-foreground font-medium uppercase tracking-wider">Balance</th>
           </tr>
         </thead>
         <tbody>
@@ -119,11 +119,11 @@ function MonthlyProjection({ principal, netPct }: { principal: number; netPct: n
             const netProfit = (principal * totalReturnPct) / 100
             const balance = principal + netProfit
             return (
-              <tr key={months} className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors">
-                <td className="py-3 px-4 text-white font-medium">{months} month{months > 1 ? 's' : ''}</td>
-                <td className="py-3 px-4 text-right text-amber-400 font-bold">{totalReturnPct.toFixed(1)}%</td>
-                <td className="py-3 px-4 text-right text-green-400 font-bold">+${netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                <td className="py-3 px-4 text-right text-white">${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <tr key={months} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                <td className="py-3 px-4 text-foreground font-medium">{months} month{months > 1 ? 's' : ''}</td>
+                <td className="py-3 px-4 text-right text-amber-700 font-bold">{totalReturnPct.toFixed(1)}%</td>
+                <td className="py-3 px-4 text-right text-green-700 font-bold">+${netProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td className="py-3 px-4 text-right text-foreground">${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
               </tr>
             )
           })}
@@ -165,18 +165,18 @@ export function AutoTradePlatform() {
   if (!loading && !data) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-6">
-        <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center">
-          <Zap className="w-10 h-10 text-slate-600" />
+        <div className="w-20 h-20 rounded-2xl bg-muted border border-border flex items-center justify-center">
+          <Zap className="w-10 h-10 text-muted-foreground" />
         </div>
         <div className="text-center space-y-2">
-          <h2 className="text-white text-xl font-bold">No Auto-Trade Plan Active</h2>
-          <p className="text-slate-400 text-sm max-w-sm">
+          <h2 className="text-foreground text-xl font-bold">No Auto-Trade Plan Active</h2>
+          <p className="text-muted-foreground text-sm max-w-sm">
             Your account does not have an active auto-trade plan yet. Contact your administrator to get started.
           </p>
         </div>
         <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-xl px-5 py-3">
-          <Info className="w-4 h-4 text-amber-400 shrink-0" />
-          <p className="text-amber-300 text-sm">Auto-trade plans are set up by admin with guaranteed monthly returns.</p>
+          <Info className="w-4 h-4 text-amber-700 shrink-0" />
+          <p className="text-amber-700 text-sm">Auto-trade plans are set up by admin with guaranteed monthly returns.</p>
         </div>
       </div>
     )
@@ -184,8 +184,8 @@ export function AutoTradePlatform() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24 gap-3 text-slate-400">
-        <RefreshCw className="w-5 h-5 animate-spin text-amber-400" />
+      <div className="flex items-center justify-center py-24 gap-3 text-muted-foreground">
+        <RefreshCw className="w-5 h-5 animate-spin text-amber-700" />
         Loading your auto-trade plan...
       </div>
     )
@@ -226,9 +226,9 @@ export function AutoTradePlatform() {
   const sparkValues = [...logs].slice(0, 14).reverse().map(l => parseFloat(l.runningTotal))
 
   const statusColors: Record<string, string> = {
-    active: 'bg-green-500/20 text-green-400 border-green-500/30',
-    paused: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-    completed: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+    active: 'bg-green-500/20 text-green-700 border-green-500/30',
+    paused: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30',
+    completed: 'bg-blue-500/20 text-blue-700 border-blue-500/30',
   }
 
   const displayLogs = showAllLogs ? logs : logs.slice(0, 7)
@@ -237,56 +237,56 @@ export function AutoTradePlatform() {
     <div className="space-y-6">
 
       {/* Header card */}
-      <Card className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/20 border-amber-500/20 p-6">
+      <Card className="bg-gradient-to-br from-card via-card to-amber-950/20 border-amber-500/20 p-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <Zap className="w-6 h-6 text-amber-400" />
+              <Zap className="w-6 h-6 text-amber-700" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-white font-bold text-xl">Auto-Trade Platform</h2>
+                <h2 className="text-foreground font-bold text-xl">Auto-Trade Platform</h2>
                 <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border capitalize ${statusColors[plan.status] ?? statusColors.active}`}>
                   {plan.status === 'active' ? <span className="flex items-center gap-1"><Activity className="w-3 h-3" />Active</span> : plan.status}
                 </span>
               </div>
-              <p className="text-slate-400 text-sm mt-0.5">
-                Managed by administrator &mdash; {grossPct}% gross / {feePct}% fee / <span className="text-green-400 font-semibold">{netPct}% net</span> per month
+              <p className="text-muted-foreground text-sm mt-0.5">
+                Managed by administrator &mdash; {grossPct}% gross / {feePct}% fee / <span className="text-green-700 font-semibold">{netPct}% net</span> per month
               </p>
             </div>
           </div>
           <div className="text-right shrink-0">
-            <p className="text-slate-500 text-xs">Started</p>
-            <p className="text-white font-medium text-sm">{new Date(plan.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-            <p className="text-slate-500 text-xs mt-1">{daysElapsed} day{daysElapsed !== 1 ? 's' : ''} active</p>
+            <p className="text-muted-foreground text-xs">Started</p>
+            <p className="text-foreground font-medium text-sm">{new Date(plan.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+            <p className="text-muted-foreground text-xs mt-1">{daysElapsed} day{daysElapsed !== 1 ? 's' : ''} active</p>
           </div>
         </div>
 
         {/* Monthly progress */}
         <div className="mt-5 space-y-2">
-          <div className="flex justify-between text-xs text-slate-400">
+          <div className="flex justify-between text-xs text-muted-foreground">
             <span>Monthly profit progress ({daysThisMonth}/{monthDays} days)</span>
-            <span className="text-green-400 font-semibold">
+            <span className="text-green-700 font-semibold">
               ${thisMonthNet.toFixed(2)} / ${monthTarget.toFixed(2)} target
             </span>
           </div>
-          <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div className="h-2 rounded-full bg-muted overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-amber-500 to-green-500 transition-all duration-700"
               style={{ width: `${monthProgress}%` }}
             />
           </div>
           <div className="flex justify-between text-xs">
-            <span className="text-slate-500">0%</span>
-            <span className="text-amber-400 font-bold">{monthProgress.toFixed(1)}% complete</span>
-            <span className="text-slate-500">{netPct}% target</span>
+            <span className="text-muted-foreground">0%</span>
+            <span className="text-amber-700 font-bold">{monthProgress.toFixed(1)}% complete</span>
+            <span className="text-muted-foreground">{netPct}% target</span>
           </div>
         </div>
 
         {/* Sparkline */}
         {sparkValues.length > 1 && (
           <div className="mt-4">
-            <p className="text-slate-500 text-xs mb-1">Cumulative profit trend (last {Math.min(14, logs.length)} days)</p>
+            <p className="text-muted-foreground text-xs mb-1">Cumulative profit trend (last {Math.min(14, logs.length)} days)</p>
             <Sparkline values={sparkValues} color="#f59e0b" />
           </div>
         )}
@@ -299,7 +299,7 @@ export function AutoTradePlatform() {
           value={`$${principal.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
           sub="Initial investment"
           icon={DollarSign}
-          color="text-blue-400"
+          color="text-blue-700"
           accent="bg-blue-500/10"
         />
         <StatCard
@@ -307,7 +307,7 @@ export function AutoTradePlatform() {
           value={`+$${totalNetProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           sub={`After ${daysElapsed} days`}
           icon={TrendingUp}
-          color="text-green-400"
+          color="text-green-700"
           accent="bg-green-500/10"
         />
         <StatCard
@@ -315,7 +315,7 @@ export function AutoTradePlatform() {
           value={`$${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           sub={`+${((totalNetProfit / principal) * 100).toFixed(3)}% overall`}
           icon={BarChart3}
-          color="text-amber-400"
+          color="text-amber-700"
           accent="bg-amber-500/10"
         />
         <StatCard
@@ -323,13 +323,13 @@ export function AutoTradePlatform() {
           value={`+$${dailyNet.toFixed(2)}`}
           sub={`$${dailyGross.toFixed(2)} gross / $${dailyFee.toFixed(2)} fee`}
           icon={Calendar}
-          color="text-cyan-400"
+          color="text-cyan-700"
           accent="bg-cyan-500/10"
         />
       </div>
 
       {/* Section tabs */}
-      <div className="flex gap-1 border-b border-slate-800">
+      <div className="flex gap-1 border-b border-border">
         {([
           { key: 'overview', label: 'Return Breakdown', icon: Shield },
           { key: 'daily', label: 'Daily Trade Log', icon: Clock },
@@ -340,8 +340,8 @@ export function AutoTradePlatform() {
             onClick={() => setActiveSection(s.key)}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
               activeSection === s.key
-                ? 'border-amber-500 text-amber-400'
-                : 'border-transparent text-slate-500 hover:text-slate-300'
+                ? 'border-amber-500 text-amber-700'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <s.icon className="w-4 h-4" />
@@ -352,21 +352,21 @@ export function AutoTradePlatform() {
 
       {/* Return breakdown section */}
       {activeSection === 'overview' && (
-        <Card className="bg-slate-900 border-slate-800 p-6 space-y-6">
+        <Card className="bg-card border-border p-6 space-y-6">
           <div>
-            <h3 className="text-white font-bold text-base mb-1">Monthly Return Structure</h3>
-            <p className="text-slate-400 text-sm">Your plan delivers a fixed 10% gross monthly return. 2% covers platform operating costs; you receive the remaining 8% as net profit.</p>
+            <h3 className="text-foreground font-bold text-base mb-1">Monthly Return Structure</h3>
+            <p className="text-muted-foreground text-sm">Your plan delivers a fixed 10% gross monthly return. 2% covers platform operating costs; you receive the remaining 8% as net profit.</p>
           </div>
           <ReturnBreakdown gross={grossPct} fee={feePct} net={netPct} />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
-              { label: 'Gross Return', pct: `${grossPct}%/mo`, amount: `+$${((principal * grossPct) / 100).toFixed(2)}`, color: 'border-amber-500/30 bg-amber-500/5', textColor: 'text-amber-400' },
-              { label: 'Platform Fee', pct: `${feePct}%/mo`, amount: `-$${((principal * feePct) / 100).toFixed(2)}`, color: 'border-red-500/30 bg-red-500/5', textColor: 'text-red-400' },
-              { label: 'Your Net Profit', pct: `${netPct}%/mo`, amount: `+$${((principal * netPct) / 100).toFixed(2)}`, color: 'border-green-500/30 bg-green-500/5', textColor: 'text-green-400' },
+              { label: 'Gross Return', pct: `${grossPct}%/mo`, amount: `+$${((principal * grossPct) / 100).toFixed(2)}`, color: 'border-amber-500/30 bg-amber-500/5', textColor: 'text-amber-700' },
+              { label: 'Platform Fee', pct: `${feePct}%/mo`, amount: `-$${((principal * feePct) / 100).toFixed(2)}`, color: 'border-red-500/30 bg-red-500/5', textColor: 'text-red-700' },
+              { label: 'Your Net Profit', pct: `${netPct}%/mo`, amount: `+$${((principal * netPct) / 100).toFixed(2)}`, color: 'border-green-500/30 bg-green-500/5', textColor: 'text-green-700' },
             ].map(item => (
               <div key={item.label} className={`rounded-xl border ${item.color} p-4 text-center`}>
-                <p className="text-slate-400 text-xs uppercase tracking-wide mb-1">{item.label}</p>
+                <p className="text-muted-foreground text-xs uppercase tracking-wide mb-1">{item.label}</p>
                 <p className={`text-2xl font-bold ${item.textColor}`}>{item.pct}</p>
                 <p className={`text-sm ${item.textColor} mt-0.5`}>{item.amount}/month</p>
               </div>
@@ -374,8 +374,8 @@ export function AutoTradePlatform() {
           </div>
 
           {plan.note && (
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-300">
-              <span className="text-slate-500 font-medium">Admin note: </span>{plan.note}
+            <div className="bg-muted/50 border border-border rounded-xl px-4 py-3 text-sm text-foreground">
+              <span className="text-muted-foreground font-medium">Admin note: </span>{plan.note}
             </div>
           )}
         </Card>
@@ -383,30 +383,30 @@ export function AutoTradePlatform() {
 
       {/* Daily trade log section */}
       {activeSection === 'daily' && (
-        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-            <h3 className="text-white font-bold flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-400" />
+        <Card className="bg-card border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+            <h3 className="text-foreground font-bold flex items-center gap-2">
+              <Clock className="w-4 h-4 text-amber-700" />
               Daily Trade Log
             </h3>
             <div className="flex items-center gap-3">
-              <span className="text-slate-500 text-xs">{logs.length} trading days</span>
-              <button onClick={load} className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-500 hover:text-white transition-colors">
+              <span className="text-muted-foreground text-xs">{logs.length} trading days</span>
+              <button onClick={load} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
                 <RefreshCw className="w-4 h-4" />
               </button>
             </div>
           </div>
 
           {logs.length === 0 ? (
-            <div className="p-10 text-center text-slate-500 text-sm">No trade logs yet. Logs appear daily once your plan starts.</div>
+            <div className="p-10 text-center text-muted-foreground text-sm">No trade logs yet. Logs appear daily once your plan starts.</div>
           ) : (
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-slate-950/40">
+                    <tr className="border-b border-border bg-background/40">
                       {['Date', 'Daily Gross', 'Platform Fee', 'Your Net', 'Running Total', 'Status'].map(h => (
-                        <th key={h} className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">{h}</th>
+                        <th key={h} className="px-5 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -418,23 +418,23 @@ export function AutoTradePlatform() {
                       const running = parseFloat(log.runningTotal)
                       const isToday = !!todayStr && log.tradeDate === todayStr
                       return (
-                        <tr key={log.id} className={`border-b border-slate-800/60 transition-colors ${
-                          isToday ? 'bg-amber-500/5 border-amber-500/20' : i % 2 !== 0 ? 'bg-slate-900/20' : ''
-                        } hover:bg-slate-800/30`}>
+                        <tr key={log.id} className={`border-b border-border/60 transition-colors ${
+                          isToday ? 'bg-amber-500/5 border-amber-500/20' : i % 2 !== 0 ? 'bg-card/20' : ''
+                        } hover:bg-muted/30`}>
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-2">
-                              <span className="text-white font-medium">
+                              <span className="text-foreground font-medium">
                                 {new Date(log.tradeDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })}
                               </span>
                               {isToday && <span className="px-1.5 py-0.5 bg-amber-500 text-black text-xs font-bold rounded">TODAY</span>}
                             </div>
                           </td>
-                          <td className="px-5 py-3.5 text-amber-400 font-medium">+${gross.toFixed(4)}</td>
-                          <td className="px-5 py-3.5 text-red-400">-${fee.toFixed(4)}</td>
-                          <td className="px-5 py-3.5 text-green-400 font-bold">+${net.toFixed(4)}</td>
-                          <td className="px-5 py-3.5 text-white font-semibold">${running.toFixed(4)}</td>
+                          <td className="px-5 py-3.5 text-amber-700 font-medium">+${gross.toFixed(4)}</td>
+                          <td className="px-5 py-3.5 text-red-700">-${fee.toFixed(4)}</td>
+                          <td className="px-5 py-3.5 text-green-700 font-bold">+${net.toFixed(4)}</td>
+                          <td className="px-5 py-3.5 text-foreground font-semibold">${running.toFixed(4)}</td>
                           <td className="px-5 py-3.5">
-                            <span className="flex items-center gap-1 text-green-400 text-xs font-medium">
+                            <span className="flex items-center gap-1 text-green-700 text-xs font-medium">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Completed
                             </span>
@@ -447,13 +447,13 @@ export function AutoTradePlatform() {
               </div>
 
               {logs.length > 7 && (
-                <div className="px-6 py-3 border-t border-slate-800 flex items-center justify-between">
-                  <span className="text-slate-500 text-xs">
+                <div className="px-6 py-3 border-t border-border flex items-center justify-between">
+                  <span className="text-muted-foreground text-xs">
                     Showing {displayLogs.length} of {logs.length} days
                   </span>
                   <button
                     onClick={() => setShowAllLogs(p => !p)}
-                    className="flex items-center gap-1.5 text-amber-400 hover:text-amber-300 text-sm font-medium transition-colors"
+                    className="flex items-center gap-1.5 text-amber-700 hover:text-amber-700 text-sm font-medium transition-colors"
                   >
                     {showAllLogs ? <><ChevronUp className="w-4 h-4" />Show less</> : <><ChevronDown className="w-4 h-4" />Show all {logs.length} days</>}
                   </button>
@@ -466,19 +466,19 @@ export function AutoTradePlatform() {
 
       {/* Projection section */}
       {activeSection === 'projection' && (
-        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-800">
-            <h3 className="text-white font-bold flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-green-400" />
+        <Card className="bg-card border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border">
+            <h3 className="text-foreground font-bold flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-green-700" />
               Profit Projection
             </h3>
-            <p className="text-slate-500 text-xs mt-0.5">Based on {netPct}% net monthly return on ${principal.toLocaleString('en-US', { minimumFractionDigits: 2 })} principal</p>
+            <p className="text-muted-foreground text-xs mt-0.5">Based on {netPct}% net monthly return on ${principal.toLocaleString('en-US', { minimumFractionDigits: 2 })} principal</p>
           </div>
           <MonthlyProjection principal={principal} netPct={netPct} />
-          <div className="px-6 py-4 border-t border-slate-800 bg-slate-800/20">
+          <div className="px-6 py-4 border-t border-border bg-muted/20">
             <div className="flex items-start gap-2">
-              <Shield className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-              <p className="text-slate-500 text-xs leading-relaxed">
+              <Shield className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+              <p className="text-muted-foreground text-xs leading-relaxed">
                 Projections are based on fixed 8% net monthly returns. Returns are credited daily (daily net = {((netPct / 30) * 100).toFixed(4)}% of principal = ${dailyNet.toFixed(4)}/day). Fees are deducted before crediting your balance.
               </p>
             </div>
@@ -489,8 +489,8 @@ export function AutoTradePlatform() {
       {/* Paused notice */}
       {plan.status === 'paused' && (
         <div className="flex items-start gap-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl px-4 py-4">
-          <PauseCircle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-          <p className="text-yellow-300 text-sm">Your auto-trade plan is currently paused by the administrator. Daily profits are not accruing. Contact support to resume.</p>
+          <PauseCircle className="w-5 h-5 text-yellow-700 shrink-0 mt-0.5" />
+          <p className="text-yellow-700 text-sm">Your auto-trade plan is currently paused by the administrator. Daily profits are not accruing. Contact support to resume.</p>
         </div>
       )}
     </div>

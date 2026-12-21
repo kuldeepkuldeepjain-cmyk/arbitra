@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { Activity, AlertTriangle, BarChart3, Bot, Loader, RefreshCw, Sparkles } from 'lucide-react'
+import { Activity, AlertTriangle, BarChart3, Loader, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -14,8 +14,8 @@ import {
 import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset, TechnicalTradeSignal } from '@/lib/technical-analysis'
 import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
 import { MarketConfluencePanel } from '@/components/market-confluence-panel'
-
-type ConfluenceSummary = { score: number; label: string; tone: 'bullish' | 'bearish' | 'mixed' }
+import { AiChartReadCard, type AiReport, type ConfluenceSummary } from '@/components/ai-chart-read-card'
+import { AnalysisVerdictBar } from '@/components/analysis-verdict-bar'
 
 type AnalysisResult = {
   analysis: string
@@ -24,18 +24,6 @@ type AnalysisResult = {
   confluence?: ConfluenceSummary | null
   generatedAt: string
   source?: 'ai' | 'live-market-fallback'
-  warning?: string
-}
-
-type Report = {
-  text: string
-  tradeSignal: TechnicalTradeSignal
-  confluence: ConfluenceSummary | null
-  generatedAt: string
-  symbol: string
-  timeframe: AnalysisTimeframe
-  currency: string
-  source: 'ai' | 'live-market-fallback'
   warning?: string
 }
 
@@ -73,67 +61,6 @@ function trendStyle(trend: TechnicalAsset['trend']) {
   if (trend === 'Bullish') return 'border-primary/25 bg-primary/10 text-primary'
   if (trend === 'Bearish') return 'border-destructive/25 bg-destructive/10 text-destructive'
   return 'border-secondary/25 bg-secondary/10 text-secondary'
-}
-
-type ReportSection = { title: string | null; lines: string[] }
-
-function parseReport(text: string): ReportSection[] {
-  const sections: ReportSection[] = []
-  for (const raw of text.split('\n')) {
-    const line = raw.trim()
-    if (!line) continue
-    if (line.startsWith('## ')) {
-      sections.push({ title: line.slice(3), lines: [] })
-      continue
-    }
-    if (!sections.length) sections.push({ title: null, lines: [] })
-    sections[sections.length - 1].lines.push(line)
-  }
-  return sections
-}
-
-function renderInlineMarkdown(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).filter(Boolean).map((part, index) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={index} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>
-    }
-    if (part.startsWith('`') && part.endsWith('`')) {
-      return <code key={index} className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{part.slice(1, -1)}</code>
-    }
-    if (part.startsWith('*') && part.endsWith('*')) {
-      return <em key={index}>{part.slice(1, -1)}</em>
-    }
-    return <span key={index}>{part}</span>
-  })
-}
-
-function ReportText({ text }: { text: string }) {
-  const sections = parseReport(text)
-  return (
-    <div className="flex flex-col gap-3 text-sm leading-relaxed">
-      {sections.map((section, sectionIndex) => (
-        <section
-          key={`${section.title ?? 'intro'}-${sectionIndex}`}
-          className={`rounded-lg border bg-card p-3.5 ${section.title === 'Conditional scenario' ? 'border-primary/25' : 'border-border'}`}
-        >
-          {section.title && <h3 className="mb-2 text-sm font-semibold tracking-tight text-foreground">{section.title}</h3>}
-          <div className="flex flex-col gap-2">
-            {section.lines.map((line, index) => {
-              if (line.startsWith('- ') || line.startsWith('* ')) {
-                return (
-                  <p key={index} className="flex gap-2 pl-1 text-muted-foreground">
-                    <span aria-hidden="true" className="text-primary">•</span>
-                    <span>{renderInlineMarkdown(line.slice(2))}</span>
-                  </p>
-                )
-              }
-              return <p key={index} className="text-muted-foreground">{renderInlineMarkdown(line)}</p>
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -262,7 +189,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
     fetchSnapshot,
     { refreshInterval: 120_000, revalidateOnFocus: true },
   )
-  const [report, setReport] = useState<Report | null>(null)
+  const [report, setReport] = useState<AiReport | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
   const [symbol, setSymbol] = useState(marketMode === 'india' ? 'NIFTY50' : 'BTC')
@@ -314,6 +241,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         symbol: analysisResult.market.symbol,
         timeframe: analysisResult.market.timeframe,
         currency: analysisResult.market.currency,
+        latestClose: typeof analysisResult.market.livePrice === 'number' ? analysisResult.market.livePrice : null,
         source: analysisResult.source ?? 'ai',
         warning: analysisResult.warning,
       })
@@ -403,6 +331,8 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         </section>
       )}
 
+      <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} />
+
       <TechnicalCandlestickChart
         symbol={symbol}
         timeframe={timeframe}
@@ -417,76 +347,14 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
       />
 
-      <Card className="border-border bg-card">
-        <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
-              <Bot className="size-5 text-primary" aria-hidden="true" />
-              AI chart read
-            </CardTitle>
-            <CardDescription className="mt-1 leading-relaxed">
-              On-demand interpretation of {symbol} candles, structure, momentum, and key levels on the selected {timeframe === '1d' ? 'daily' : timeframe} timeframe.
-            </CardDescription>
-          </div>
-          <Button type="button" onClick={generateReport} disabled={generating} className="shrink-0">
-            {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
-            {generating ? 'Analyzing…' : report ? 'Refresh AI read' : 'Generate AI analysis'}
-          </Button>
-        </CardHeader>
-        <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
-          {analysisError && (
-            <p role="alert" className="mb-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
-              {analysisError}
-            </p>
-          )}
-          {report ? (
-            <div aria-live="polite" className="rounded-xl border border-border bg-background p-4">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <p className="text-xs text-muted-foreground">
-                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe} · Generated {new Date(report.generatedAt).toLocaleString()} · {report.source === 'ai' ? 'AI report' : 'Live-candle report'}
-                </p>
-                {report.confluence && (
-                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${report.confluence.tone === 'bullish' ? 'border-primary/25 bg-primary/10 text-primary' : report.confluence.tone === 'bearish' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
-                    {report.confluence.label} · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}
-                  </span>
-                )}
-              </div>
-              {report.warning && <p role="status" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">{report.warning}</p>}
-                <section aria-label="Chart signal levels" className="mb-4 rounded-xl border border-border bg-card p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-semibold text-foreground">Chart signal map</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">{report.source === 'ai' ? 'Levels are calculated from the analyzed candles and explained in the AI read.' : 'AI is unavailable; levels are derived from the latest candle structure.'}</p>
-
-                  </div>
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${report.tradeSignal.direction === 'Long' ? 'border-primary/25 bg-primary/10 text-primary' : report.tradeSignal.direction === 'Short' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
-                    {report.tradeSignal.direction === 'No clear setup' ? 'No signal' : `${report.tradeSignal.direction} scenario`}
-                  </span>
-                </div>
-                {report.tradeSignal.entry !== null && report.tradeSignal.stopLoss !== null && report.tradeSignal.targets ? (
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    <Metric label="Entry zone" value={report.tradeSignal.entryZone ? `${formatCurrency(report.tradeSignal.entryZone.lower, report.currency)} – ${formatCurrency(report.tradeSignal.entryZone.upper, report.currency)}` : formatCurrency(report.tradeSignal.entry, report.currency)} />
-                    <Metric label="Stop · SL" value={formatCurrency(report.tradeSignal.stopLoss, report.currency)} />
-                    {report.tradeSignal.targets.map((target, index) => <Metric key={`ai-target-${index + 1}`} label={`Target · T${index + 1}`} value={formatCurrency(target, report.currency)} />)}
-                  </div>
-                ) : (
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{report.tradeSignal.reason}</p>
-                )}
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Conditional chart scenario only. No order is placed; levels can change as new candles arrive.</p>
-              </section>
-              <ReportText text={report.text} />
-            </div>
-          ) : (
-            <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">
-              <Sparkles className="size-5 text-primary" aria-hidden="true" />
-              <p className="text-sm font-medium text-foreground">Ready to read the market</p>
-              <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
-                Generate an on-demand AI read for the selected chart and timeframe. It does not execute trades.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <AiChartReadCard
+        symbol={symbol}
+        timeframe={timeframe}
+        report={report}
+        generating={generating}
+        error={analysisError}
+        onGenerate={() => void generateReport()}
+      />
 
       <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

@@ -14,6 +14,7 @@ import {
   type IPriceLine,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type MouseEventParams,
   type SeriesMarker,
   type Time,
   type UTCTimestamp,
@@ -255,12 +256,14 @@ export function TechnicalCandlestickChart({
   const [bollingerEnabled, setBollingerEnabled] = useState(false)
   const [chartHeight, setChartHeight] = useState(340)
   const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(80)
+  const [hoveredCandle, setHoveredCandle] = useState<{ time: number; open: number; high: number; low: number; close: number } | null>(null)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: 20_000,
     revalidateOnFocus: true,
     dedupingInterval: 4000,
   })
+  const displayedCandle = hoveredCandle ?? data?.candles[data.candles.length - 1] ?? null
   const smartMoney = useMemo(() => data ? analyzeSmartMoney(data.candles) : null, [data])
   const liveStats = useMemo(() => {
     if (!data?.candles.length) return null
@@ -471,8 +474,37 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     }, macdPaneIndex)
 
+    const handleCrosshairMove = (param: MouseEventParams) => {
+      const series = candleSeries.current
+      const point = series ? param.seriesData.get(series) : undefined
+      if (
+        !point ||
+        !('open' in point) ||
+        !('high' in point) ||
+        !('low' in point) ||
+        !('close' in point) ||
+        typeof point.time !== 'number' ||
+        typeof point.open !== 'number' ||
+        typeof point.high !== 'number' ||
+        typeof point.low !== 'number' ||
+        typeof point.close !== 'number'
+      ) {
+        setHoveredCandle(null)
+        return
+      }
+      setHoveredCandle({
+        time: point.time,
+        open: point.open,
+        high: point.high,
+        low: point.low,
+        close: point.close,
+      })
+    }
+    chart.subscribeCrosshairMove(handleCrosshairMove)
+
     chartApi.current = chart
     return () => {
+      chart.unsubscribeCrosshairMove(handleCrosshairMove)
       chartApi.current = null
       candleSeries.current = null
       sma20Series.current = null
@@ -649,6 +681,7 @@ export function TechnicalCandlestickChart({
     const dataKey = `${data.symbol}:${data.timeframe}`
     if (lastDataKey.current !== dataKey) {
       chartApi.current.timeScale().fitContent()
+      setHoveredCandle(null)
       lastDataKey.current = dataKey
     }
   }, [data, smartMoney, smartMoneyEnabled, signal])
@@ -840,7 +873,6 @@ export function TechnicalCandlestickChart({
             <select id="market-indicator-height" value={indicatorPaneHeight} onChange={event => setIndicatorPaneHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <option value={80}>Compact</option><option value={110}>Standard</option><option value={150}>Expanded</option>
             </select>
-            <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} aria-label="Fit all candles in chart"><RotateCcw data-icon="inline-start" aria-hidden="true" />Fit</Button>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground">Drag to pan · scroll or pinch to zoom · drag price scale to adjust</p>
         </div>
@@ -876,6 +908,30 @@ export function TechnicalCandlestickChart({
           ) : <span className="text-xs text-muted-foreground">{signal.reason}</span>}
         </div>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/40 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs" aria-label="Chart OHLC values">
+          <span className="font-semibold text-foreground">{hoveredCandle ? 'Selected candle' : 'Latest candle'}</span>
+          {displayedCandle ? (
+            <>
+              <time className="text-muted-foreground" dateTime={new Date(Number(displayedCandle.time) * 1000).toISOString()}>
+                {new Date(Number(displayedCandle.time) * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              </time>
+              <span className="font-mono text-muted-foreground">O <span className="text-foreground">{formattedPrice.format(displayedCandle.open)}</span></span>
+              <span className="font-mono text-muted-foreground">H <span className="text-foreground">{formattedPrice.format(displayedCandle.high)}</span></span>
+              <span className="font-mono text-muted-foreground">L <span className="text-foreground">{formattedPrice.format(displayedCandle.low)}</span></span>
+              <span className="font-mono text-muted-foreground">C <span className={displayedCandle.close >= displayedCandle.open ? 'text-primary' : 'text-destructive'}>{formattedPrice.format(displayedCandle.close)}</span></span>
+            </>
+          ) : <span className="text-muted-foreground">Waiting for candle data</span>}
+        </div>
+        <div className="flex items-center gap-2" role="group" aria-label="Chart view controls">
+          <Button type="button" size="sm" variant="outline" onClick={() => chartApi.current?.timeScale().fitContent()} disabled={!data}>
+            <RotateCcw data-icon="inline-start" aria-hidden="true" />Fit chart
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => { setHoveredCandle(null); chartApi.current?.timeScale().scrollToRealTime() }} disabled={!data}>
+            Latest
+          </Button>
+        </div>
+      </div>
       <div className="relative">
         <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + indicatorPaneHeight * 2}px` }} />
         <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>

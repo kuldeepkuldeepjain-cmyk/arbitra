@@ -126,6 +126,11 @@ html {
   --sidebar-ring: var(--brand-primary);
 }
 
+.landing-hero {
+  background: linear-gradient(135deg, var(--hero-background) 0%, color-mix(in srgb, var(--hero-background) 88%, var(--brand-primary)) 100%);
+  color: var(--hero-foreground);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

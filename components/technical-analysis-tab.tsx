@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { Activity, AlertTriangle, BarChart3, Bot, Loader, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -268,7 +268,10 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
   const [symbol, setSymbol] = useState(marketMode === 'india' ? 'NIFTY50' : 'BTC')
   const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('1h')
   const selectedChart = useRef({ symbol, timeframe })
-  selectedChart.current = { symbol, timeframe }
+
+  useEffect(() => {
+    selectedChart.current = { symbol, timeframe }
+  }, [symbol, timeframe])
 
   async function generateReport() {
     const requestedSymbol = symbol

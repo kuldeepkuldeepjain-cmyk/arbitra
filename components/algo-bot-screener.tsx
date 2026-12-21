@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   BarChart3,
   Check,
-  ChevronDown,
   CircleHelp,
   Database,
   LockKeyhole,

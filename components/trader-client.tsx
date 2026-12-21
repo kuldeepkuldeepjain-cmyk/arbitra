@@ -99,20 +99,15 @@ const STATUS_META = {
   rejected:  { icon: XCircle,        color: 'text-red-700',    bg: 'bg-red-500/10 border-red-500/20',       label: 'Rejected' },
 }
 
-export function TraderClient({ user, isActivated, createdAt, paperOnly = false }: { user: { id: string; name?: string | null; email?: string }; isActivated: boolean; createdAt: string; paperOnly?: boolean }) {
+export function TraderClient({ user, isActivated, createdAt, paperOnly = false, initialScreener = false }: { user: { id: string; name?: string | null; email?: string }; isActivated: boolean; createdAt: string; paperOnly?: boolean; initialScreener?: boolean }) {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<Tab>('overview')
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'algo-bot-screener') {
-      setActiveTab('algo-bot-screener')
-    }
-  }, [])
+  const [activeTab, setActiveTab] = useState<Tab>(initialScreener ? 'algo-bot-screener' : 'overview')
 
   // Opportunities state — no auto-scan, user triggers manually
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
   const [loadingOpps, setLoadingOpps] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [opportunitiesError, setOpportunitiesError] = useState<string | null>(null)
   const [hasScanned, setHasScanned] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [minProfit, setMinProfit] = useState(0)
@@ -144,6 +139,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
   const [depositAddresses, setDepositAddresses] = useState<DepositAddress[]>([])
   const [fundRequests, setFundRequests] = useState<FundRequest[]>([])
   const [loadingFunds, setLoadingFunds] = useState(false)
+  const [fundsError, setFundsError] = useState<string | null>(null)
 
   // Deposit form
   const [selectedNetwork, setSelectedNetwork] = useState<Network | null>(null)
@@ -176,14 +172,10 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
     return () => clearInterval(interval)
   }, [])
 
-  // Load fund data when switching to funds tab
-  useEffect(() => {
-    if (activeTab === 'funds') loadFunds()
-  }, [activeTab])
-
   const loadOpportunities = useCallback(async (silent = false) => {
     if (!silent) setLoadingOpps(true)
     else setRefreshing(true)
+    setOpportunitiesError(null)
     try {
       const data = await getMarketOpportunities()
       setOpportunities(data.filter(opportunity => opportunity.spread <= 10))
@@ -191,6 +183,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
       setHasScanned(true)
     } catch (e) {
       console.error('Failed to load opportunities:', e)
+      setOpportunitiesError('Unable to load market opportunities right now. Please retry.')
     } finally {
       setLoadingOpps(false)
       setRefreshing(false)
@@ -199,16 +192,23 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
   const loadFunds = useCallback(async () => {
     setLoadingFunds(true)
+    setFundsError(null)
     try {
       const [addrs, reqs] = await Promise.all([getDepositAddresses(), getMyFundRequests()])
       setDepositAddresses(addrs as DepositAddress[])
       setFundRequests(reqs as FundRequest[])
     } catch (e) {
       console.error('Failed to load funds data:', e)
+      setFundsError('Unable to load deposit information right now. Please retry.')
     } finally {
       setLoadingFunds(false)
     }
   }, [])
+
+  const handleTabChange = useCallback((tab: Tab) => {
+    setActiveTab(tab)
+    if (tab === 'funds') void loadFunds()
+  }, [loadFunds])
 
   const handleSort = useCallback((key: SortKey) => {
     setSortKey(prev => {
@@ -458,7 +458,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
           <select
             id="trader-workspace-section"
             value={activeTab}
-            onChange={event => setActiveTab(event.target.value as Tab)}
+            onChange={event => handleTabChange(event.target.value as Tab)}
             className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {TRADER_TAB_GROUPS.map(group => (
@@ -485,7 +485,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                         key={tab.key}
                         type="button"
                         aria-pressed={isActive}
-                        onClick={() => setActiveTab(tab.key)}
+                        onClick={() => handleTabChange(tab.key)}
                         className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-colors sm:px-3 sm:text-xs ${
                           isActive
                             ? 'border-primary/25 bg-primary/10 text-primary'
@@ -535,7 +535,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     <BarChart3 data-icon="inline-start" />
                     Analysis with AI
                   </Button>
-                  <Button variant="outline" onClick={() => setActiveTab('funds')} className="min-h-11 border-border bg-background">
+                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 border-border bg-background">
                     <PlusCircle data-icon="inline-start" />
                     Add funds
                   </Button>
@@ -685,6 +685,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
         {/* ��─ TAB: TRADE OPPORTUNITIES ── */}
         {activeTab === 'opportunities' && (
           <div className="space-y-4">
+            {opportunitiesError && (
+              <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><p>{opportunitiesError}</p></div>
+                <button type="button" onClick={() => void loadOpportunities()} disabled={loadingOpps} className="shrink-0 font-semibold underline underline-offset-4 disabled:opacity-50">Retry scan</button>
+              </div>
+            )}
 
             {/* ── NOT YET SCANNED: hero prompt ── */}
             {!hasScanned && !loadingOpps && (
@@ -1278,6 +1284,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   <PlusCircle className="w-5 h-5 text-amber-700" />
                   Add Funds (USDT)
                 </h2>
+                {fundsError && (
+                  <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" /><p>{fundsError}</p></div>
+                    <button type="button" onClick={() => void loadFunds()} disabled={loadingFunds} className="shrink-0 font-semibold underline underline-offset-4 disabled:opacity-50">Retry</button>
+                  </div>
+                )}
 
                 {loadingFunds ? (
                   <Card className="bg-card border-border p-8 text-center text-muted-foreground">

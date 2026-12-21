@@ -28,21 +28,29 @@ export function AlgoBotLogo({ size = 'md', variant = 'full' }: LogoProps) {
         aria-hidden="true"
       >
         {/* Outer rounded square */}
-        <rect width="36" height="36" rx="9" fill="var(--card)" stroke="var(--border)" />
+        <rect width="36" height="36" rx="9" fill="#0E1324" />
+        <rect width="36" height="36" rx="9" fill="url(#logo-bg)" opacity="0.6" />
 
         {/* Neural trend mark — three nodes connected by an upward signal */}
         <path
           d="M7 25 L15 18 L22 21 L30 10"
-          stroke="var(--brand-primary)"
+          stroke="#00D4FF"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="7" cy="25" r="3" fill="var(--brand-strong)" />
-        <circle cx="15" cy="18" r="3" fill="var(--brand-primary)" />
-        <circle cx="22" cy="21" r="3" fill="var(--brand-primary)" />
-        <circle cx="30" cy="10" r="3" fill="var(--brand-strong)" />
-        <path d="M27 10 H30 V13" stroke="var(--brand-strong)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="7" cy="25" r="3" fill="#6C63FF" />
+        <circle cx="15" cy="18" r="3" fill="#00D4FF" />
+        <circle cx="22" cy="21" r="3" fill="#00D4FF" />
+        <circle cx="30" cy="10" r="3" fill="#E8B85B" />
+        <path d="M27 10 H30 V13" stroke="#E8B85B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+
+        <defs>
+          <linearGradient id="logo-bg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#6C63FF" />
+            <stop offset="100%" stopColor="#00D4FF" />
+          </linearGradient>
+        </defs>
       </svg>
 
       {/* Wordmark */}

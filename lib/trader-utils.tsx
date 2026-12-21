@@ -75,10 +75,13 @@ const STATUS_COLORS: Record<string, { color: string; bg: string; label: string }
   cancelled:   { color: 'text-slate-400',  bg: 'bg-slate-500/10 border-slate-500/20',   label: 'Cancelled'   },
   // Arb-bot pipeline statuses
   queued:      { color: 'text-slate-400',  bg: 'bg-slate-700/40 border-slate-600/40',   label: 'Queued'      },
-  buying:      { color: 'text-blue-400',   bg: 'bg-blue-500/10 border-blue-500/25',     label: 'Buying'      },
-  withdrawing: { color: 'text-amber-400',  bg: 'bg-amber-500/10 border-amber-500/25',   label: 'Withdrawing' },
-  depositing:  { color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/25', label: 'Depositing'  },
-  selling:     { color: 'text-cyan-400',   bg: 'bg-cyan-500/10 border-cyan-500/25',     label: 'Selling'     },
+  buying:                        { color: 'text-blue-400',   bg: 'bg-blue-500/10 border-blue-500/25',     label: 'Buying'      },
+  awaiting_withdrawal:           { color: 'text-amber-400',  bg: 'bg-amber-500/10 border-amber-500/25',   label: 'Review withdrawal' },
+  withdrawing:                   { color: 'text-amber-400',  bg: 'bg-amber-500/10 border-amber-500/25',   label: 'Withdrawing' },
+  awaiting_deposit_confirmation: { color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/25', label: 'Confirm deposit' },
+  depositing:                    { color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/25', label: 'Depositing'  },
+  selling:                       { color: 'text-cyan-400',   bg: 'bg-cyan-500/10 border-cyan-500/25',     label: 'Selling'     },
+  needs_review:                  { color: 'text-red-400',    bg: 'bg-red-500/10 border-red-500/25',       label: 'Needs review' },
 }
 
 export function StatusBadge({ status }: { status: string }) {

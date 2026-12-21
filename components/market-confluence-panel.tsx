@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import useSWR from 'swr'
 import { Gauge, Layers, Loader } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
@@ -18,21 +19,39 @@ const ALIGNMENT_TIMEFRAMES: { value: AnalysisTimeframe; label: string }[] = [
 
 async function loadChart(url: string): Promise<ChartMarketData> {
   const response = await fetch(url, { cache: 'no-store' })
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error ?? 'Unable to load chart data.')
+  const result: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = typeof result === 'object' && result !== null && 'error' in result && typeof result.error === 'string'
+      ? result.error
+      : 'Unable to load chart data.'
+    throw new Error(message)
+  }
+  if (typeof result !== 'object' || result === null || !('candles' in result) || !Array.isArray(result.candles)) {
+    throw new Error('The market data service returned an unreadable chart.')
+  }
   return result as ChartMarketData
 }
 
-async function loadAlignment([, symbol]: readonly [string, string]) {
+type AlignmentData = {
+  frames: Partial<Record<AnalysisTimeframe, Confluence>>
+  failed: AnalysisTimeframe[]
+}
+
+async function loadAlignment([, symbol]: readonly [string, string]): Promise<AlignmentData> {
   const settled = await Promise.allSettled(
     ALIGNMENT_TIMEFRAMES.map(item => loadChart(`/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${item.value}`)),
   )
-  const output: Partial<Record<AnalysisTimeframe, Confluence>> = {}
+  const frames: Partial<Record<AnalysisTimeframe, Confluence>> = {}
+  const failed: AnalysisTimeframe[] = []
   settled.forEach((result, index) => {
-    if (result.status !== 'fulfilled') return
-    output[ALIGNMENT_TIMEFRAMES[index].value] = computeConfluence(result.value.candles, analyzeSmartMoney(result.value.candles))
+    const timeframe = ALIGNMENT_TIMEFRAMES[index].value
+    if (result.status !== 'fulfilled') {
+      failed.push(timeframe)
+      return
+    }
+    frames[timeframe] = computeConfluence(result.value.candles, analyzeSmartMoney(result.value.candles))
   })
-  return output
+  return { frames, failed }
 }
 
 const toneText: Record<ConfluenceTone, string> = {
@@ -78,8 +97,8 @@ export function MarketConfluencePanel({
   onTimeframeChange: (timeframe: AnalysisTimeframe) => void
 }) {
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
-  const { data, isLoading } = useSWR<ChartMarketData>(chartUrl, loadChart, { refreshInterval: 15_000, dedupingInterval: 4000 })
-  const { data: alignment } = useSWR(['alignment', symbol] as const, loadAlignment, { refreshInterval: 60_000, dedupingInterval: 30_000 })
+  const { data, error, isLoading, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, { refreshInterval: 20_000, dedupingInterval: 4000 })
+  const { data: alignment, error: alignmentError, mutate: mutateAlignment } = useSWR(['alignment', symbol] as const, loadAlignment, { refreshInterval: 120_000, dedupingInterval: 30_000 })
 
   const confluence = useMemo(
     () => (data ? computeConfluence(data.candles, analyzeSmartMoney(data.candles)) : null),
@@ -88,7 +107,7 @@ export function MarketConfluencePanel({
 
   const alignmentSummary = useMemo(() => {
     if (!alignment) return null
-    const entries = ALIGNMENT_TIMEFRAMES.flatMap(item => (alignment[item.value]?.sufficient ? [alignment[item.value] as Confluence] : []))
+    const entries = ALIGNMENT_TIMEFRAMES.flatMap(item => (alignment.frames[item.value]?.sufficient ? [alignment.frames[item.value] as Confluence] : []))
     if (!entries.length) return null
     return {
       total: entries.length,
@@ -97,17 +116,28 @@ export function MarketConfluencePanel({
     }
   }, [alignment])
 
-  const alignmentText = alignmentSummary
+  const alignmentDirection = alignmentSummary
     ? alignmentSummary.bullish === alignmentSummary.total
-      ? 'All timeframes lean bullish.'
+      ? 'All available timeframes lean bullish.'
       : alignmentSummary.bearish === alignmentSummary.total
-        ? 'All timeframes lean bearish.'
+        ? 'All available timeframes lean bearish.'
         : alignmentSummary.bullish > alignmentSummary.bearish
-          ? `${alignmentSummary.bullish} of ${alignmentSummary.total} timeframes lean bullish.`
+          ? `${alignmentSummary.bullish} of ${alignmentSummary.total} available timeframes lean bullish.`
           : alignmentSummary.bearish > alignmentSummary.bullish
-            ? `${alignmentSummary.bearish} of ${alignmentSummary.total} timeframes lean bearish.`
-            : 'Timeframes disagree.'
-    : 'Comparing timeframes…'
+            ? `${alignmentSummary.bearish} of ${alignmentSummary.total} available timeframes lean bearish.`
+            : 'Available timeframes disagree.'
+    : null
+  const alignmentText = alignmentDirection
+    ? alignment?.failed.length
+      ? `${alignmentDirection} ${alignment.failed.length} timeframe${alignment.failed.length === 1 ? ' is' : 's are'} unavailable.`
+      : alignmentDirection
+    : alignment?.failed.length === ALIGNMENT_TIMEFRAMES.length
+      ? 'Timeframe comparison is temporarily unavailable.'
+      : alignmentError
+        ? 'Timeframe comparison could not be loaded.'
+        : alignment
+          ? 'More candles are needed to compare timeframes.'
+          : 'Comparing timeframes…'
 
   const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: data?.currency ?? 'USD', maximumFractionDigits: 2 })
 
@@ -124,7 +154,23 @@ export function MarketConfluencePanel({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
-          {isLoading && !confluence ? (
+          {data?.isStale && (
+            <p role="status" className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+              Showing cached candles from {new Date(data.updatedAt).toLocaleString()} because the provider could not refresh this chart.
+            </p>
+          )}
+          {error && data && !data.isStale && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+              <span>Could not refresh the latest chart data.</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void mutate()}>Retry</Button>
+            </div>
+          )}
+          {error && !data ? (
+            <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive">
+              <p>{error instanceof Error ? error.message : 'Unable to load chart signals.'}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void mutate()}>Retry chart data</Button>
+            </div>
+          ) : isLoading && !confluence ? (
             <div role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
               <Loader className="size-4 animate-spin text-primary" aria-hidden="true" />
               Calculating signals…
@@ -192,7 +238,7 @@ export function MarketConfluencePanel({
           <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
             <ul className="flex flex-col gap-2">
               {ALIGNMENT_TIMEFRAMES.map(item => {
-                const entry = alignment?.[item.value]
+                const entry = alignment?.frames[item.value]
                 const selected = item.value === timeframe
                 return (
                   <li key={item.value}>
@@ -212,13 +258,21 @@ export function MarketConfluencePanel({
                           <span className={cn('w-28 shrink-0 text-right text-xs font-semibold', toneText[entry.tone])}>{entry.label}</span>
                         </>
                       ) : (
-                        <span className="flex-1 text-xs text-muted-foreground">{alignment ? 'Unavailable' : 'Loading…'}</span>
+                        <span className="flex-1 text-xs text-muted-foreground">
+                          {alignment?.failed.includes(item.value) ? 'Unavailable' : alignment ? 'More candles needed' : 'Loading…'}
+                        </span>
                       )}
                     </button>
                   </li>
                 )
               })}
             </ul>
+            {(alignmentError || Boolean(alignment?.failed.length)) && (
+              <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+                <span>Timeframe data could not be loaded. Your selected chart remains available.</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => void mutateAlignment()}>Retry</Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 

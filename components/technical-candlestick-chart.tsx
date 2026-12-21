@@ -80,8 +80,16 @@ const symbolGroups = [
 
 async function loadChart(url: string): Promise<ChartMarketData> {
   const response = await fetch(url, { cache: 'no-store' })
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error ?? 'Unable to load chart data.')
+  const result: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = typeof result === 'object' && result !== null && 'error' in result && typeof result.error === 'string'
+      ? result.error
+      : 'Unable to load chart data.'
+    throw new Error(message)
+  }
+  if (typeof result !== 'object' || result === null || !('candles' in result) || !Array.isArray(result.candles)) {
+    throw new Error('The market data service returned an unreadable chart.')
+  }
   return result as ChartMarketData
 }
 
@@ -249,7 +257,7 @@ export function TechnicalCandlestickChart({
   const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(80)
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
-    refreshInterval: 5000,
+    refreshInterval: 20_000,
     revalidateOnFocus: true,
     dedupingInterval: 4000,
   })
@@ -675,9 +683,15 @@ export function TechnicalCandlestickChart({
             ))}
           </select>
           {data && <span className={`font-mono text-sm font-semibold ${change >= 0 ? 'text-primary' : 'text-destructive'}`}>{change >= 0 ? '+' : ''}{change.toFixed(2)}% <span className="font-sans font-normal text-muted-foreground">range</span></span>}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Market feed
-          </span>
+          {data?.isStale ? (
+            <span role="status" className="inline-flex items-center gap-1.5 rounded-full border border-destructive/25 bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive" title={`Last available candle data: ${new Date(data.updatedAt).toLocaleString()}`}>
+              <AlertTriangle className="size-3" aria-hidden="true" />Cached data · {new Date(data.updatedAt).toLocaleTimeString()}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
+              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Market feed
+            </span>
+          )}
           {isValidating && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader className="size-3 animate-spin" aria-hidden="true" />Updating</span>}
         </div>
         <div className="flex items-center gap-2">
@@ -705,7 +719,7 @@ export function TechnicalCandlestickChart({
                   </header>
 
                   {data && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
-                    <span className="text-xs font-medium text-muted-foreground">Latest live quote</span>
+                    <span className="text-xs font-medium text-muted-foreground">{data.isStale ? 'Latest available cached quote' : 'Latest live quote'}</span>
                     <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)}{data.category === 'metal' ? ' / troy oz' : ''}</span>
                   </div>}
 

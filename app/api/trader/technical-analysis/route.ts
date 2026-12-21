@@ -107,7 +107,11 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error('[technical-analysis] market data error:', error)
-    return NextResponse.json({ error: 'Unable to load market data right now.' }, { status: 502 })
+    const isRateLimited = error instanceof Error && /returned 429/.test(error.message)
+    return NextResponse.json(
+      { error: isRateLimited ? 'The market data provider is temporarily rate-limiting requests. Wait briefly, then retry.' : 'Unable to load market data right now.' },
+      { status: isRateLimited ? 503 : 502, headers: isRateLimited ? { 'Retry-After': '30' } : undefined },
+    )
   }
 }
 
@@ -122,7 +126,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Choose a supported symbol and timeframe.' }, { status: 400 })
     }
 
-    const market = await getChartMarketData(asset.symbol, body.timeframe)
+    let market: ChartMarketData
+    try {
+      market = await getChartMarketData(asset.symbol, body.timeframe)
+    } catch (error) {
+      console.error('[technical-analysis] selected chart unavailable:', error)
+      const isRateLimited = error instanceof Error && /returned 429/.test(error.message)
+      return NextResponse.json(
+        { error: isRateLimited ? 'Market data is temporarily rate-limited. Wait briefly and try again.' : 'Market data is temporarily unavailable for this instrument and timeframe.' },
+        { status: 503, headers: { 'Retry-After': '30' } },
+      )
+    }
     const candles = market.candles
     const closes = candles.map(candle => candle.close)
     const latest = candles[candles.length - 1]
@@ -249,9 +263,14 @@ export async function POST(request: Request) {
       confluence: confluence.sufficient ? { score: confluence.score, label: confluence.label, tone: confluence.tone } : null,
       generatedAt: new Date().toISOString(),
       source,
-      warning: source === 'live-market-fallback'
-        ? 'AI generation is temporarily unavailable. This report is calculated from the latest fetched chart candles.'
-        : undefined,
+      warning: [
+        market.isStale
+          ? `The market data provider could not refresh this chart. Showing the last available candles from ${new Date(market.updatedAt).toLocaleString()}.`
+          : null,
+        source === 'live-market-fallback'
+          ? 'AI generation is temporarily unavailable. This report is calculated from the latest fetched chart candles.'
+          : null,
+      ].filter((message): message is string => Boolean(message)).join(' ') || undefined,
     }, {
       headers: { 'Cache-Control': 'private, no-store' },
     })

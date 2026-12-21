@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, lazy, Suspense, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { authClient } from '@/lib/auth-client'
 import { getMarketOpportunities } from '@/app/actions/arbitrage'
 import { getActivationStatus } from '@/app/actions/referral'
@@ -34,7 +35,6 @@ const PassiveIncome = lazy(() => import('@/components/passive-income').then(m =>
 const TraderWallet = lazy(() => import('@/components/trader-wallet').then(m => ({ default: m.TraderWallet })))
 const TradingBot = lazy(() => import('@/components/trading-bot').then(m => ({ default: m.TradingBot })))
 const ArbitrageBotPanel = lazy(() => import('@/components/arbitrage-bot-panel').then(m => ({ default: m.ArbitrageBotPanel })))
-const TechnicalAnalysisTab = lazy(() => import('@/components/technical-analysis-tab').then(m => ({ default: m.TechnicalAnalysisTab })))
 const AlgoBotScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.AlgoBotScreener })))
 
 const TabLoader = () => (
@@ -42,6 +42,11 @@ const TabLoader = () => (
     <Loader aria-hidden="true" className="size-5 animate-spin text-primary" />
     <span className="sr-only">Loading section</span>
   </div>
+)
+
+const TechnicalAnalysisTab = dynamic(
+  () => import('@/components/technical-analysis-tab').then(module => module.TechnicalAnalysisTab),
+  { ssr: false, loading: TabLoader },
 )
 
 type Opportunity = Awaited<ReturnType<typeof getMarketOpportunities>>[number]

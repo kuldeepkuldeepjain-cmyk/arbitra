@@ -10,7 +10,7 @@ export function Hero() {
   return (
     <section aria-labelledby="hero-title" className="landing-hero px-4 pb-14 pt-24 sm:px-6 sm:pb-20 sm:pt-28 lg:pb-24 lg:pt-32">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(28rem,1.05fr)] lg:gap-16">
-        <div className="flex flex-col items-start">
+        <div className="hero-copy flex flex-col items-start">
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground shadow-sm">
             <span className="size-2 rounded-full bg-brand-primary" aria-hidden="true" />
             Crypto arbitrage workspace
@@ -38,7 +38,7 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-hero-line bg-hero-surface text-hero-foreground shadow-2xl shadow-brand-primary/15 ring-1 ring-hero-line">
+        <div className="hero-preview overflow-hidden rounded-2xl border border-hero-line bg-hero-surface text-hero-foreground shadow-2xl shadow-brand-primary/15 ring-1 ring-hero-line">
           <div className="flex items-center justify-between gap-4 border-b border-hero-line px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <GitCompareArrows className="size-4 shrink-0 text-hero-accent" aria-hidden="true" />

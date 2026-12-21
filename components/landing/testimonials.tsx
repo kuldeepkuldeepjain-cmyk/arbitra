@@ -11,7 +11,7 @@ const testimonials = [
     avatar: 'MC',
     stars: 5,
     text: 'AlgoBot found a 1.3% net spread on SOL within 2 minutes of me signing up. The AI scoring is genuinely impressive — it flagged a liquidity risk I would have missed manually.',
-    accent: '#00D4FF',
+    accent: '#1F5F93',
   },
   {
     name: 'Priya Nair',
@@ -20,7 +20,7 @@ const testimonials = [
     avatar: 'PN',
     stars: 5,
     text: "The fee estimator alone is worth the subscription. Finally a tool that shows me the REAL net spread after withdrawal fees and gas — not the fake headline number other tools show.",
-    accent: '#6C63FF',
+    accent: '#1F5F93',
   },
   {
     name: 'Alex Roth',
@@ -29,7 +29,7 @@ const testimonials = [
     avatar: 'AR',
     stars: 5,
     text: "The Bloomberg Terminal of crypto arbitrage. I use it every morning for my market brief. The historical charts and cross-exchange comparison are the best I've seen in any tool.",
-    accent: '#00FF99',
+    accent: '#1F5F93',
   },
   {
     name: 'Sofia Marchetti',
@@ -38,7 +38,7 @@ const testimonials = [
     avatar: 'SM',
     stars: 5,
     text: "The API integration let me plug AlgoBot data straight into my execution system. Sub-50ms latency is real — I measured it. The role-based access control is perfect for our team.",
-    accent: '#00D4FF',
+    accent: '#1F5F93',
   },
   {
     name: 'James Okafor',
@@ -47,7 +47,7 @@ const testimonials = [
     avatar: 'JO',
     stars: 5,
     text: "Telegram alerts are a game changer. I set a 0.8% minimum net spread filter and now I only get notified for opportunities worth acting on. Zero noise.",
-    accent: '#6C63FF',
+    accent: '#1F5F93',
   },
   {
     name: 'Yuki Tanaka',
@@ -56,14 +56,14 @@ const testimonials = [
     avatar: 'YT',
     stars: 5,
     text: 'Switched from a competitor and never looked back. The UI is light years ahead — dark mode, glass cards, smooth animations. Feels like using a premium product. Because it is.',
-    accent: '#00FF99',
+    accent: '#1F5F93',
   },
 ]
 
 export function Testimonials() {
   return (
     <section className="py-28 relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#00FF99]/15 to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#1F5F93]/15 to-transparent" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <motion.div
@@ -73,13 +73,13 @@ export function Testimonials() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00FF99]/20 bg-[#00FF99]/5 text-[#00FF99] text-xs font-medium mb-4">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-primary/30 bg-accent px-3 py-1.5 text-xs font-medium text-brand-strong">
             Trusted by 3,200+ traders
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 text-balance">
+          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4 text-balance">
             Traders Love AlgoBot
           </h2>
-          <p className="text-[#98A2B3] text-lg max-w-xl mx-auto">
+          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
             From quant funds to independent traders — real results from real users.
           </p>
         </motion.div>
@@ -92,7 +92,7 @@ export function Testimonials() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: (i % 3) * 0.1 }}
-              className="relative p-6 rounded-2xl border border-white/[0.06] bg-[#0E1324]/70 backdrop-blur-sm group overflow-hidden"
+              className="relative p-6 rounded-2xl border border-border bg-card/70 backdrop-blur-sm group overflow-hidden"
             >
               {/* Glow top edge */}
               <div
@@ -103,11 +103,11 @@ export function Testimonials() {
               {/* Stars */}
               <div className="flex gap-1 mb-4">
                 {Array.from({ length: t.stars }).map((_, si) => (
-                  <Star key={si} className="w-3.5 h-3.5 fill-[#00FF99] text-[#00FF99]" />
+                  <Star key={si} className="h-3.5 w-3.5 fill-brand-primary text-brand-strong" />
                 ))}
               </div>
 
-              <p className="text-sm text-[#98A2B3] leading-relaxed mb-6 italic">
+              <p className="text-sm text-muted-foreground leading-relaxed mb-6 italic">
                 &ldquo;{t.text}&rdquo;
               </p>
 
@@ -120,10 +120,10 @@ export function Testimonials() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <p className="text-sm font-semibold text-white truncate">{t.name}</p>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#00D4FF] flex-shrink-0" />
+                    <p className="text-sm font-semibold text-foreground truncate">{t.name}</p>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-brand-strong flex-shrink-0" />
                   </div>
-                  <p className="text-xs text-[#98A2B3] truncate">
+                  <p className="text-xs text-muted-foreground truncate">
                     {t.role} · {t.company}
                   </p>
                 </div>

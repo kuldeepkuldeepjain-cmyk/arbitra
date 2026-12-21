@@ -5,7 +5,7 @@ import { Hero } from '@/components/landing/hero'
 // Skeleton placeholder shown while below-fold sections load
 function SectionSkeleton({ height = 'h-64' }: { height?: string }) {
   return (
-    <div className={`w-full ${height} bg-white/[0.02] animate-pulse`} />
+    <div className={`w-full ${height} bg-muted animate-pulse`} />
   )
 }
 

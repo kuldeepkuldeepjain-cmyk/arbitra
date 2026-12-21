@@ -54,30 +54,30 @@ export default function AuditLogsClient() {
         <Button
           onClick={() => router.push('/admin')}
           variant="ghost"
-          className="text-slate-300 hover:text-white"
+          className="text-foreground hover:text-foreground"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Admin
         </Button>
         <div>
-          <h1 className="text-3xl font-bold text-white">Audit Logs</h1>
-          <p className="text-slate-400 mt-1">System activity and user action history</p>
+          <h1 className="text-3xl font-bold text-foreground">Audit Logs</h1>
+          <p className="text-muted-foreground mt-1">System activity and user action history</p>
         </div>
       </div>
 
       {/* Filters */}
-      <Card className="bg-slate-800/50 backdrop-blur border-slate-700/50 p-6 mb-6">
+      <Card className="bg-muted/50 backdrop-blur border-border/50 p-6 mb-6">
         <div className="flex items-center gap-2 mb-4">
-          <Filter className="w-5 h-5 text-slate-400" />
-          <h3 className="font-semibold text-white">Filter by Action</h3>
+          <Filter className="w-5 h-5 text-muted-foreground" />
+          <h3 className="font-semibold text-foreground">Filter by Action</h3>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setFilterAction('')}
             className={`px-3 py-1 rounded text-sm transition-colors ${
               filterAction === ''
-                ? 'bg-blue-500 text-white'
-                : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                ? 'bg-blue-500 text-foreground'
+                : 'bg-muted text-foreground hover:bg-muted'
             }`}
           >
             All Actions
@@ -88,8 +88,8 @@ export default function AuditLogsClient() {
               onClick={() => setFilterAction(action)}
               className={`px-3 py-1 rounded text-sm transition-colors ${
                 filterAction === action
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                  ? 'bg-blue-500 text-foreground'
+                  : 'bg-muted text-foreground hover:bg-muted'
               }`}
             >
               {action}
@@ -99,47 +99,47 @@ export default function AuditLogsClient() {
       </Card>
 
       {/* Logs Table */}
-      <Card className="bg-slate-800/50 backdrop-blur border-slate-700/50 overflow-hidden">
+      <Card className="bg-muted/50 backdrop-blur border-border/50 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-slate-400">Loading audit logs...</div>
+          <div className="p-8 text-center text-muted-foreground">Loading audit logs...</div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">No audit logs found</div>
+          <div className="p-8 text-center text-muted-foreground">No audit logs found</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-700/50 bg-slate-900/20">
-                  <th className="px-6 py-3 text-left font-semibold text-slate-300">
+                <tr className="border-b border-border/50 bg-card/20">
+                  <th className="px-6 py-3 text-left font-semibold text-foreground">
                     Timestamp
                   </th>
-                  <th className="px-6 py-3 text-left font-semibold text-slate-300">User ID</th>
-                  <th className="px-6 py-3 text-left font-semibold text-slate-300">Action</th>
-                  <th className="px-6 py-3 text-left font-semibold text-slate-300">Resource</th>
-                  <th className="px-6 py-3 text-left font-semibold text-slate-300">Details</th>
-                  <th className="px-6 py-3 text-left font-semibold text-slate-300">IP Address</th>
+                  <th className="px-6 py-3 text-left font-semibold text-foreground">User ID</th>
+                  <th className="px-6 py-3 text-left font-semibold text-foreground">Action</th>
+                  <th className="px-6 py-3 text-left font-semibold text-foreground">Resource</th>
+                  <th className="px-6 py-3 text-left font-semibold text-foreground">Details</th>
+                  <th className="px-6 py-3 text-left font-semibold text-foreground">IP Address</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredLogs.map((log, idx) => (
-                  <tr key={idx} className="border-b border-slate-700/30 hover:bg-slate-700/20">
-                    <td className="px-6 py-4 text-slate-400">
+                  <tr key={idx} className="border-b border-border/30 hover:bg-muted/20">
+                    <td className="px-6 py-4 text-muted-foreground">
                       {log.createdAt
                         ? new Date(log.createdAt).toLocaleString()
                         : 'Unknown'}
                     </td>
-                    <td className="px-6 py-4 text-slate-300 font-mono text-xs break-all">
+                    <td className="px-6 py-4 text-foreground font-mono text-xs break-all">
                       {log.userId.slice(0, 12)}...
                     </td>
                     <td className="px-6 py-4">
-                      <span className="px-2 py-1 rounded bg-amber-500/20 text-amber-300 text-xs font-semibold">
+                      <span className="px-2 py-1 rounded bg-amber-500/20 text-amber-700 text-xs font-semibold">
                         {log.action}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-300">{log.resource}</td>
-                    <td className="px-6 py-4 text-slate-400 text-xs">
+                    <td className="px-6 py-4 text-foreground">{log.resource}</td>
+                    <td className="px-6 py-4 text-muted-foreground text-xs">
                       {log.details ? JSON.stringify(log.details).slice(0, 50) : '—'}
                     </td>
-                    <td className="px-6 py-4 text-slate-400 text-xs">{log.ipAddress || '—'}</td>
+                    <td className="px-6 py-4 text-muted-foreground text-xs">{log.ipAddress || '—'}</td>
                   </tr>
                 ))}
               </tbody>

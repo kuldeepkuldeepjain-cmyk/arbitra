@@ -8,6 +8,7 @@ import { getActivationStatus } from '@/app/actions/referral'
 import { getDepositAddresses, submitFundRequest, getMyFundRequests } from '@/app/actions/deposits'
 import { getWalletSummary, getWalletBalanceFast } from '@/app/actions/wallet'
 
+import { AlgoBotLogo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -87,15 +88,15 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
 ]
 
 const NETWORK_META: Record<Network, { color: string; bg: string; border: string; chain: string }> = {
-  TRC20: { color: 'text-red-400', bg: 'bg-red-500/10', border: 'border-red-500/30', chain: 'TRON Network' },
-  BEP20: { color: 'text-yellow-400', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', chain: 'BNB Smart Chain' },
-  ERC20: { color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/30', chain: 'Ethereum Network' },
+  TRC20: { color: 'text-red-700', bg: 'bg-red-500/10', border: 'border-red-500/30', chain: 'TRON Network' },
+  BEP20: { color: 'text-yellow-700', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', chain: 'BNB Smart Chain' },
+  ERC20: { color: 'text-blue-700', bg: 'bg-blue-500/10', border: 'border-blue-500/30', chain: 'Ethereum Network' },
 }
 
 const STATUS_META = {
-  pending:   { icon: Clock,          color: 'text-yellow-400', bg: 'bg-yellow-500/10 border-yellow-500/20',  label: 'Pending Review' },
-  confirmed: { icon: CheckCircle2,   color: 'text-green-400',  bg: 'bg-green-500/10 border-green-500/20',   label: 'Confirmed' },
-  rejected:  { icon: XCircle,        color: 'text-red-400',    bg: 'bg-red-500/10 border-red-500/20',       label: 'Rejected' },
+  pending:   { icon: Clock,          color: 'text-yellow-700', bg: 'bg-yellow-500/10 border-yellow-500/20',  label: 'Pending Review' },
+  confirmed: { icon: CheckCircle2,   color: 'text-green-700',  bg: 'bg-green-500/10 border-green-500/20',   label: 'Confirmed' },
+  rejected:  { icon: XCircle,        color: 'text-red-700',    bg: 'bg-red-500/10 border-red-500/20',       label: 'Rejected' },
 }
 
 export function TraderClient({ user, isActivated, createdAt, paperOnly = false }: { user: { id: string; name?: string | null; email?: string }; isActivated: boolean; createdAt: string; paperOnly?: boolean }) {
@@ -316,16 +317,16 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2">
-                <img src="/algobot-logo.png" alt="AlgoBot" className="h-8 w-auto max-w-[92px] shrink-0 object-contain sm:h-9 sm:max-w-[132px]" />
+                <AlgoBotLogo size="sm" />
                 <div className="hidden sm:block">
-                  <p className="text-white font-bold text-sm leading-none tracking-tight">AlgoBot</p>
-                  <p className="text-slate-500 text-[10px] leading-none mt-0.5 font-medium">TRADING TERMINAL</p>
+                  <p className="text-foreground font-bold text-sm leading-none tracking-tight">AlgoBot</p>
+                  <p className="text-muted-foreground text-[10px] leading-none mt-0.5 font-medium">TRADING TERMINAL</p>
                 </div>
               </div>
             </div>
             <div className={`hidden md:flex items-center gap-1.5 px-2 py-1 rounded-md border ${paperOnly ? 'bg-blue-500/10 border-blue-500/20' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${paperOnly ? 'bg-blue-400' : 'bg-emerald-400 animate-pulse'}`} />
-              <span className={`text-[10px] font-semibold tracking-wide ${paperOnly ? 'text-blue-300' : 'text-emerald-400'}`}>{paperOnly ? 'PAPER TEST' : 'LIVE'}</span>
+              <span className={`text-[10px] font-semibold tracking-wide ${paperOnly ? 'text-blue-700' : 'text-emerald-700'}`}>{paperOnly ? 'PAPER TEST' : 'LIVE'}</span>
             </div>
           </div>
 
@@ -374,12 +375,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
             >
               <Bot aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
               <span className="hidden text-[9px] font-bold uppercase leading-none tracking-wide text-primary sm:block">Activate</span>
-              <span className="text-[10px] font-bold leading-none text-white">INR</span>
+              <span className="text-[10px] font-bold leading-none text-foreground">INR</span>
               {activationStatus?.latestFee && (() => {
                 const feeStatus = activationStatus.latestFee.status
                 const active = feeStatus === 'confirmed' && hasActiveBotAccess
                 return (
-                  <span className={`hidden md:inline-flex rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase leading-none tracking-wide ${active ? 'bg-emerald-400/20 text-emerald-300' : feeStatus === 'rejected' ? 'bg-red-400/20 text-red-300' : 'bg-amber-400/20 text-amber-300'}`}>
+                  <span className={`hidden md:inline-flex rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase leading-none tracking-wide ${active ? 'bg-emerald-400/20 text-emerald-700' : feeStatus === 'rejected' ? 'bg-red-400/20 text-red-700' : 'bg-amber-400/20 text-amber-700'}`}>
                     {feeStatus === 'confirmed' ? active ? 'Active' : 'Expired' : feeStatus === 'rejected' ? 'Rejected' : 'Pending'}
                   </span>
                 )
@@ -399,7 +400,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-800 transition-colors text-xs"
+              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-xs"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:block">Sign Out</span>
@@ -408,14 +409,14 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
         </div>
 
         {/* ── Live market ticker bar (mobile + tablet) ── */}
-        <div className="lg:hidden border-t border-slate-800/60 bg-slate-900/40 overflow-x-auto scrollbar-none">
+        <div className="lg:hidden border-t border-border/60 bg-card/40 overflow-x-auto scrollbar-none">
           <MarketTicker variant="mobile" />
         </div>
 
       </header>
 
       {paperOnly && (
-        <div role="status" className="border-b border-blue-500/20 bg-blue-500/5 px-4 py-2.5 text-sm text-blue-200">
+        <div role="status" className="border-b border-blue-500/20 bg-blue-500/5 px-4 py-2.5 text-sm text-blue-700">
           Paper-only preview: this account and its trades use the isolated test database. No exchange orders or transfers can be sent.
         </div>
       )}
@@ -430,21 +431,21 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
         const expired = approved && !active
         const statusLabel = active ? 'Active' : expired ? 'Expired' : feeStatus === 'rejected' ? 'Action required' : 'Pending review'
         return (
-          <button type="button" onClick={() => setActiveTab('activation')} className="w-full border-b border-slate-800/80 bg-slate-900/50 px-4 py-2.5 text-left transition-colors hover:bg-slate-800/60">
+          <button type="button" onClick={() => setActiveTab('activation')} className="w-full border-b border-border/80 bg-card/50 px-4 py-2.5 text-left transition-colors hover:bg-muted/60">
             <div className="mx-auto flex max-w-screen-2xl items-center gap-3">
               <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${active ? 'border-emerald-400/30 bg-emerald-400/10' : feeStatus === 'rejected' ? 'border-red-400/30 bg-red-400/10' : 'border-amber-400/30 bg-amber-400/10'}`}>
-                {active ? <CheckCircle2 className="size-4 text-emerald-300" /> : feeStatus === 'rejected' ? <XCircle className="size-4 text-red-300" /> : <Clock className="size-4 text-amber-300" />}
+                {active ? <CheckCircle2 className="size-4 text-emerald-700" /> : feeStatus === 'rejected' ? <XCircle className="size-4 text-red-700" /> : <Clock className="size-4 text-amber-700" />}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-xs font-semibold text-slate-300">Bot access</span>
-                  <span className={`text-sm font-bold ${active ? 'text-emerald-300' : feeStatus === 'rejected' ? 'text-red-300' : 'text-amber-300'}`}>{statusLabel}</span>
-                  <span className="text-xs text-slate-600">·</span>
-                  <span className="text-xs text-slate-400">{planLabel} plan</span>
+                  <span className="text-xs font-semibold text-foreground">Bot access</span>
+                  <span className={`text-sm font-bold ${active ? 'text-emerald-700' : feeStatus === 'rejected' ? 'text-red-700' : 'text-amber-700'}`}>{statusLabel}</span>
+                  <span className="text-xs text-muted-foreground">·</span>
+                  <span className="text-xs text-muted-foreground">{planLabel} plan</span>
                 </div>
-                {approved && activationStatus.remainingDays !== null && <p className="mt-0.5 text-[11px] text-slate-500">{expired ? 'Expired' : 'Expires'} {activationStatus.activationExpiresAt ? new Date(activationStatus.activationExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'soon'} <span className="text-slate-600">·</span> <span className={active ? 'text-emerald-300' : 'text-amber-300'}>{expired ? 'Renew to restore bot access' : `${activationStatus.remainingDays} days remaining`}</span></p>}
+                {approved && activationStatus.remainingDays !== null && <p className="mt-0.5 text-[11px] text-muted-foreground">{expired ? 'Expired' : 'Expires'} {activationStatus.activationExpiresAt ? new Date(activationStatus.activationExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'soon'} <span className="text-muted-foreground">·</span> <span className={active ? 'text-emerald-700' : 'text-amber-700'}>{expired ? 'Renew to restore bot access' : `${activationStatus.remainingDays} days remaining`}</span></p>}
               </div>
-              <span className="hidden shrink-0 text-xs font-medium text-slate-500 sm:block">View activation</span>
+              <span className="hidden shrink-0 text-xs font-medium text-muted-foreground sm:block">View activation</span>
             </div>
           </button>
         )
@@ -727,12 +728,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-amber-400 animate-spin" />
                   <div className="absolute inset-2 rounded-full border-2 border-transparent border-t-amber-500/40 animate-spin" style={{ animationDirection: 'reverse', animationDuration: '0.8s' }} />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Activity className="w-5 h-5 text-amber-400" />
+                    <Activity className="w-5 h-5 text-amber-700" />
                   </div>
                 </div>
                 <div className="text-center">
-                  <p className="text-white font-semibold">Scanning Markets...</p>
-                  <p className="text-slate-500 text-sm mt-1">Fetching live prices from 12+ exchanges</p>
+                  <p className="text-foreground font-semibold">Scanning Markets...</p>
+                  <p className="text-muted-foreground text-sm mt-1">Fetching live prices from 12+ exchanges</p>
                 </div>
               </div>
             )}
@@ -757,7 +758,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                       value: `${stats.avgProfit.toFixed(2)}%`,
                       sub: 'after estimated fees',
                       icon: BarChart3,
-                      accent: 'text-emerald-400',
+                      accent: 'text-emerald-700',
                       glow: 'shadow-emerald-500/10',
                       border: 'border-emerald-500/15',
                     },
@@ -775,7 +776,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                       value: `+$${((stats.topProfit / 100) * 1000).toFixed(2)}`,
                       sub: 'before slippage',
                       icon: Sparkles,
-                      accent: 'text-emerald-400',
+                      accent: 'text-emerald-700',
                       glow: 'shadow-emerald-500/10',
                       border: 'border-emerald-500/15',
                     },
@@ -783,11 +784,11 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     <div key={label} className={`relative overflow-hidden rounded-xl border bg-card p-3 shadow-lg sm:p-4 ${border} ${glow}`}>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-slate-500 text-[10px] sm:text-xs font-medium uppercase tracking-wider leading-none">{label}</p>
+                          <p className="text-muted-foreground text-[10px] sm:text-xs font-medium uppercase tracking-wider leading-none">{label}</p>
                           <p className={`${accent} font-bold text-xl sm:text-2xl font-mono mt-1.5 leading-none`}>{value}</p>
-                          <p className="text-slate-600 text-[10px] mt-1">{sub}</p>
+                          <p className="text-muted-foreground text-[10px] mt-1">{sub}</p>
                         </div>
-                        <div className={`p-1.5 rounded-lg bg-slate-800/80 shrink-0`}>
+                        <div className={`p-1.5 rounded-lg bg-muted/80 shrink-0`}>
                           <Icon className={`w-4 h-4 ${accent}`} />
                         </div>
                       </div>
@@ -821,7 +822,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                 {/* Search + Rescan toolbar */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="relative min-w-0 flex-1">
-                    <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                    <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <label className="sr-only" htmlFor="market-scanner-search">Search opportunities</label>
                     <input
                       id="market-scanner-search"
@@ -829,7 +830,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                       value={searchQuery}
                       onChange={e => { setSearchQuery(e.target.value); setOppPage(0) }}
                       placeholder="Search coin or exchange..."
-                      className="w-full rounded-lg border border-slate-800 bg-slate-900 py-2 pl-9 pr-4 text-sm text-white placeholder-slate-600 transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-4 text-sm text-foreground placeholder-muted-foreground transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                   <button
@@ -841,7 +842,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                       showFilters || activeFilterCount > 0
                         ? 'border-primary/40 bg-primary/10 text-primary'
-                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
+                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     <Filter aria-hidden="true" className="size-4" />
@@ -860,38 +861,38 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   {activeFilterCount > 0 && (
                     <button
                       onClick={() => { setSearchQuery(''); setMinProfit(0); setSelectedBuyExchanges([]); setSelectedSellExchanges([]); setSelectedRisks([]); setMinVolume(0); setOppPage(0) }}
-                      className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-white transition-colors shrink-0"
+                      className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0"
                     >
                       <X className="w-3.5 h-3.5" /> Clear
                     </button>
                   )}
                 </div>
                 {lastUpdated && (
-                  <p className="text-slate-500 text-xs" aria-live="polite">
+                  <p className="text-muted-foreground text-xs" aria-live="polite">
                     Scan snapshot · {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                   </p>
                 )}
 
                 {showFilters && (
-              <Card id="market-scanner-filters" aria-label="Market opportunity filters" className="space-y-4 border-slate-800 bg-slate-900 p-4">
+              <Card id="market-scanner-filters" aria-label="Market opportunity filters" className="space-y-4 border-border bg-card p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   {/* Min Net Profit */}
                   <div>
-                    <label className="text-xs text-slate-400 mb-1.5 block font-medium">Min Net Profit %</label>
+                    <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Min Net Profit %</label>
                     <input
                       type="number"
                       min="0"
                       step="0.1"
                       value={minProfit}
                       onChange={e => { setMinProfit(parseFloat(e.target.value) || 0); setOppPage(0) }}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 text-white rounded-lg text-sm focus:outline-none focus:border-amber-500/50"
+                      className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-sm focus:outline-none focus:border-amber-500/50"
                       placeholder="0.0"
                     />
                   </div>
 
                   {/* Risk Level */}
                   <div>
-                    <label className="text-xs text-slate-400 mb-1.5 block font-medium">Risk Level</label>
+                    <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Risk Level</label>
                     <div className="flex gap-1.5">
                       {['Low', 'Medium', 'High'].map(risk => (
                         <button
@@ -907,11 +908,11 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                           className={`flex-1 px-2.5 py-1.5 rounded text-xs font-medium transition-colors ${
                             selectedRisks.includes(risk)
                               ? risk === 'Low'
-                                ? 'bg-green-500/30 border border-green-500/50 text-green-300'
+                                ? 'bg-green-500/30 border border-green-500/50 text-green-700'
                                 : risk === 'Medium'
-                                  ? 'bg-amber-500/30 border border-amber-500/50 text-amber-300'
-                                  : 'bg-red-500/30 border border-red-500/50 text-red-300'
-                              : 'bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-300'
+                                  ? 'bg-amber-500/30 border border-amber-500/50 text-amber-700'
+                                  : 'bg-red-500/30 border border-red-500/50 text-red-700'
+                              : 'bg-muted border border-border text-muted-foreground hover:text-foreground'
                           }`}
                         >
                           {risk}
@@ -922,11 +923,11 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
                   {/* Min Volume */}
                   <div>
-                    <label className="text-xs text-slate-400 mb-1.5 block font-medium">Min Volume 24h</label>
+                    <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Min Volume 24h</label>
                     <select
                       value={minVolume}
                       onChange={e => { setMinVolume(parseFloat(e.target.value) || 0); setOppPage(0) }}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 text-white rounded-lg text-sm focus:outline-none focus:border-amber-500/50"
+                      className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-sm focus:outline-none focus:border-amber-500/50"
                     >
                       <option value="0">Any</option>
                       <option value="1000000">$1M+</option>
@@ -939,8 +940,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
                   {/* Buy Exchange */}
                   <div>
-                    <p className="mb-1.5 text-xs font-medium text-slate-400">Buy from</p>
-                    <div role="group" aria-label="Filter by buy exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/40 p-2">
+                    <p className="mb-1.5 text-xs font-medium text-muted-foreground">Buy from</p>
+                    <div role="group" aria-label="Filter by buy exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-background/40 p-2">
                       {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
                         const selected = selectedBuyExchanges.includes(exchange)
                         return (
@@ -952,7 +953,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                               setSelectedBuyExchanges(prev => selected ? prev.filter(item => item !== exchange) : [...prev, exchange])
                               setOppPage(0)
                             }}
-                            className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary/50 bg-primary/15 text-primary' : 'border-transparent bg-slate-800 text-slate-400 hover:border-slate-700 hover:text-white'}`}
+                            className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary/50 bg-primary/15 text-primary' : 'border-transparent bg-muted text-muted-foreground hover:border-border hover:text-foreground'}`}
                           >
                             {exchange}
                           </button>
@@ -963,8 +964,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
                   {/* Sell Exchange */}
                   <div>
-                    <p className="mb-1.5 text-xs font-medium text-slate-400">Sell to</p>
-                    <div role="group" aria-label="Filter by sell exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/40 p-2">
+                    <p className="mb-1.5 text-xs font-medium text-muted-foreground">Sell to</p>
+                    <div role="group" aria-label="Filter by sell exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-background/40 p-2">
                       {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
                         const selected = selectedSellExchanges.includes(exchange)
                         return (
@@ -976,7 +977,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                               setSelectedSellExchanges(prev => selected ? prev.filter(item => item !== exchange) : [...prev, exchange])
                               setOppPage(0)
                             }}
-                            className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary/50 bg-primary/15 text-primary' : 'border-transparent bg-slate-800 text-slate-400 hover:border-slate-700 hover:text-white'}`}
+                            className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary/50 bg-primary/15 text-primary' : 'border-transparent bg-muted text-muted-foreground hover:border-border hover:text-foreground'}`}
                           >
                             {exchange}
                           </button>
@@ -989,19 +990,19 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
             )}
 
             {/* Opportunities Table */}
-            <Card className="bg-slate-900 border-slate-800 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-2">
+            <Card className="bg-card border-border overflow-hidden">
+              <div className="px-5 py-4 border-b border-border flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-amber-400" />
+                  <Activity className="w-4 h-4 text-amber-700" />
                   <span className="text-foreground font-semibold">Arbitrage opportunities</span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5">
                     <span className="size-1.5 rounded-full bg-primary" />
                     <span className="text-xs font-semibold text-primary">SCAN SNAPSHOT</span>
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-slate-400">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span aria-live="polite">{filtered.length} matches</span>
-                  {activeFilterCount > 0 && <span className="text-slate-600">of {opportunities.length}</span>}
+                  {activeFilterCount > 0 && <span className="text-muted-foreground">of {opportunities.length}</span>}
                 </div>
               </div>
 
@@ -1030,8 +1031,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
               {loadingOpps ? (
                 <div className="p-12 text-center">
-                  <RefreshCw className="w-7 h-7 text-amber-400 animate-spin mx-auto mb-3" />
-                  <p className="text-slate-500">Scanning exchanges...</p>
+                  <RefreshCw className="w-7 h-7 text-amber-700 animate-spin mx-auto mb-3" />
+                  <p className="text-muted-foreground">Scanning exchanges...</p>
                 </div>
               ) : (
                 <>
@@ -1039,7 +1040,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   <div className={filtered.length > 0 ? 'hidden md:block overflow-x-auto' : 'hidden'}>
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-slate-800 bg-slate-950/40">
+                        <tr className="border-b border-border bg-background/40">
                           {([
                             { label: 'Symbol', key: 'symbol' as SortKey },
                             { label: 'Buy Exchange', key: null },
@@ -1057,16 +1058,16 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                               {key ? (
                                 <button
                                   onClick={() => handleSort(key)}
-                                  className="flex items-center gap-1 text-slate-500 hover:text-white text-xs uppercase tracking-wider font-semibold transition-colors"
+                                  className="flex items-center gap-1 text-muted-foreground hover:text-foreground text-xs uppercase tracking-wider font-semibold transition-colors"
                                 >
                                   {label}
                                   <span className="flex flex-col -space-y-0.5">
-                                    <ChevronUp className={`w-3 h-3 ${sortKey === key && sortDir === 'asc' ? 'text-amber-400' : 'text-slate-700'}`} />
-                                    <ChevronDown className={`w-3 h-3 ${sortKey === key && sortDir === 'desc' ? 'text-amber-400' : 'text-slate-700'}`} />
+                                    <ChevronUp className={`w-3 h-3 ${sortKey === key && sortDir === 'asc' ? 'text-amber-700' : 'text-foreground'}`} />
+                                    <ChevronDown className={`w-3 h-3 ${sortKey === key && sortDir === 'desc' ? 'text-amber-700' : 'text-foreground'}`} />
                                   </span>
                                 </button>
                               ) : (
-                                <span className="text-slate-500 text-xs uppercase tracking-wider font-semibold">{label}</span>
+                                <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">{label}</span>
                               )}
                             </th>
                           ))}
@@ -1074,36 +1075,36 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                       </thead>
                       <tbody>
                         {paginated.map((opp, i) => {
-                          const riskColor = opp.risk === 'Low' ? 'text-green-400 bg-green-400/10' : opp.risk === 'Medium' ? 'text-amber-400 bg-amber-400/10' : 'text-red-400 bg-red-400/10'
+                          const riskColor = opp.risk === 'Low' ? 'text-green-700 bg-green-400/10' : opp.risk === 'Medium' ? 'text-amber-700 bg-amber-400/10' : 'text-red-700 bg-red-400/10'
                           const RiskIcon = opp.risk === 'Low' ? Shield : AlertTriangle
                           return (
-                            <tr key={opp.id} className={`border-b border-slate-800/60 hover:bg-slate-800/30 transition-colors ${i % 2 === 0 ? '' : 'bg-slate-900/30'}`}>
+                            <tr key={opp.id} className={`border-b border-border/60 hover:bg-muted/30 transition-colors ${i % 2 === 0 ? '' : 'bg-card/30'}`}>
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-bold text-white">{opp.symbol}</span>
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-400">
+                                  <span className="font-bold text-foreground">{opp.symbol}</span>
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">
                                     {opp.category.toUpperCase()}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-4 py-3 text-slate-300 font-medium">{opp.buyExchange}</td>
-                              <td className="px-4 py-3 text-slate-400 font-mono text-xs">{formatPrice(opp.buyPrice)}</td>
-                              <td className="px-4 py-3 text-slate-300 font-medium">{opp.sellExchange}</td>
-                              <td className="px-4 py-3 text-slate-400 font-mono text-xs">{formatPrice(opp.sellPrice)}</td>
+                              <td className="px-4 py-3 text-foreground font-medium">{opp.buyExchange}</td>
+                              <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{formatPrice(opp.buyPrice)}</td>
+                              <td className="px-4 py-3 text-foreground font-medium">{opp.sellExchange}</td>
+                              <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{formatPrice(opp.sellPrice)}</td>
                               <td className="px-4 py-3 text-right"><span className="text-primary font-semibold">{opp.spread.toFixed(2)}%</span></td>
-                              <td className="px-4 py-3 text-right"><span className="text-green-400 font-bold">{opp.netProfit.toFixed(2)}%</span></td>
+                              <td className="px-4 py-3 text-right"><span className="text-green-700 font-bold">{opp.netProfit.toFixed(2)}%</span></td>
                               <td className="px-4 py-3 text-right">
-                                <span className="text-amber-400 font-bold text-sm">
+                                <span className="text-amber-700 font-bold text-sm">
                                   +${((opp.netProfit / 100) * 1000).toFixed(2)}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-right text-slate-400 text-xs">{formatVolume(opp.volume24h)}</td>
+                              <td className="px-4 py-3 text-right text-muted-foreground text-xs">{formatVolume(opp.volume24h)}</td>
                               <td className="px-4 py-3">
                                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${riskColor}`}>
                                   <RiskIcon className="w-3 h-3" />{opp.risk}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{timeAgo(opp.detectedAt)}</td>
+                              <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">{timeAgo(opp.detectedAt)}</td>
                             </tr>
                           )
                         })}
@@ -1112,56 +1113,56 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   </div>
 
                   {/* Mobile cards */}
-                  <div className={filtered.length > 0 ? 'md:hidden divide-y divide-slate-800' : 'hidden'}>
+                  <div className={filtered.length > 0 ? 'md:hidden divide-y divide-border' : 'hidden'}>
                     {paginated.map(opp => {
-                      const riskColor = opp.risk === 'Low' ? 'text-green-400 bg-green-400/10 border-green-400/20' : opp.risk === 'Medium' ? 'text-amber-400 bg-amber-400/10 border-amber-400/20' : 'text-red-400 bg-red-400/10 border-red-400/20'
+                      const riskColor = opp.risk === 'Low' ? 'text-green-700 bg-green-400/10 border-green-400/20' : opp.risk === 'Medium' ? 'text-amber-700 bg-amber-400/10 border-amber-400/20' : 'text-red-700 bg-red-400/10 border-red-400/20'
                       const RiskIcon = opp.risk === 'Low' ? Shield : AlertTriangle
                       return (
                         <div key={opp.id} className="p-4 space-y-3">
                           {/* Top row: symbol + profit */}
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-white text-base">{opp.symbol}</span>
-                              <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-400">{opp.category.toUpperCase()}</span>
+                              <span className="font-bold text-foreground text-base">{opp.symbol}</span>
+                              <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">{opp.category.toUpperCase()}</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${riskColor}`}>
                                 <RiskIcon className="w-3 h-3" />{opp.risk}
                               </span>
-                              <span className="text-green-400 font-black text-base">{opp.netProfit.toFixed(2)}%</span>
+                              <span className="text-green-700 font-black text-base">{opp.netProfit.toFixed(2)}%</span>
                             </div>
                           </div>
                           {/* Exchange route */}
                           <div className="flex items-center gap-2 text-xs">
-                            <div className="flex-1 bg-slate-800 rounded-lg px-3 py-2">
-                              <p className="text-slate-500 mb-0.5">Buy on</p>
-                              <p className="text-white font-semibold">{opp.buyExchange}</p>
-                              <p className="text-slate-400 font-mono">{formatPrice(opp.buyPrice)}</p>
+                            <div className="flex-1 bg-muted rounded-lg px-3 py-2">
+                              <p className="text-muted-foreground mb-0.5">Buy on</p>
+                              <p className="text-foreground font-semibold">{opp.buyExchange}</p>
+                              <p className="text-muted-foreground font-mono">{formatPrice(opp.buyPrice)}</p>
                             </div>
-                            <ArrowRightLeft className="w-4 h-4 text-amber-400 shrink-0" />
-                            <div className="flex-1 bg-slate-800 rounded-lg px-3 py-2">
-                              <p className="text-slate-500 mb-0.5">Sell on</p>
-                              <p className="text-white font-semibold">{opp.sellExchange}</p>
-                              <p className="text-slate-400 font-mono">{formatPrice(opp.sellPrice)}</p>
+                            <ArrowRightLeft className="w-4 h-4 text-amber-700 shrink-0" />
+                            <div className="flex-1 bg-muted rounded-lg px-3 py-2">
+                              <p className="text-muted-foreground mb-0.5">Sell on</p>
+                              <p className="text-foreground font-semibold">{opp.sellExchange}</p>
+                              <p className="text-muted-foreground font-mono">{formatPrice(opp.sellPrice)}</p>
                             </div>
                           </div>
                           {/* Stats row */}
                           <div className="flex gap-3 text-xs">
                             <div className="flex-1 text-center">
-                              <p className="text-slate-500">Spread</p>
+                              <p className="text-muted-foreground">Spread</p>
                               <p className="text-primary font-semibold">{opp.spread.toFixed(2)}%</p>
                             </div>
                             <div className="flex-1 text-center">
-                              <p className="text-slate-500">$ / $1k</p>
-                              <p className="text-amber-400 font-bold">+${((opp.netProfit / 100) * 1000).toFixed(2)}</p>
+                              <p className="text-muted-foreground">$ / $1k</p>
+                              <p className="text-amber-700 font-bold">+${((opp.netProfit / 100) * 1000).toFixed(2)}</p>
                             </div>
                             <div className="flex-1 text-center">
-                              <p className="text-slate-500">Volume</p>
-                              <p className="text-slate-300 font-medium">{formatVolume(opp.volume24h)}</p>
+                              <p className="text-muted-foreground">Volume</p>
+                              <p className="text-foreground font-medium">{formatVolume(opp.volume24h)}</p>
                             </div>
                             <div className="flex-1 text-center">
-                              <p className="text-slate-500">Detected</p>
-                              <p className="text-slate-400">{timeAgo(opp.detectedAt)}</p>
+                              <p className="text-muted-foreground">Detected</p>
+                              <p className="text-muted-foreground">{timeAgo(opp.detectedAt)}</p>
                             </div>
                           </div>
                         </div>
@@ -1171,8 +1172,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
                   {/* Pagination */}
                   {totalPages > 1 && (
-                    <div className="px-4 sm:px-5 py-3 border-t border-slate-800 flex items-center justify-between">
-                      <span className="text-slate-500 text-sm">
+                    <div className="px-4 sm:px-5 py-3 border-t border-border flex items-center justify-between">
+                      <span className="text-muted-foreground text-sm">
                         Page {oppPage + 1} of {totalPages}
                       </span>
                       <div className="flex gap-2">
@@ -1181,7 +1182,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                           size="sm"
                           disabled={oppPage === 0}
                           onClick={() => setOppPage(p => p - 1)}
-                          className="text-slate-400 hover:text-white border border-slate-800 hover:bg-slate-800"
+                          className="text-muted-foreground hover:text-foreground border border-border hover:bg-muted"
                         >
                           Prev
                         </Button>
@@ -1190,7 +1191,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                           size="sm"
                           disabled={oppPage >= totalPages - 1}
                           onClick={() => setOppPage(p => p + 1)}
-                          className="text-slate-400 hover:text-white border border-slate-800 hover:bg-slate-800"
+                          className="text-muted-foreground hover:text-foreground border border-border hover:bg-muted"
                         >
                           Next
                         </Button>
@@ -1234,7 +1235,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   label: 'Total Deposited',
                   value: `$${confirmedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
                   icon: CheckCircle2,
-                  accent: 'text-emerald-400',
+                  accent: 'text-emerald-700',
                   border: 'border-emerald-500/15',
                   sub: 'confirmed funds',
                 },
@@ -1242,7 +1243,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   label: 'Pending Review',
                   value: pendingCount.toString(),
                   icon: Clock,
-                  accent: 'text-amber-400',
+                  accent: 'text-amber-700',
                   border: 'border-amber-500/15',
                   sub: 'awaiting admin',
                 },
@@ -1250,19 +1251,19 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                   label: 'Total Requests',
                   value: fundRequests.length.toString(),
                   icon: Wallet,
-                  accent: 'text-slate-300',
-                  border: 'border-slate-700',
+                  accent: 'text-foreground',
+                  border: 'border-border',
                   sub: 'all time',
                 },
               ].map(({ label, value, icon: Icon, accent, border, sub }) => (
-                <div key={label} className={`bg-[#0E1324] rounded-xl border ${border} p-3 sm:p-4`}>
+                <div key={label} className={`bg-card rounded-xl border ${border} p-3 sm:p-4`}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider">{label}</p>
+                      <p className="text-muted-foreground text-[10px] font-medium uppercase tracking-wider">{label}</p>
                       <p className={`${accent} font-bold text-xl sm:text-2xl font-mono mt-1 leading-none`}>{value}</p>
-                      <p className="text-slate-600 text-[10px] mt-1">{sub}</p>
+                      <p className="text-muted-foreground text-[10px] mt-1">{sub}</p>
                     </div>
-                    <div className="p-1.5 rounded-lg bg-slate-800/80 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-muted/80 shrink-0">
                       <Icon className={`w-4 h-4 ${accent}`} />
                     </div>
                   </div>
@@ -1273,27 +1274,27 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               {/* ─── Deposit Form ─── */}
               <div className="space-y-4">
-                <h2 className="text-white font-bold text-lg flex items-center gap-2">
-                  <PlusCircle className="w-5 h-5 text-amber-400" />
+                <h2 className="text-foreground font-bold text-lg flex items-center gap-2">
+                  <PlusCircle className="w-5 h-5 text-amber-700" />
                   Add Funds (USDT)
                 </h2>
 
                 {loadingFunds ? (
-                  <Card className="bg-slate-900 border-slate-800 p-8 text-center text-slate-500">
-                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-amber-400" />
+                  <Card className="bg-card border-border p-8 text-center text-muted-foreground">
+                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-amber-700" />
                     Loading deposit addresses...
                   </Card>
                 ) : configuredNetworks.length === 0 ? (
-                  <Card className="bg-slate-900 border-slate-800 p-8 text-center">
-                    <Wallet className="w-10 h-10 text-slate-700 mx-auto mb-3" />
-                    <p className="text-slate-400 font-medium">No deposit networks configured</p>
-                    <p className="text-slate-600 text-sm mt-1">Please contact the admin to set up deposit addresses.</p>
+                  <Card className="bg-card border-border p-8 text-center">
+                    <Wallet className="w-10 h-10 text-foreground mx-auto mb-3" />
+                    <p className="text-muted-foreground font-medium">No deposit networks configured</p>
+                    <p className="text-muted-foreground text-sm mt-1">Please contact the admin to set up deposit addresses.</p>
                   </Card>
                 ) : (
-                  <Card className="bg-slate-900 border-slate-800 p-5 space-y-5">
+                  <Card className="bg-card border-border p-5 space-y-5">
                     {/* Step 1: Choose network */}
                     <div>
-                      <label className="text-slate-300 text-xs font-semibold uppercase tracking-wider mb-3 block">
+                      <label className="text-foreground text-xs font-semibold uppercase tracking-wider mb-3 block">
                         Step 1 — Select Network
                       </label>
                       <div className="grid grid-cols-3 gap-3">
@@ -1308,15 +1309,15 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                               onClick={() => setSelectedNetwork(selected ? null : network)}
                               className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
                                 !available
-                                  ? 'border-slate-800 opacity-30 cursor-not-allowed'
+                                  ? 'border-border opacity-30 cursor-not-allowed'
                                   : selected
                                     ? `${meta.border} ${meta.bg}`
-                                    : 'border-slate-700 hover:border-slate-600'
+                                    : 'border-border hover:border-border'
                               }`}
                             >
-                              <span className={`text-sm font-bold ${selected ? meta.color : 'text-slate-300'}`}>{network}</span>
-                              <span className="text-xs text-slate-500 text-center leading-tight">{meta.chain}</span>
-                              {!available && <span className="text-xs text-slate-600">Not set</span>}
+                              <span className={`text-sm font-bold ${selected ? meta.color : 'text-foreground'}`}>{network}</span>
+                              <span className="text-xs text-muted-foreground text-center leading-tight">{meta.chain}</span>
+                              {!available && <span className="text-xs text-muted-foreground">Not set</span>}
                             </button>
                           )
                         })}
@@ -1326,7 +1327,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     {/* Step 2: Show address */}
                     {selectedNetwork && selectedAddressData && (
                       <div>
-                        <label className="text-slate-300 text-xs font-semibold uppercase tracking-wider mb-3 block">
+                        <label className="text-foreground text-xs font-semibold uppercase tracking-wider mb-3 block">
                           Step 2 — Send USDT to this address
                         </label>
                         <div className={`p-4 rounded-xl border ${NETWORK_META[selectedNetwork].border} ${NETWORK_META[selectedNetwork].bg} space-y-2`}>
@@ -1340,10 +1341,10 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                             {selectedAddressData.address}
                           </p>
                           {selectedAddressData.label && (
-                            <p className="text-slate-500 text-xs">{selectedAddressData.label}</p>
+                            <p className="text-muted-foreground text-xs">{selectedAddressData.label}</p>
                           )}
                         </div>
-                        <p className="text-slate-600 text-xs mt-2">
+                        <p className="text-muted-foreground text-xs mt-2">
                           Only send USDT on the {selectedNetwork} network. Sending other tokens may result in permanent loss.
                         </p>
                       </div>
@@ -1352,13 +1353,13 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                     {/* Step 3: Enter amount + tx hash */}
                     {selectedNetwork && (
                       <div className="space-y-4">
-                        <label className="text-slate-300 text-xs font-semibold uppercase tracking-wider block">
+                        <label className="text-foreground text-xs font-semibold uppercase tracking-wider block">
                           Step 3 — Confirm Your Deposit
                         </label>
                         <div>
-                          <label className="text-slate-400 text-xs mb-1.5 block">Amount (USDT) <span className="text-red-400">*</span></label>
+                          <label className="text-muted-foreground text-xs mb-1.5 block">Amount (USDT) <span className="text-red-700">*</span></label>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
                             <input
                               type="number"
                               min="1"
@@ -1366,26 +1367,26 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                               value={amount}
                               onChange={e => setAmount(e.target.value)}
                               placeholder="0.00"
-                              className="w-full pl-7 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-600 focus:outline-none focus:border-amber-500/50 transition-colors"
+                              className="w-full pl-7 pr-4 py-2.5 bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:border-amber-500/50 transition-colors"
                             />
                           </div>
                         </div>
                         <div>
-                          <label className="text-slate-400 text-xs mb-1.5 block">Transaction Hash <span className="text-slate-500">(optional)</span></label>
+                          <label className="text-muted-foreground text-xs mb-1.5 block">Transaction Hash <span className="text-muted-foreground">(optional)</span></label>
                           <input
                             type="text"
                             value={txHash}
                             onChange={e => setTxHash(e.target.value)}
                             placeholder="0x... or TXID from your wallet"
-                            className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-600 font-mono text-xs focus:outline-none focus:border-amber-500/50 transition-colors"
+                            className="w-full px-4 py-2.5 bg-muted border border-border rounded-lg text-foreground placeholder-muted-foreground font-mono text-xs focus:outline-none focus:border-amber-500/50 transition-colors"
                           />
                         </div>
 
                         {submitError && (
-                          <p className="text-red-400 text-sm bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{submitError}</p>
+                          <p className="text-red-700 text-sm bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{submitError}</p>
                         )}
                         {submitSuccess && (
-                          <p className="text-green-400 text-sm bg-green-400/10 border border-green-400/20 rounded-lg px-3 py-2 flex items-center gap-2">
+                          <p className="text-green-700 text-sm bg-green-400/10 border border-green-400/20 rounded-lg px-3 py-2 flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4" />
                             Deposit request submitted! Admin will review shortly.
                           </p>
@@ -1406,27 +1407,27 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
 
               {/* ─── Deposit History ─── */}
               <div className="space-y-4">
-                <h2 className="text-white font-bold text-lg flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-amber-400" />
+                <h2 className="text-foreground font-bold text-lg flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-amber-700" />
                   Deposit History
                 </h2>
-                <Card className="bg-slate-900 border-slate-800 overflow-hidden">
+                <Card className="bg-card border-border overflow-hidden">
                   {loadingFunds ? (
-                    <div className="p-8 text-center text-slate-500">Loading history...</div>
+                    <div className="p-8 text-center text-muted-foreground">Loading history...</div>
                   ) : fundRequests.length === 0 ? (
                     <div className="p-10 text-center">
-                      <Clock className="w-10 h-10 text-slate-700 mx-auto mb-3" />
-                      <p className="text-slate-500">No deposit requests yet.</p>
+                      <Clock className="w-10 h-10 text-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground">No deposit requests yet.</p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-800">
+                    <div className="divide-y divide-border">
                       {fundRequests.map(req => {
                         const status = req.status as keyof typeof STATUS_META
                         const meta = STATUS_META[status] ?? STATUS_META.pending
                         const StatusIcon = meta.icon
                         const networkMeta = NETWORK_META[req.network as Network]
                         return (
-                          <div key={req.id} className="p-4 hover:bg-slate-800/30 transition-colors">
+                          <div key={req.id} className="p-4 hover:bg-muted/30 transition-colors">
                             <div className="flex items-start justify-between gap-4">
                               <div className="flex items-center gap-3 min-w-0">
                                 <div className={`p-2 rounded-lg border ${meta.bg} flex-shrink-0`}>
@@ -1434,23 +1435,23 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false }
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-white font-bold text-base">
+                                    <span className="text-foreground font-bold text-base">
                                       ${parseFloat(req.amount as string).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
                                     </span>
-                                    <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${networkMeta?.border ?? ''} ${networkMeta?.color ?? 'text-slate-400'} ${networkMeta?.bg ?? ''}`}>
+                                    <span className={`px-1.5 py-0.5 rounded text-xs font-bold border ${networkMeta?.border ?? ''} ${networkMeta?.color ?? 'text-muted-foreground'} ${networkMeta?.bg ?? ''}`}>
                                       {req.network}
                                     </span>
                                   </div>
                                   {req.txHash && (
-                                    <p className="text-slate-500 text-xs font-mono mt-0.5 truncate" title={req.txHash}>
+                                    <p className="text-muted-foreground text-xs font-mono mt-0.5 truncate" title={req.txHash}>
                                       TX: {req.txHash.slice(0, 24)}...
                                     </p>
                                   )}
-                                  <p className="text-slate-600 text-xs mt-0.5">
+                                  <p className="text-muted-foreground text-xs mt-0.5">
                                     {new Date(req.createdAt as string | Date).toLocaleString('en-US')}
                                   </p>
                                   {req.note && (
-                                    <p className="text-slate-400 text-xs mt-1 italic">&quot;{req.note}&quot;</p>
+                                    <p className="text-muted-foreground text-xs mt-1 italic">&quot;{req.note}&quot;</p>
                                   )}
                                 </div>
                               </div>

@@ -43,11 +43,11 @@ function buildData(): StrategyRun[] {
 }
 
 function SpreadBadge({ value }: { value: number }) {
-  const color = value >= 0.8 ? '#00FF99' : value >= 0.4 ? '#00D4FF' : '#98A2B3'
+  const color = value >= 0.8 ? '#047857' : value >= 0.4 ? 'var(--brand-strong)' : 'var(--muted-foreground)'
   return (
     <span
-      className="font-bold text-sm"
-      style={{ color, textShadow: `0 0 10px ${color}60` }}
+      className="text-sm font-bold"
+      style={{ color }}
     >
       {value.toFixed(2)}%
     </span>
@@ -110,7 +110,7 @@ export function LiveMarket() {
   return (
     <section id="markets" className="py-28 relative">
       {/* Ambient glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-[#00D4FF]/4 blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-brand-primary/4 blur-[120px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
@@ -121,14 +121,14 @@ export function LiveMarket() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00D4FF]/20 bg-[#00D4FF]/5 text-[#00D4FF] text-xs font-medium mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-brand-primary/20 bg-brand-primary/5 text-brand-strong text-xs font-medium mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-[#00FF99] animate-pulse" />
             Live Market Data
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 text-balance">
+          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4 text-balance">
             Live Market Preview
           </h2>
-          <p className="text-[#98A2B3] text-lg max-w-xl mx-auto">
+          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
             Live algorithmic strategy runs with illustrative USDT P&L, allocation, drawdown, and execution status.
           </p>
         </motion.div>
@@ -139,27 +139,27 @@ export function LiveMarket() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.1 }}
-          className="rounded-2xl border border-white/[0.08] bg-[#0E1324]/80 backdrop-blur-xl overflow-hidden shadow-[0_0_60px_rgba(0,212,255,0.06)]"
+          className="rounded-2xl border border-border bg-card/80 backdrop-blur-xl overflow-hidden shadow-[0_0_60px_rgba(0,212,255,0.06)]"
         >
           {/* Toolbar */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-5 border-b border-white/[0.06]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-5 border-b border-border">
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#00D4FF]" />
-              <span className="text-sm font-semibold text-white">AlgoBot Strategy Monitor</span>
-              <span className="text-xs text-[#98A2B3] ml-2">{filtered.length} active runs</span>
+              <TrendingUp className="w-4 h-4 text-brand-strong" />
+              <span className="text-sm font-semibold text-foreground">AlgoBot Strategy Monitor</span>
+              <span className="text-xs text-muted-foreground ml-2">{filtered.length} active runs</span>
             </div>
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <div className="relative flex-1 sm:flex-none">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#98A2B3]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Search strategy or market..."
                   value={query}
                   onChange={(e) => handleSearch(e.target.value)}
-                  className="w-full sm:w-64 pl-8 pr-4 py-2 text-sm rounded-lg bg-white/[0.04] border border-white/[0.08] text-white placeholder-[#98A2B3] focus:outline-none focus:border-[#00D4FF]/40 transition-colors"
+                  className="w-full sm:w-64 pl-8 pr-4 py-2 text-sm rounded-lg bg-muted border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-brand-primary/40 transition-colors"
                 />
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-[#00FF99]">
+              <div className="flex items-center gap-1.5 text-xs text-emerald-700">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '3s' }} />
                 Live
               </div>
@@ -170,9 +170,9 @@ export function LiveMarket() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/[0.06]">
+                <tr className="border-b border-border">
                   {['Strategy', 'Market', 'Timeframe', 'Allocation', 'Return', 'Profit', 'Drawdown', 'Status', 'Updated'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-medium text-[#98A2B3] whitespace-nowrap">
+                    <th key={h} className="px-4 py-3 text-left text-xs font-medium text-muted-foreground whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -180,17 +180,17 @@ export function LiveMarket() {
               </thead>
               <tbody>
                 {!mounted && Array.from({ length: 8 }, (_, i) => (
-                  <tr key={i} className="border-b border-white/[0.04]">
+                  <tr key={i} className="border-b border-border">
                     {Array.from({ length: 9 }, (_, j) => (
                       <td key={j} className="px-4 py-3">
-                        <div className="h-4 rounded bg-white/[0.05] animate-pulse" style={{ width: `${40 + (j * 13) % 40}%` }} />
+                        <div className="h-4 rounded bg-muted animate-pulse" style={{ width: `${40 + (j * 13) % 40}%` }} />
                       </td>
                     ))}
                   </tr>
                 ))}
                 {mounted && pageData.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-sm text-[#A7B4C8]">
+                    <td colSpan={9} className="px-4 py-12 text-center text-sm text-muted-foreground">
                       No strategies match “{query}”. Try another strategy, market, or status.
                     </td>
                   </tr>
@@ -200,21 +200,21 @@ export function LiveMarket() {
                   return (
                     <motion.tr
                       key={row.id}
-                      className={`border-b border-white/[0.04] hover:bg-white/[0.03] transition-colors ${
-                        isUpdating ? 'bg-[#00D4FF]/5' : ''
+                      className={`border-b border-border hover:bg-muted transition-colors ${
+                        isUpdating ? 'bg-brand-primary/5' : ''
                       }`}
                       animate={isUpdating ? { backgroundColor: ['rgba(0,212,255,0.08)', 'rgba(0,212,255,0)'] } : {}}
                       transition={{ duration: 0.6 }}
                     >
-                      <td className="px-4 py-3 font-bold text-white whitespace-nowrap">{row.strategy}</td>
-                      <td className="px-4 py-3 text-[#98A2B3] whitespace-nowrap">{row.market}</td>
-                      <td className="px-4 py-3 text-[#98A2B3] whitespace-nowrap">{row.timeframe}</td>
-                      <td className="px-4 py-3 text-white whitespace-nowrap font-mono text-xs">{row.allocation.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</td>
+                      <td className="px-4 py-3 font-bold text-foreground whitespace-nowrap">{row.strategy}</td>
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{row.market}</td>
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{row.timeframe}</td>
+                      <td className="px-4 py-3 text-foreground whitespace-nowrap font-mono text-xs">{row.allocation.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</td>
                       <td className="px-4 py-3 whitespace-nowrap"><SpreadBadge value={row.returnPct} /></td>
-                      <td className="px-4 py-3 whitespace-nowrap"><span className="font-bold text-sm text-[#00FF99]">+{row.profit.toFixed(2)} USDT</span></td>
-                      <td className="px-4 py-3 whitespace-nowrap"><span className="text-xs text-orange-300">{row.drawdown.toFixed(2)}%</span></td>
-                      <td className="px-4 py-3 whitespace-nowrap"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.status === 'Running' ? 'bg-[#00FF99]/10 text-[#00FF99]' : 'bg-[#00D4FF]/10 text-[#00D4FF]'}`}>{row.status}</span></td>
-                      <td className="px-4 py-3 text-[#98A2B3] whitespace-nowrap text-xs">
+                      <td className="px-4 py-3 whitespace-nowrap"><span className="font-bold text-sm text-emerald-700">+{row.profit.toFixed(2)} USDT</span></td>
+                      <td className="px-4 py-3 whitespace-nowrap"><span className="text-xs text-orange-700">{row.drawdown.toFixed(2)}%</span></td>
+                      <td className="px-4 py-3 whitespace-nowrap"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.status === 'Running' ? 'bg-[#00FF99]/10 text-emerald-700' : 'bg-brand-primary/10 text-brand-strong'}`}>{row.status}</span></td>
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap text-xs">
                         {new Date(row.updated).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
                       </td>
                     </motion.tr>
@@ -225,8 +225,8 @@ export function LiveMarket() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between p-4 border-t border-white/[0.06]">
-            <span className="text-xs text-[#A7B4C8]" aria-live="polite">
+          <div className="flex items-center justify-between p-4 border-t border-border">
+            <span className="text-xs text-muted-foreground" aria-live="polite">
               {filtered.length === 0
                 ? 'No matching strategies'
                 : `Showing ${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, filtered.length)} of ${filtered.length}`}
@@ -235,7 +235,7 @@ export function LiveMarket() {
               <button
                 disabled={page === 0}
                 onClick={() => setPage((p) => p - 1)}
-                className="p-1.5 rounded-lg border border-white/[0.08] text-[#98A2B3] hover:text-white hover:border-white/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-border/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -245,8 +245,8 @@ export function LiveMarket() {
                   onClick={() => setPage(i)}
                   className={`w-7 h-7 text-xs rounded-lg transition-all ${
                     page === i
-                      ? 'bg-[#00D4FF] text-[#050816] font-bold'
-                      : 'text-[#98A2B3] hover:text-white border border-white/[0.08] hover:border-white/20'
+                      ? 'bg-brand-primary text-primary-foreground font-bold'
+                      : 'text-muted-foreground hover:text-foreground border border-border hover:border-border/20'
                   }`}
                 >
                   {i + 1}
@@ -255,7 +255,7 @@ export function LiveMarket() {
               <button
                 disabled={page >= totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
-                className="p-1.5 rounded-lg border border-white/[0.08] text-[#98A2B3] hover:text-white hover:border-white/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-border/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -264,11 +264,11 @@ export function LiveMarket() {
         </motion.div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[['18,420 USDT', 'Illustrative total P&L'], ['+4.82%', 'Strategy basket return'], ['1.24%', 'Average drawdown'], ['8', 'Strategies monitored']].map(([value, label]) => <div key={label} className="rounded-xl border border-white/[0.08] bg-[#0E1324]/70 p-4"><p className="text-xl font-black text-white">{value}</p><p className="mt-1 text-[10px] uppercase tracking-wide text-[#98A2B3]">{label}</p></div>)}
+          {[['18,420 USDT', 'Illustrative total P&L'], ['+4.82%', 'Strategy basket return'], ['1.24%', 'Average drawdown'], ['8', 'Strategies monitored']].map(([value, label]) => <div key={label} className="rounded-xl border border-border bg-card/70 p-4"><p className="text-xl font-black text-foreground">{value}</p><p className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p></div>)}
         </div>
 
         {/* Disclaimer */}
-        <p className="text-center text-xs text-[#98A2B3]/60 mt-6 max-w-2xl mx-auto">
+        <p className="text-center text-xs text-muted-foreground/60 mt-6 max-w-2xl mx-auto">
           Illustrative strategy metrics are simulated examples for demonstration and are not promises of future returns. Algorithmic trading involves significant risk; users are responsible for their own trading decisions.
         </p>
       </div>

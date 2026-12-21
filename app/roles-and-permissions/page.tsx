@@ -33,7 +33,7 @@ export default async function RolesPage() {
   ] as const
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card p-4 md:p-8">
       {/* Header */}
       <div className="max-w-6xl mx-auto mb-8">
         <Link href="/">
@@ -41,8 +41,8 @@ export default async function RolesPage() {
             ← Back to Dashboard
           </Button>
         </Link>
-        <h1 className="text-4xl font-bold text-white mb-2">Roles & Permissions</h1>
-        <p className="text-slate-400">
+        <h1 className="text-4xl font-bold text-foreground mb-2">Roles & Permissions</h1>
+        <p className="text-muted-foreground">
           Learn about the three user roles and their capabilities in Arbitrage IQ
         </p>
       </div>
@@ -51,18 +51,18 @@ export default async function RolesPage() {
         {/* Role Descriptions */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           {roles.map((role) => (
-            <Card key={role} className="bg-slate-800 border-slate-700 p-6">
-              <h3 className="text-xl font-bold text-white mb-2">{getRoleLabel(role)}</h3>
-              <p className="text-slate-400 text-sm">{getRoleDescription(role)}</p>
+            <Card key={role} className="bg-muted border-border p-6">
+              <h3 className="text-xl font-bold text-foreground mb-2">{getRoleLabel(role)}</h3>
+              <p className="text-muted-foreground text-sm">{getRoleDescription(role)}</p>
             </Card>
           ))}
         </div>
 
         {/* Permissions Matrix */}
-        <Card className="bg-slate-800 border-slate-700 overflow-hidden">
-          <div className="p-6 border-b border-slate-700">
-            <h2 className="text-2xl font-bold text-white">Permissions Matrix</h2>
-            <p className="text-slate-400 text-sm mt-2">
+        <Card className="bg-muted border-border overflow-hidden">
+          <div className="p-6 border-b border-border">
+            <h2 className="text-2xl font-bold text-foreground">Permissions Matrix</h2>
+            <p className="text-muted-foreground text-sm mt-2">
               Check marks indicate permissions granted to each role
             </p>
           </div>
@@ -70,14 +70,14 @@ export default async function RolesPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-slate-700 bg-slate-900/50">
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-slate-300">
+                <tr className="border-b border-border bg-card/50">
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">
                     Permission
                   </th>
                   {roles.map((role) => (
                     <th
                       key={role}
-                      className="px-6 py-4 text-center text-sm font-semibold text-slate-300"
+                      className="px-6 py-4 text-center text-sm font-semibold text-foreground"
                     >
                       {getRoleLabel(role)}
                     </th>
@@ -86,17 +86,17 @@ export default async function RolesPage() {
               </thead>
               <tbody>
                 {permissions.map(({ key, label }) => (
-                  <tr key={key} className="border-b border-slate-700 hover:bg-slate-700/20">
-                    <td className="px-6 py-4 text-slate-300 font-medium">{label}</td>
+                  <tr key={key} className="border-b border-border hover:bg-muted/20">
+                    <td className="px-6 py-4 text-foreground font-medium">{label}</td>
                     {roles.map((role) => {
                       const hasPermission =
                         rolePermissions[role][key as keyof typeof rolePermissions[typeof role]]
                       return (
                         <td key={`${role}-${key}`} className="px-6 py-4 text-center">
                           {hasPermission ? (
-                            <Check className="w-5 h-5 text-green-500 mx-auto" />
+                            <Check className="w-5 h-5 text-green-700 mx-auto" />
                           ) : (
-                            <X className="w-5 h-5 text-slate-500 mx-auto" />
+                            <X className="w-5 h-5 text-muted-foreground mx-auto" />
                           )}
                         </td>
                       )
@@ -111,18 +111,18 @@ export default async function RolesPage() {
         {/* Role Details */}
         <div className="mt-8 space-y-6">
           {roles.map((role) => (
-            <Card key={role} className="bg-slate-800 border-slate-700 p-6">
-              <h3 className="text-xl font-bold text-white mb-4">{getRoleLabel(role)} Role</h3>
+            <Card key={role} className="bg-muted border-border p-6">
+              <h3 className="text-xl font-bold text-foreground mb-4">{getRoleLabel(role)} Role</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <h4 className="font-semibold text-slate-200 mb-3">What can {role}s do?</h4>
-                  <ul className="space-y-2 text-slate-400 text-sm">
+                  <h4 className="font-semibold text-foreground mb-3">What can {role}s do?</h4>
+                  <ul className="space-y-2 text-muted-foreground text-sm">
                     {permissions.map(({ key, label }) => {
                       const hasPermission =
                         rolePermissions[role][key as keyof typeof rolePermissions[typeof role]]
                       return hasPermission ? (
                         <li key={key} className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+                          <Check className="w-4 h-4 text-green-700 flex-shrink-0" />
                           {label}
                         </li>
                       ) : null
@@ -130,14 +130,14 @@ export default async function RolesPage() {
                   </ul>
                 </div>
                 <div>
-                  <h4 className="font-semibold text-slate-200 mb-3">Limitations</h4>
-                  <ul className="space-y-2 text-slate-400 text-sm">
+                  <h4 className="font-semibold text-foreground mb-3">Limitations</h4>
+                  <ul className="space-y-2 text-muted-foreground text-sm">
                     {permissions.map(({ key, label }) => {
                       const hasPermission =
                         rolePermissions[role][key as keyof typeof rolePermissions[typeof role]]
                       return !hasPermission ? (
                         <li key={key} className="flex items-center gap-2">
-                          <X className="w-4 h-4 text-red-500 flex-shrink-0" />
+                          <X className="w-4 h-4 text-red-700 flex-shrink-0" />
                           Cannot {label.toLowerCase()}
                         </li>
                       ) : null
@@ -151,8 +151,8 @@ export default async function RolesPage() {
 
         {/* Information Box */}
         <Card className="bg-blue-900/20 border-blue-500/30 p-6 mt-8">
-          <h3 className="text-lg font-bold text-blue-200 mb-2">Need a role upgrade?</h3>
-          <p className="text-blue-200/80 text-sm">
+          <h3 className="text-lg font-bold text-blue-700 mb-2">Need a role upgrade?</h3>
+          <p className="text-blue-700/80 text-sm">
             Contact your administrator to request a role change. Admins can upgrade your account
             to access more features including trade execution and system management tools.
           </p>

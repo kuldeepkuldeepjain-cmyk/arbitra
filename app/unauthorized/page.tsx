@@ -9,22 +9,22 @@ export const metadata = {
 
 export default function UnauthorizedPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card flex items-center justify-center px-4">
       <div className="max-w-md w-full">
-        <div className="bg-slate-800/50 backdrop-blur border border-slate-700/50 rounded-lg p-8 text-center">
-          <Lock className="w-16 h-16 text-red-500 mx-auto mb-4" />
+        <div className="bg-muted/50 backdrop-blur border border-border/50 rounded-lg p-8 text-center">
+          <Lock className="w-16 h-16 text-red-700 mx-auto mb-4" />
 
-          <h1 className="text-3xl font-bold text-white mb-2">Access Denied</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2">Access Denied</h1>
 
-          <p className="text-slate-300 mb-6">
+          <p className="text-foreground mb-6">
             You don&apos;t have permission to access this resource. Your current role does not allow this action.
           </p>
 
-          <div className="bg-slate-700/30 border border-slate-600/30 rounded p-4 mb-6 text-left">
-            <p className="text-sm text-slate-400 mb-2">
+          <div className="bg-muted/30 border border-border/30 rounded p-4 mb-6 text-left">
+            <p className="text-sm text-muted-foreground mb-2">
               <strong>Need more permissions?</strong>
             </p>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted-foreground">
               Contact your administrator to upgrade your account role or request specific permissions.
             </p>
           </div>

@@ -99,10 +99,10 @@ const SUB_TABS: { key: SubTab; label: string; icon: React.ElementType }[] = [
 // ── Helpers ────────────────────────────────────────────────────────────────
 function riskBadge(level: string) {
   const map: Record<string, string> = {
-    Low: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-    Medium: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
-    High: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
-    Critical: 'bg-red-500/20 text-red-400 border-red-500/30',
+    Low: 'bg-emerald-500/20 text-emerald-700 border-emerald-500/30',
+    Medium: 'bg-amber-500/20 text-amber-700 border-amber-500/30',
+    High: 'bg-orange-500/20 text-orange-700 border-orange-500/30',
+    Critical: 'bg-red-500/20 text-red-700 border-red-500/30',
   }
   return map[level] ?? map['Medium']
 }
@@ -492,23 +492,23 @@ export default function AdminArbitragePanel() {
   return (
     <div className="space-y-4">
       {/* ── Active Trader Account Banner ── */}
-      <div className="rounded-xl border border-slate-700 bg-slate-900 overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         {/* Header row */}
-        <div className="flex items-center gap-3 px-4 py-3 bg-slate-800/50">
-          <Users className="w-4 h-4 text-cyan-400 shrink-0" />
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Trader Account</span>
+        <div className="flex items-center gap-3 px-4 py-3 bg-muted/50">
+          <Users className="w-4 h-4 text-cyan-700 shrink-0" />
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Active Trader Account</span>
           <div className="ml-auto flex items-center gap-2">
             <button
               onClick={loadTraders}
               disabled={loadingTraders}
-              className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-slate-500 hover:text-white hover:bg-slate-700 transition-colors disabled:opacity-40"
+              className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-40"
             >
               <RefreshCw className={`w-3 h-3 ${loadingTraders ? 'animate-spin' : ''}`} />
               Refresh
             </button>
             <button
               onClick={() => setShowTraderPicker(p => !p)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/10 border border-cyan-500/30 text-cyan-700 hover:bg-cyan-500/20 transition-colors"
             >
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showTraderPicker ? 'rotate-180' : ''}`} />
               {showTraderPicker ? 'Close' : 'Change Account'}
@@ -518,44 +518,44 @@ export default function AdminArbitragePanel() {
 
         {/* Active selection display */}
         {loadingTraders && !selectedAccount ? (
-          <div className="flex items-center gap-2 px-4 py-3 text-slate-500 text-sm">
+          <div className="flex items-center gap-2 px-4 py-3 text-muted-foreground text-sm">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading trader accounts...
           </div>
         ) : !selectedAccount ? (
           <div className="flex items-center gap-3 px-4 py-3">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-            <p className="text-sm text-slate-400">No trader account selected. Click <span className="text-cyan-400 font-medium">Change Account</span> to select one.</p>
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+            <p className="text-sm text-muted-foreground">No trader account selected. Click <span className="text-cyan-700 font-medium">Change Account</span> to select one.</p>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-4 px-4 py-3">
             {/* Trader info */}
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-xs font-bold text-foreground shrink-0">
                 {(selectedTrader?.name ?? selectedTrader?.email ?? '?').charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white leading-none truncate">{selectedTrader?.name ?? selectedTrader?.email}</p>
-                {selectedTrader?.name && <p className="text-xs text-slate-500 truncate mt-0.5">{selectedTrader.email}</p>}
+                <p className="text-sm font-semibold text-foreground leading-none truncate">{selectedTrader?.name ?? selectedTrader?.email}</p>
+                {selectedTrader?.name && <p className="text-xs text-muted-foreground truncate mt-0.5">{selectedTrader.email}</p>}
               </div>
             </div>
 
-            <ArrowRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+            <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
 
             {/* Exchange info */}
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <Globe className="w-3.5 h-3.5 text-slate-400" />
+              <div className="w-7 h-7 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
+                <Globe className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-white leading-none">
+                <p className="text-sm font-semibold text-foreground leading-none">
                   {SUPPORTED_EXCHANGES[selectedAccount.exchange]?.name ?? selectedAccount.exchange}
                 </p>
-                {selectedAccount.label && <p className="text-xs text-slate-500 truncate mt-0.5">{selectedAccount.label}</p>}
+                {selectedAccount.label && <p className="text-xs text-muted-foreground truncate mt-0.5">{selectedAccount.label}</p>}
               </div>
               <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border shrink-0 ${
                 selectedAccount.tradeMode === 'live'
-                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                  : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700'
+                  : 'bg-amber-500/15 border-amber-500/30 text-amber-700'
               }`}>
                 {selectedAccount.tradeMode === 'live' ? 'LIVE' : 'READ-ONLY'}
               </span>
@@ -566,7 +566,7 @@ export default function AdminArbitragePanel() {
               <button
                 onClick={handleTestAccount}
                 disabled={testingAccountId === selectedAccountId}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-slate-700 text-slate-300 hover:bg-slate-800 hover:border-slate-600 transition-colors disabled:opacity-40"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-border text-foreground hover:bg-muted hover:border-border transition-colors disabled:opacity-40"
               >
                 {testingAccountId === selectedAccountId
                   ? <><Loader2 className="w-3 h-3 animate-spin" /> Testing...</>
@@ -575,7 +575,7 @@ export default function AdminArbitragePanel() {
               <button
                 onClick={handleLoadTraderBalance}
                 disabled={loadingTraderBal}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-slate-700 text-slate-300 hover:bg-slate-800 hover:border-slate-600 transition-colors disabled:opacity-40"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-border text-foreground hover:bg-muted hover:border-border transition-colors disabled:opacity-40"
               >
                 {loadingTraderBal
                   ? <><Loader2 className="w-3 h-3 animate-spin" /> Loading...</>
@@ -589,8 +589,8 @@ export default function AdminArbitragePanel() {
         {accountTestResult && (
           <div className={`mx-4 mb-3 flex items-start gap-2 px-3 py-2 rounded-lg text-xs border ${
             accountTestResult.ok
-              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-              : 'bg-red-500/10 border-red-500/25 text-red-300'
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700'
+              : 'bg-red-500/10 border-red-500/25 text-red-700'
           }`}>
             {accountTestResult.ok
               ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -598,7 +598,7 @@ export default function AdminArbitragePanel() {
             <div>
               <p>{accountTestResult.message}</p>
               {accountTestResult.balances && Object.keys(accountTestResult.balances).length > 0 && (
-                <p className="mt-0.5 text-slate-400">
+                <p className="mt-0.5 text-muted-foreground">
                   {Object.entries(accountTestResult.balances).slice(0, 6).map(([c, v]) => `${c}: ${v.toFixed(4)}`).join(' · ')}
                 </p>
               )}
@@ -608,13 +608,13 @@ export default function AdminArbitragePanel() {
         {Object.keys(traderBalances).length > 0 && (
           <div className="px-4 pb-3 flex flex-wrap gap-1.5">
             {Object.entries(traderBalances).slice(0, 10).map(([coin, amt]) => (
-              <div key={coin} className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs">
-                <span className="font-semibold text-white">{coin}</span>
-                <span className="text-slate-400">{amt < 0.0001 ? amt.toExponential(2) : amt.toFixed(4)}</span>
+              <div key={coin} className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted border border-border text-xs">
+                <span className="font-semibold text-foreground">{coin}</span>
+                <span className="text-muted-foreground">{amt < 0.0001 ? amt.toExponential(2) : amt.toFixed(4)}</span>
               </div>
             ))}
             {Object.keys(traderBalances).length > 10 && (
-              <div className="flex items-center px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs text-slate-500">
+              <div className="flex items-center px-2 py-1 rounded-md bg-muted border border-border text-xs text-muted-foreground">
                 +{Object.keys(traderBalances).length - 10} more
               </div>
             )}
@@ -623,14 +623,14 @@ export default function AdminArbitragePanel() {
 
         {/* ── Picker panel (slides open) ── */}
         {showTraderPicker && (
-          <div className="border-t border-slate-700 bg-slate-950/60">
+          <div className="border-t border-border bg-background/60">
             {loadingTraders ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-slate-500 text-sm">
+              <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground text-sm">
                 <Loader2 className="w-4 h-4 animate-spin" /> Loading accounts...
               </div>
             ) : traders.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-slate-500 text-sm">
-                <AlertTriangle className="w-4 h-4 text-amber-400" />
+              <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground text-sm">
+                <AlertTriangle className="w-4 h-4 text-amber-700" />
                 No trader exchange accounts found. Ask traders to connect their exchanges first.
               </div>
             ) : (
@@ -639,17 +639,17 @@ export default function AdminArbitragePanel() {
                   <div key={trader.userId}>
                     {/* Trader header */}
                     <div className="flex items-center gap-2 mb-1.5 px-1">
-                      <div className="w-5 h-5 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
+                      <div className="w-5 h-5 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-[10px] font-bold text-foreground shrink-0">
                         {(trader.name ?? trader.email).charAt(0).toUpperCase()}
                       </div>
-                      <span className="text-xs font-semibold text-slate-300">{trader.name ?? trader.email}</span>
-                      {trader.name && <span className="text-xs text-slate-600 truncate">{trader.email}</span>}
-                      <span className="text-[10px] text-slate-600 ml-auto">{trader.exchanges.length} exchange{trader.exchanges.length !== 1 ? 's' : ''}</span>
+                      <span className="text-xs font-semibold text-foreground">{trader.name ?? trader.email}</span>
+                      {trader.name && <span className="text-xs text-muted-foreground truncate">{trader.email}</span>}
+                      <span className="text-[10px] text-muted-foreground ml-auto">{trader.exchanges.length} exchange{trader.exchanges.length !== 1 ? 's' : ''}</span>
                     </div>
 
                     {/* Exchange accounts for this trader */}
                     {trader.exchanges.length === 0 ? (
-                      <p className="text-xs text-slate-600 pl-7 pb-1">No connected exchanges</p>
+                      <p className="text-xs text-muted-foreground pl-7 pb-1">No connected exchanges</p>
                     ) : (
                       <div className="space-y-1 pl-7">
                         {trader.exchanges.map(acc => {
@@ -663,18 +663,18 @@ export default function AdminArbitragePanel() {
                               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left transition-all ${
                                 isSelected
                                   ? 'bg-cyan-500/10 border-cyan-500/40'
-                                  : 'bg-slate-800/60 border-slate-700/60 hover:border-slate-600 hover:bg-slate-800'
+                                  : 'bg-muted/60 border-border/60 hover:border-border hover:bg-muted'
                               }`}
                             >
-                              <Globe className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-cyan-400' : 'text-slate-500'}`} />
-                              <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-cyan-300' : 'text-slate-300'}`}>{exName}</span>
-                              {acc.label && <span className="text-xs text-slate-500 truncate max-w-24">{acc.label}</span>}
+                              <Globe className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-cyan-700' : 'text-muted-foreground'}`} />
+                              <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-cyan-700' : 'text-foreground'}`}>{exName}</span>
+                              {acc.label && <span className="text-xs text-muted-foreground truncate max-w-24">{acc.label}</span>}
                               <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
-                                isLive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-500'
+                                isLive ? 'bg-emerald-500/20 text-emerald-700' : 'bg-muted text-muted-foreground'
                               }`}>
                                 {isLive ? 'LIVE' : 'READ'}
                               </span>
-                              {acc.testStatus === 'ok' && <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />}
+                              {acc.testStatus === 'ok' && <CheckCircle2 className="w-3 h-3 text-emerald-700 shrink-0" />}
                               {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />}
                             </button>
                           )
@@ -690,13 +690,13 @@ export default function AdminArbitragePanel() {
       </div>
 
       {/* Sub-tab bar */}
-      <div className="flex flex-wrap gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">
+      <div className="flex flex-wrap gap-1 bg-card border border-border rounded-xl p-1">
         {SUB_TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => setSubTab(key)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors
-              ${subTab === key ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}
+              ${subTab === key ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
           >
             <Icon className="w-3.5 h-3.5" />
             {label}
@@ -711,16 +711,16 @@ export default function AdminArbitragePanel() {
             <Button
               onClick={runScan}
               disabled={scanning}
-              className="bg-cyan-600 hover:bg-cyan-500 text-white"
+              className="bg-cyan-600 hover:bg-cyan-500 text-foreground"
             >
               {scanning ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
               {scanning ? 'Scanning...' : 'Scan Markets'}
             </Button>
-            {lastScan && <span className="text-xs text-slate-500 flex items-center gap-1"><Clock className="w-3 h-3" /> {lastScan}</span>}
+            {lastScan && <span className="text-xs text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" /> {lastScan}</span>}
           </div>
 
           {scanError && (
-            <div className="bg-red-950/50 border border-red-800 rounded-lg p-3 text-sm text-red-400 flex items-center gap-2">
+            <div className="bg-red-950/50 border border-red-800 rounded-lg p-3 text-sm text-red-700 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />{scanError}
             </div>
           )}
@@ -729,11 +729,11 @@ export default function AdminArbitragePanel() {
           {exchangeStatuses.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {exchangeStatuses.map(ex => (
-                <div key={ex.name} className="bg-slate-800 border border-slate-700 rounded-lg p-2 flex items-center gap-2">
-                  {ex.online ? <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <WifiOff className="w-3.5 h-3.5 text-red-400 shrink-0" />}
+                <div key={ex.name} className="bg-muted border border-border rounded-lg p-2 flex items-center gap-2">
+                  {ex.online ? <Wifi className="w-3.5 h-3.5 text-emerald-700 shrink-0" /> : <WifiOff className="w-3.5 h-3.5 text-red-700 shrink-0" />}
                   <div className="min-w-0">
-                    <div className="text-xs text-white font-medium truncate">{ex.label}</div>
-                    <div className="text-xs text-slate-500">{ex.latencyMs}ms · {ex.pricesFetched} prices</div>
+                    <div className="text-xs text-foreground font-medium truncate">{ex.label}</div>
+                    <div className="text-xs text-muted-foreground">{ex.latencyMs}ms · {ex.pricesFetched} prices</div>
                   </div>
                 </div>
               ))}
@@ -742,40 +742,40 @@ export default function AdminArbitragePanel() {
 
           {/* Opportunities */}
           {opportunities.length === 0 && !scanning ? (
-            <div className="text-center py-10 text-slate-500">
+            <div className="text-center py-10 text-muted-foreground">
               <Activity className="w-10 h-10 mx-auto mb-3 opacity-30" />
               <p className="text-sm">No opportunities found. Click &quot;Scan Markets&quot; to start.</p>
             </div>
           ) : (
             <div className="space-y-2">
               {opportunities.map(opp => (
-                <div key={opp.id} className="bg-slate-800 border border-slate-700 rounded-xl p-4">
+                <div key={opp.id} className="bg-muted border border-border rounded-xl p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-white font-semibold">{opp.symbol}</span>
-                        <span className="text-xs text-slate-400">
-                          BUY <span className="text-blue-400">{opp.buyExchange}</span>
+                        <span className="text-foreground font-semibold">{opp.symbol}</span>
+                        <span className="text-xs text-muted-foreground">
+                          BUY <span className="text-blue-700">{opp.buyExchange}</span>
                           {' → '}
-                          SELL <span className="text-purple-400">{opp.sellExchange}</span>
+                          SELL <span className="text-purple-700">{opp.sellExchange}</span>
                         </span>
                         <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${riskBadge(opp.riskLevel)}`}>
                           {opp.riskLevel}
                         </span>
                         {!opp.viable && (
-                          <span className="text-xs px-2 py-0.5 rounded-full border bg-slate-700/50 text-slate-400 border-slate-600">
+                          <span className="text-xs px-2 py-0.5 rounded-full border bg-muted/50 text-muted-foreground border-border">
                             Filtered
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-4 text-xs text-slate-400">
-                        <span>Gross: <span className="text-slate-200">+{opp.profitPct.toFixed(3)}%</span></span>
-                        <span>Net: <span className="text-emerald-400 font-medium">+{opp.netProfitPct.toFixed(3)}%</span></span>
-                        <span>Net $: <span className="text-emerald-400 font-medium">+${opp.netProfitUsd.toFixed(4)}</span></span>
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                        <span>Gross: <span className="text-foreground">+{opp.profitPct.toFixed(3)}%</span></span>
+                        <span>Net: <span className="text-emerald-700 font-medium">+{opp.netProfitPct.toFixed(3)}%</span></span>
+                        <span>Net $: <span className="text-emerald-700 font-medium">+${opp.netProfitUsd.toFixed(4)}</span></span>
                         <span>~{opp.estimatedTransferMin}m</span>
                       </div>
                       {opp.rejectReason && (
-                        <p className="text-xs text-amber-400 mt-1 flex items-center gap-1">
+                        <p className="text-xs text-amber-700 mt-1 flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" />{opp.rejectReason}
                         </p>
                       )}
@@ -784,7 +784,7 @@ export default function AdminArbitragePanel() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                        className="border-border text-foreground hover:bg-muted"
                         onClick={() => handleEvalRisk(opp)}
                         disabled={loadingRisk}
                       >
@@ -798,20 +798,20 @@ export default function AdminArbitragePanel() {
 
                   {/* Risk breakdown */}
                   {selectedOppForExec?.id === opp.id && riskFilters.length > 0 && (
-                    <div className="mt-3 border-t border-slate-700 pt-3 space-y-2">
+                    <div className="mt-3 border-t border-border pt-3 space-y-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
                         {riskFilters.map(f => (
-                          <div key={f.filter} className="flex items-center gap-2 text-xs bg-slate-900 rounded p-2">
+                          <div key={f.filter} className="flex items-center gap-2 text-xs bg-card rounded p-2">
                             {f.passed
-                              ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              : <XCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />}
-                            <span className="text-slate-300">{f.filter}</span>
-                            <span className="ml-auto text-slate-400">{f.value} / {f.threshold}</span>
+                              ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              : <XCircle className="w-3.5 h-3.5 text-red-700 shrink-0" />}
+                            <span className="text-foreground">{f.filter}</span>
+                            <span className="ml-auto text-muted-foreground">{f.value} / {f.threshold}</span>
                           </div>
                         ))}
                       </div>
                       {netBreakdown && (
-                        <div className="bg-slate-900 rounded-lg p-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                        <div className="bg-card rounded-lg p-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                           {[
                             ['Buy fee', `$${netBreakdown.tradingFeeBuy.toFixed(4)}`],
                             ['Sell fee', `$${netBreakdown.tradingFeeSell.toFixed(4)}`],
@@ -821,13 +821,13 @@ export default function AdminArbitragePanel() {
                             ['Buffer', `$${netBreakdown.safetyBuffer.toFixed(4)}`],
                           ].map(([l, v]) => (
                             <div key={l} className="flex justify-between">
-                              <span className="text-slate-500">{l}</span>
-                              <span className="text-slate-300">{v}</span>
+                              <span className="text-muted-foreground">{l}</span>
+                              <span className="text-foreground">{v}</span>
                             </div>
                           ))}
-                          <div className="col-span-2 flex justify-between font-semibold pt-1 border-t border-slate-700">
-                            <span className="text-emerald-400">Net profit</span>
-                            <span className="text-emerald-400">
+                          <div className="col-span-2 flex justify-between font-semibold pt-1 border-t border-border">
+                            <span className="text-emerald-700">Net profit</span>
+                            <span className="text-emerald-700">
                               +${netBreakdown.netProfit.toFixed(4)} ({netBreakdown.netProfitPct.toFixed(3)}%)
                             </span>
                           </div>
@@ -836,7 +836,7 @@ export default function AdminArbitragePanel() {
                       {botConfig?.executionMode !== 'monitor' && opp.viable && (
                         <Button
                           size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                          className="bg-emerald-600 hover:bg-emerald-500 text-foreground"
                           onClick={() => handleExecTrade(opp)}
                           disabled={executingTrade}
                         >
@@ -845,7 +845,7 @@ export default function AdminArbitragePanel() {
                         </Button>
                       )}
                       {execResult && selectedOppForExec?.id === opp.id && (
-                        <div className={`text-xs p-2 rounded border ${execResult.success ? 'bg-emerald-950/50 border-emerald-800 text-emerald-400' : 'bg-red-950/50 border-red-800 text-red-400'}`}>
+                        <div className={`text-xs p-2 rounded border ${execResult.success ? 'bg-emerald-950/50 border-emerald-800 text-emerald-700' : 'bg-red-950/50 border-red-800 text-red-700'}`}>
                           {execResult.success ? <CheckCircle2 className="inline w-3.5 h-3.5 mr-1" /> : <XCircle className="inline w-3.5 h-3.5 mr-1" />}
                           {execResult.message}
                         </div>
@@ -866,11 +866,11 @@ export default function AdminArbitragePanel() {
       {subTab === 'exchange-connections' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-300">Exchange API Keys</h3>
+            <h3 className="text-sm font-semibold text-foreground">Exchange API Keys</h3>
             <Button
               size="sm"
               variant="outline"
-              className="border-slate-700 text-slate-300 hover:bg-slate-800"
+              className="border-border text-foreground hover:bg-muted"
               onClick={handleTestAll}
               disabled={testingAll}
             >
@@ -881,7 +881,7 @@ export default function AdminArbitragePanel() {
 
           {loadingKeys && (
             <div className="flex items-center justify-center h-20">
-              <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-cyan-700" />
             </div>
           )}
 
@@ -889,20 +889,20 @@ export default function AdminArbitragePanel() {
             {apiKeys.map(key => {
               const res = testResults[key.exchange]
               return (
-                <div key={key.exchange} className="bg-slate-800 border border-slate-700 rounded-xl p-4">
+                <div key={key.exchange} className="bg-muted border border-border rounded-xl p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className={`w-2 h-2 rounded-full ${key.isEnabled ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                      <div className={`w-2 h-2 rounded-full ${key.isEnabled ? 'bg-emerald-400' : 'bg-muted'}`} />
                       <div>
-                        <div className="font-medium text-white capitalize">{key.exchange}</div>
-                        <div className="text-xs text-slate-500">
+                        <div className="font-medium text-foreground capitalize">{key.exchange}</div>
+                        <div className="text-xs text-muted-foreground">
                           {key.isPublicOnly ? 'Public Only' : 'Full Access'}
                           {key.lastTestedAt && ` · Tested ${new Date(key.lastTestedAt).toLocaleDateString()}`}
                         </div>
                       </div>
                       {res && (
                         <div className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border
-                          ${res.ok ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-red-500/20 text-red-400 border-red-500/30'}`}>
+                          ${res.ok ? 'bg-emerald-500/20 text-emerald-700 border-emerald-500/30' : 'bg-red-500/20 text-red-700 border-red-500/30'}`}>
                           {res.ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                           {res.ok ? `${res.latencyMs}ms` : 'Failed'}
                         </div>
@@ -911,17 +911,17 @@ export default function AdminArbitragePanel() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleToggleEnabled(key.exchange, key.isEnabled)}
-                        className="text-slate-400 hover:text-white"
+                        className="text-muted-foreground hover:text-foreground"
                         title={key.isEnabled ? 'Disable' : 'Enable'}
                       >
                         {key.isEnabled
-                          ? <ToggleRight className="w-5 h-5 text-emerald-400" />
+                          ? <ToggleRight className="w-5 h-5 text-emerald-700" />
                           : <ToggleLeft className="w-5 h-5" />}
                       </button>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-slate-700 text-slate-400 hover:bg-slate-700"
+                        className="border-border text-muted-foreground hover:bg-muted"
                         onClick={() => handleTestOne(key.exchange)}
                         disabled={testingExchange === key.exchange}
                       >
@@ -930,7 +930,7 @@ export default function AdminArbitragePanel() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-slate-700 text-slate-400 hover:bg-slate-700"
+                        className="border-border text-muted-foreground hover:bg-muted"
                         onClick={() => {
                           setEditingExchange(key.exchange)
                           setEditForm({ apiKey: '', apiSecret: '', passphrase: '', isEnabled: key.isEnabled, isPublicOnly: key.isPublicOnly, note: key.note ?? '' })
@@ -941,7 +941,7 @@ export default function AdminArbitragePanel() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-red-900 text-red-400 hover:bg-red-950"
+                        className="border-red-900 text-red-700 hover:bg-red-950"
                         onClick={() => setConfirmDeleteExchange(key.exchange)}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -951,7 +951,7 @@ export default function AdminArbitragePanel() {
 
                   {/* Edit form */}
                   {editingExchange === key.exchange && (
-                    <div className="mt-3 border-t border-slate-700 pt-3 space-y-3">
+                    <div className="mt-3 border-t border-border pt-3 space-y-3">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {[
                           { label: 'API Key', field: 'apiKey' },
@@ -960,19 +960,19 @@ export default function AdminArbitragePanel() {
                           { label: 'Note', field: 'note' },
                         ].map(({ label, field }) => (
                           <div key={field}>
-                            <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+                            <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
                             <div className="relative">
                               <input
                                 type={showSecrets[field] ? 'text' : 'password'}
                                 value={(editForm as unknown as Record<string, string | boolean>)[field] as string}
                                 onChange={e => setEditForm(f => ({ ...f, [field]: e.target.value }))}
                                 placeholder={`Enter ${label.toLowerCase()}`}
-                                className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-white pr-8"
+                                className="w-full bg-card border border-border rounded px-3 py-1.5 text-sm text-foreground pr-8"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowSecrets(prev => ({ ...prev, [field]: !prev[field] }))}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                               >
                                 {showSecrets[field] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                               </button>
@@ -981,13 +981,13 @@ export default function AdminArbitragePanel() {
                         ))}
                       </div>
                       <div className="flex items-center gap-4">
-                        <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
                           <input type="checkbox" checked={editForm.isEnabled}
                             onChange={e => setEditForm(f => ({ ...f, isEnabled: e.target.checked }))}
                             className="accent-cyan-500" />
                           Enabled
                         </label>
-                        <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
                           <input type="checkbox" checked={editForm.isPublicOnly}
                             onChange={e => setEditForm(f => ({ ...f, isPublicOnly: e.target.checked }))}
                             className="accent-cyan-500" />
@@ -995,11 +995,11 @@ export default function AdminArbitragePanel() {
                         </label>
                       </div>
                       <div className="flex gap-2">
-                        <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-white" onClick={handleSaveApiKey} disabled={savingExchange}>
+                        <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-foreground" onClick={handleSaveApiKey} disabled={savingExchange}>
                           {savingExchange ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
                           Save
                         </Button>
-                        <Button size="sm" variant="outline" className="border-slate-700 text-slate-400" onClick={() => setEditingExchange(null)}>
+                        <Button size="sm" variant="outline" className="border-border text-muted-foreground" onClick={() => setEditingExchange(null)}>
                           Cancel
                         </Button>
                       </div>
@@ -1009,11 +1009,11 @@ export default function AdminArbitragePanel() {
                   {/* Confirm delete */}
                   {confirmDeleteExchange === key.exchange && (
                     <div className="mt-3 border-t border-red-900/50 pt-3 flex items-center gap-3">
-                      <p className="text-xs text-red-400">Delete API keys for {key.exchange}?</p>
-                      <Button size="sm" className="bg-red-700 hover:bg-red-600 text-white" onClick={() => handleDeleteApiKey(key.exchange)} disabled={deletingExchange === key.exchange}>
+                      <p className="text-xs text-red-700">Delete API keys for {key.exchange}?</p>
+                      <Button size="sm" className="bg-red-700 hover:bg-red-600 text-foreground" onClick={() => handleDeleteApiKey(key.exchange)} disabled={deletingExchange === key.exchange}>
                         {deletingExchange === key.exchange ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Delete'}
                       </Button>
-                      <Button size="sm" variant="outline" className="border-slate-700 text-slate-400" onClick={() => setConfirmDeleteExchange(null)}>Cancel</Button>
+                      <Button size="sm" variant="outline" className="border-border text-muted-foreground" onClick={() => setConfirmDeleteExchange(null)}>Cancel</Button>
                     </div>
                   )}
                 </div>
@@ -1027,23 +1027,23 @@ export default function AdminArbitragePanel() {
       {subTab === 'balances' && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-white" onClick={loadAllExchangeBalances} disabled={loadingAllBalances}>
+            <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-foreground" onClick={loadAllExchangeBalances} disabled={loadingAllBalances}>
               {loadingAllBalances ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
               Refresh Balances
             </Button>
           </div>
           {Object.entries(allBalances).map(([exchange, bals]) => (
-            <div key={exchange} className="bg-slate-800 border border-slate-700 rounded-xl p-4">
-              <h4 className="font-medium text-white capitalize mb-3">{exchange}</h4>
+            <div key={exchange} className="bg-muted border border-border rounded-xl p-4">
+              <h4 className="font-medium text-foreground capitalize mb-3">{exchange}</h4>
               {bals.length === 0 ? (
-                <p className="text-xs text-slate-500">No balances or failed to fetch</p>
+                <p className="text-xs text-muted-foreground">No balances or failed to fetch</p>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   {bals.map(b => (
-                    <div key={b.symbol} className="bg-slate-900 rounded-lg p-2 text-xs">
-                      <div className="font-medium text-white">{b.symbol}</div>
-                      <div className="text-slate-400">{b.free.toFixed(4)} free</div>
-                      <div className="text-slate-500">${b.usdValue.toFixed(2)}</div>
+                    <div key={b.symbol} className="bg-card rounded-lg p-2 text-xs">
+                      <div className="font-medium text-foreground">{b.symbol}</div>
+                      <div className="text-muted-foreground">{b.free.toFixed(4)} free</div>
+                      <div className="text-muted-foreground">${b.usdValue.toFixed(2)}</div>
                     </div>
                   ))}
                 </div>
@@ -1051,7 +1051,7 @@ export default function AdminArbitragePanel() {
             </div>
           ))}
           {Object.keys(allBalances).length === 0 && !loadingAllBalances && (
-            <div className="text-center py-8 text-slate-500">
+            <div className="text-center py-8 text-muted-foreground">
               <Wallet className="w-10 h-10 mx-auto mb-2 opacity-30" />
               <p className="text-sm">Click &quot;Refresh Balances&quot; to load exchange balances</p>
             </div>
@@ -1064,7 +1064,7 @@ export default function AdminArbitragePanel() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-300">New Transfer</h3>
+              <h3 className="text-sm font-semibold text-foreground">New Transfer</h3>
               {[
                 { label: 'From Exchange', val: txFromEx, set: setTxFromEx },
                 { label: 'To Exchange', val: txToEx, set: setTxToEx },
@@ -1075,17 +1075,17 @@ export default function AdminArbitragePanel() {
                 { label: 'Memo (optional)', val: txMemo, set: setTxMemo },
               ].map(({ label, val, set }) => (
                 <div key={label}>
-                  <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
                   <input
                     value={val}
                     onChange={e => set(e.target.value)}
-                    className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white"
+                    className="w-full bg-muted border border-border rounded px-3 py-2 text-sm text-foreground"
                     placeholder={label}
                   />
                 </div>
               ))}
               <Button
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-foreground"
                 onClick={handleTransferSubmit}
                 disabled={txSubmitting || !txFromEx || !txToEx || !txAmount || !txAddress}
               >
@@ -1093,7 +1093,7 @@ export default function AdminArbitragePanel() {
                 Execute Transfer
               </Button>
               {txResult && (
-                <div className={`text-sm p-3 rounded-lg border ${txResult.success ? 'bg-emerald-950/50 border-emerald-800 text-emerald-400' : 'bg-red-950/50 border-red-800 text-red-400'}`}>
+                <div className={`text-sm p-3 rounded-lg border ${txResult.success ? 'bg-emerald-950/50 border-emerald-800 text-emerald-700' : 'bg-red-950/50 border-red-800 text-red-700'}`}>
                   {txResult.success ? <CheckCircle2 className="inline w-4 h-4 mr-1" /> : <XCircle className="inline w-4 h-4 mr-1" />}
                   {txResult.message}
                   {txResult.txId && <div className="mt-1 font-mono text-xs break-all">TX: {txResult.txId}</div>}
@@ -1104,24 +1104,24 @@ export default function AdminArbitragePanel() {
             {/* History */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-300">Transfer History</h3>
-                <Button size="sm" variant="outline" className="border-slate-700 text-slate-400" onClick={loadHistory} disabled={loadingHistory}>
+                <h3 className="text-sm font-semibold text-foreground">Transfer History</h3>
+                <Button size="sm" variant="outline" className="border-border text-muted-foreground" onClick={loadHistory} disabled={loadingHistory}>
                   {loadingHistory ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                 </Button>
               </div>
               <div className="space-y-2 max-h-80 overflow-y-auto">
                 {txHistory.length === 0 ? (
-                  <p className="text-xs text-slate-500 text-center py-4">No recent transfers</p>
+                  <p className="text-xs text-muted-foreground text-center py-4">No recent transfers</p>
                 ) : (
                   txHistory.map((tx, i) => (
-                    <div key={i} className="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs">
+                    <div key={i} className="bg-muted border border-border rounded-lg p-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-white font-medium">{String(tx['symbol'])} — {String(tx['amount'])}</span>
-                        <span className={`px-1.5 py-0.5 rounded text-xs ${tx['status'] === 'completed' ? 'text-emerald-400' : tx['status'] === 'failed' ? 'text-red-400' : 'text-amber-400'}`}>
+                        <span className="text-foreground font-medium">{String(tx['symbol'])} — {String(tx['amount'])}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-xs ${tx['status'] === 'completed' ? 'text-emerald-700' : tx['status'] === 'failed' ? 'text-red-700' : 'text-amber-700'}`}>
                           {String(tx['status'])}
                         </span>
                       </div>
-                      <div className="text-slate-500 mt-0.5">{String(tx['fromExchange'])} → {String(tx['toExchange'])} · {String(tx['network'])}</div>
+                      <div className="text-muted-foreground mt-0.5">{String(tx['fromExchange'])} → {String(tx['toExchange'])} · {String(tx['network'])}</div>
                     </div>
                   ))
                 )}
@@ -1141,16 +1141,16 @@ export default function AdminArbitragePanel() {
               { label: 'Symbol', val: trSymbol, set: setTrSymbol },
             ].map(({ label, val, set }) => (
               <div key={label}>
-                <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+                <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
                 <input
                   value={val}
                   onChange={e => set(e.target.value)}
-                  className="bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white w-40"
+                  className="bg-muted border border-border rounded px-3 py-2 text-sm text-foreground w-40"
                   placeholder={label}
                 />
               </div>
             ))}
-            <Button className="bg-cyan-600 hover:bg-cyan-500 text-white" onClick={handleLoadRoutes} disabled={loadingRoutes}>
+            <Button className="bg-cyan-600 hover:bg-cyan-500 text-foreground" onClick={handleLoadRoutes} disabled={loadingRoutes}>
               {loadingRoutes ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Network className="w-4 h-4 mr-2" />}
               Find Routes
             </Button>
@@ -1158,13 +1158,13 @@ export default function AdminArbitragePanel() {
           {routes.length > 0 && (
             <div className="space-y-2">
               {routes.map((r, i) => (
-                <div key={i} className="bg-slate-800 border border-slate-700 rounded-xl p-3 flex items-center gap-4 text-sm">
-                  <span className="text-blue-400 font-medium">{r.fromExchange}</span>
-                  <ArrowRight className="w-4 h-4 text-slate-500" />
-                  <span className="text-purple-400 font-medium">{r.toExchange}</span>
-                  <span className="bg-slate-700 text-slate-300 text-xs px-2 py-0.5 rounded">{r.network}</span>
-                  <span className="text-slate-400 text-xs">${r.estimatedFee.toFixed(2)} fee</span>
-                  <span className="text-slate-400 text-xs">~{r.estimatedTimeMin}m</span>
+                <div key={i} className="bg-muted border border-border rounded-xl p-3 flex items-center gap-4 text-sm">
+                  <span className="text-blue-700 font-medium">{r.fromExchange}</span>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-purple-700 font-medium">{r.toExchange}</span>
+                  <span className="bg-muted text-foreground text-xs px-2 py-0.5 rounded">{r.network}</span>
+                  <span className="text-muted-foreground text-xs">${r.estimatedFee.toFixed(2)} fee</span>
+                  <span className="text-muted-foreground text-xs">~{r.estimatedTimeMin}m</span>
                 </div>
               ))}
             </div>
@@ -1176,47 +1176,47 @@ export default function AdminArbitragePanel() {
       {subTab === 'ai-strategy' && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs text-slate-400">Context / preferences (optional)</label>
+            <label className="text-xs text-muted-foreground">Context / preferences (optional)</label>
             <textarea
               value={aiContext}
               onChange={e => setAiContext(e.target.value)}
               rows={3}
-              className="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white resize-none"
+              className="w-full bg-muted border border-border rounded px-3 py-2 text-sm text-foreground resize-none"
               placeholder="e.g. Focus on low-fee networks, prefer USDT, avoid ERC20..."
             />
           </div>
-          <Button className="bg-purple-600 hover:bg-purple-500 text-white" onClick={handleGenerateStrategy} disabled={generatingAi}>
+          <Button className="bg-purple-600 hover:bg-purple-500 text-foreground" onClick={handleGenerateStrategy} disabled={generatingAi}>
             {generatingAi ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Brain className="w-4 h-4 mr-2" />}
             {generatingAi ? 'Generating...' : 'Generate AI Strategy'}
           </Button>
-          {aiError && <p className="text-sm text-red-400 flex items-center gap-2"><AlertTriangle className="w-4 h-4" />{aiError}</p>}
+          {aiError && <p className="text-sm text-red-700 flex items-center gap-2"><AlertTriangle className="w-4 h-4" />{aiError}</p>}
           {aiStrategy && (
             <div className="space-y-4">
-              <div className="bg-slate-800 border border-slate-700 rounded-xl p-4">
-                <h4 className="font-semibold text-white mb-2">Summary</h4>
-                <p className="text-sm text-slate-300">{aiStrategy.summary}</p>
+              <div className="bg-muted border border-border rounded-xl p-4">
+                <h4 className="font-semibold text-foreground mb-2">Summary</h4>
+                <p className="text-sm text-foreground">{aiStrategy.summary}</p>
               </div>
-              <div className="bg-slate-800 border border-slate-700 rounded-xl p-4">
-                <h4 className="font-semibold text-white mb-3">Recommended Pairs</h4>
+              <div className="bg-muted border border-border rounded-xl p-4">
+                <h4 className="font-semibold text-foreground mb-3">Recommended Pairs</h4>
                 <div className="space-y-2">
                   {aiStrategy.recommendedPairs.map((p, i) => (
-                    <div key={i} className="bg-slate-900 rounded-lg p-3 text-sm">
+                    <div key={i} className="bg-card rounded-lg p-3 text-sm">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-medium text-white">{p.symbol}</span>
-                        <span className="text-xs text-slate-400">{p.buyExchange} → {p.sellExchange}</span>
+                        <span className="font-medium text-foreground">{p.symbol}</span>
+                        <span className="text-xs text-muted-foreground">{p.buyExchange} → {p.sellExchange}</span>
                         <span className={`text-xs px-2 py-0.5 rounded-full border ${riskBadge(p.risk)}`}>{p.risk}</span>
-                        <span className="ml-auto text-emerald-400 text-xs">{p.estimatedSpread}</span>
+                        <span className="ml-auto text-emerald-700 text-xs">{p.estimatedSpread}</span>
                       </div>
-                      <p className="text-xs text-slate-400">{p.reason}</p>
+                      <p className="text-xs text-muted-foreground">{p.reason}</p>
                     </div>
                   ))}
                 </div>
               </div>
               {aiStrategy.warnings.length > 0 && (
                 <div className="bg-amber-950/30 border border-amber-800/50 rounded-xl p-4">
-                  <h4 className="font-semibold text-amber-400 mb-2 flex items-center gap-2"><AlertTriangle className="w-4 h-4" />Warnings</h4>
+                  <h4 className="font-semibold text-amber-700 mb-2 flex items-center gap-2"><AlertTriangle className="w-4 h-4" />Warnings</h4>
                   <ul className="space-y-1">
-                    {aiStrategy.warnings.map((w, i) => <li key={i} className="text-xs text-amber-300">{w}</li>)}
+                    {aiStrategy.warnings.map((w, i) => <li key={i} className="text-xs text-amber-700">{w}</li>)}
                   </ul>
                 </div>
               )}
@@ -1230,24 +1230,24 @@ export default function AdminArbitragePanel() {
         <div className="space-y-4">
           {loadingBotConfig ? (
             <div className="flex items-center justify-center h-20">
-              <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-cyan-700" />
             </div>
           ) : botConfig ? (
             <>
               {/* Status bar */}
-              <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-wrap items-center gap-4">
+              <div className="bg-muted border border-border rounded-xl p-4 flex flex-wrap items-center gap-4">
                 <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium
-                  ${botRunning ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-700 text-slate-400 border border-slate-600'}`}>
-                  <span className={`w-2 h-2 rounded-full ${botRunning ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+                  ${botRunning ? 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/30' : 'bg-muted text-muted-foreground border border-border'}`}>
+                  <span className={`w-2 h-2 rounded-full ${botRunning ? 'bg-emerald-400 animate-pulse' : 'bg-muted'}`} />
                   {botRunning ? 'Bot Running' : 'Bot Stopped'}
                 </div>
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-slate-400">Mode:</span>
-                  <span className="text-white capitalize">{botConfig.executionMode}</span>
+                  <span className="text-muted-foreground">Mode:</span>
+                  <span className="text-foreground capitalize">{botConfig.executionMode}</span>
                 </div>
                 <Button
                   size="sm"
-                  className={botRunning ? 'bg-red-700 hover:bg-red-600 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}
+                  className={botRunning ? 'bg-red-700 hover:bg-red-600 text-foreground' : 'bg-emerald-600 hover:bg-emerald-500 text-foreground'}
                   onClick={handleToggleBot}
                 >
                   {botRunning ? <><Pause className="w-3.5 h-3.5 mr-1" />Stop</> : <><Play className="w-3.5 h-3.5 mr-1" />Start</>}
@@ -1255,8 +1255,8 @@ export default function AdminArbitragePanel() {
               </div>
 
               {/* Config controls */}
-              <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 space-y-3">
-                <h4 className="font-semibold text-white text-sm">Bot Settings</h4>
+              <div className="bg-muted border border-border rounded-xl p-4 space-y-3">
+                <h4 className="font-semibold text-foreground text-sm">Bot Settings</h4>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {[
                     { label: 'Trade Amount ($)', field: 'tradeAmountUsd' },
@@ -1267,30 +1267,30 @@ export default function AdminArbitragePanel() {
                     { label: 'Safety Buffer (%)', field: 'safetyBufferPct' },
                   ].map(({ label, field }) => (
                     <div key={field}>
-                      <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+                      <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
                       <input
                         type="number"
                         value={(botConfig as unknown as Record<string, number>)[field]}
                         onChange={e => setBotConfig(c => c ? { ...c, [field]: parseFloat(e.target.value) || 0 } : c)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-white"
+                        className="w-full bg-card border border-border rounded px-3 py-1.5 text-sm text-foreground"
                       />
                     </div>
                   ))}
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 mb-1 block">Execution Mode</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">Execution Mode</label>
                   <div className="flex gap-2">
                     {(['monitor', 'semi-auto', 'full-auto'] as const).map(m => (
                       <button
                         key={m}
                         onClick={() => setBotConfig(c => c ? { ...c, executionMode: m } : c)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors capitalize
-                          ${botConfig.executionMode === m ? 'bg-cyan-600 text-white' : 'bg-slate-700 text-slate-400 hover:bg-slate-600'}`}
+                          ${botConfig.executionMode === m ? 'bg-cyan-600 text-foreground' : 'bg-muted text-muted-foreground hover:bg-muted'}`}
                       >{m}</button>
                     ))}
                   </div>
                 </div>
-                <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-white" onClick={() => handleSaveBotConfig(botConfig)} disabled={savingBotConfig}>
+                <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-foreground" onClick={() => handleSaveBotConfig(botConfig)} disabled={savingBotConfig}>
                   {savingBotConfig ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : null}
                   Save Settings
                 </Button>
@@ -1298,15 +1298,15 @@ export default function AdminArbitragePanel() {
 
               {/* Bot log */}
               {botLog.length > 0 && (
-                <div className="bg-black border border-slate-800 rounded-xl p-3 font-mono text-xs max-h-40 overflow-y-auto space-y-0.5">
+                <div className="bg-black border border-border rounded-xl p-3 font-mono text-xs max-h-40 overflow-y-auto space-y-0.5">
                   {botLog.map((line, i) => (
-                    <div key={i} className="text-emerald-400">{line}</div>
+                    <div key={i} className="text-emerald-700">{line}</div>
                   ))}
                 </div>
               )}
             </>
           ) : (
-            <p className="text-slate-500 text-sm">Failed to load bot config</p>
+            <p className="text-muted-foreground text-sm">Failed to load bot config</p>
           )}
         </div>
       )}
@@ -1315,7 +1315,7 @@ export default function AdminArbitragePanel() {
       {subTab === 'analytics' && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-white" onClick={loadAnalytics} disabled={loadingAnalytics}>
+            <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-foreground" onClick={loadAnalytics} disabled={loadingAnalytics}>
               {loadingAnalytics ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
               Refresh
             </Button>
@@ -1332,17 +1332,17 @@ export default function AdminArbitragePanel() {
                 { label: 'Failed', val: analytics.failedTrades, icon: XCircle },
                 { label: 'Total Profit', val: `$${analytics.totalProfitUsd.toFixed(2)}`, icon: BarChart2 },
               ].map(({ label, val, icon: Icon }) => (
-                <div key={label} className="bg-slate-800 border border-slate-700 rounded-xl p-4">
+                <div key={label} className="bg-muted border border-border rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <Icon className="w-4 h-4 text-cyan-400" />
-                    <span className="text-xs text-slate-400">{label}</span>
+                    <Icon className="w-4 h-4 text-cyan-700" />
+                    <span className="text-xs text-muted-foreground">{label}</span>
                   </div>
-                  <div className="text-xl font-bold text-white">{val}</div>
+                  <div className="text-xl font-bold text-foreground">{val}</div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-10 text-slate-500">
+            <div className="text-center py-10 text-muted-foreground">
               <BarChart2 className="w-10 h-10 mx-auto mb-2 opacity-30" />
               <p className="text-sm">Click &quot;Refresh&quot; to load analytics</p>
             </div>
@@ -1355,11 +1355,11 @@ export default function AdminArbitragePanel() {
         <div className="space-y-4">
           {loadingBotConfig ? (
             <div className="flex items-center justify-center h-20">
-              <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-cyan-700" />
             </div>
           ) : botConfig ? (
-            <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 space-y-4">
-              <h4 className="font-semibold text-white">Advanced Bot Settings</h4>
+            <div className="bg-muted border border-border rounded-xl p-4 space-y-4">
+              <h4 className="font-semibold text-foreground">Advanced Bot Settings</h4>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
                   { label: 'Max Order Size ($)', field: 'maxOrderSizeUsd' },
@@ -1370,12 +1370,12 @@ export default function AdminArbitragePanel() {
                   { label: 'Scan Interval (s)', field: 'scanIntervalSeconds' },
                 ].map(({ label, field }) => (
                   <div key={field}>
-                    <label className="text-xs text-slate-400 mb-1 block">{label}</label>
+                    <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
                     <input
                       type="number"
                       value={(botConfig as unknown as Record<string, number>)[field]}
                       onChange={e => setBotConfig(c => c ? { ...c, [field]: parseFloat(e.target.value) || 0 } : c)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-white"
+                      className="w-full bg-card border border-border rounded px-3 py-1.5 text-sm text-foreground"
                     />
                   </div>
                 ))}
@@ -1395,17 +1395,17 @@ export default function AdminArbitragePanel() {
                       onChange={e => setBotConfig(c => c ? { ...c, [field]: e.target.checked } : c)}
                       className="accent-cyan-500 w-4 h-4"
                     />
-                    <span className="text-sm text-slate-300">{label}</span>
+                    <span className="text-sm text-foreground">{label}</span>
                   </label>
                 ))}
               </div>
-              <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-white" onClick={() => handleSaveBotConfig(botConfig)} disabled={savingBotConfig}>
+              <Button size="sm" className="bg-cyan-600 hover:bg-cyan-500 text-foreground" onClick={() => handleSaveBotConfig(botConfig)} disabled={savingBotConfig}>
                 {savingBotConfig ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : null}
                 Save All Settings
               </Button>
             </div>
           ) : (
-            <Button size="sm" className="bg-slate-700 hover:bg-slate-600 text-white" onClick={loadBotConfig}>
+            <Button size="sm" className="bg-muted hover:bg-muted text-foreground" onClick={loadBotConfig}>
               Load Bot Config
             </Button>
           )}

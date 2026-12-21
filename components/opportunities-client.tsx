@@ -30,25 +30,25 @@ const CATEGORY_LABELS: Record<Category, string> = {
 }
 
 const CATEGORY_COLORS: Record<Category, string> = {
-  all: 'bg-slate-700 text-slate-300',
-  major: 'bg-blue-500/20 text-blue-300',
-  alt: 'bg-violet-500/20 text-violet-300',
-  meme: 'bg-pink-500/20 text-pink-300',
-  defi: 'bg-green-500/20 text-green-300',
-  ai: 'bg-amber-500/20 text-amber-300',
-  l2: 'bg-cyan-500/20 text-cyan-300',
+  all: 'bg-muted text-foreground',
+  major: 'bg-blue-500/20 text-blue-700',
+  alt: 'bg-violet-500/20 text-violet-700',
+  meme: 'bg-pink-500/20 text-pink-700',
+  defi: 'bg-green-500/20 text-green-700',
+  ai: 'bg-amber-500/20 text-amber-700',
+  l2: 'bg-cyan-500/20 text-cyan-700',
 }
 
 const RISK_CONFIG = {
-  Low: { color: 'text-green-400', bg: 'bg-green-400/10', icon: Shield },
-  Medium: { color: 'text-amber-400', bg: 'bg-amber-400/10', icon: AlertTriangle },
-  High: { color: 'text-red-400', bg: 'bg-red-400/10', icon: AlertTriangle },
+  Low: { color: 'text-green-700', bg: 'bg-green-400/10', icon: Shield },
+  Medium: { color: 'text-amber-700', bg: 'bg-amber-400/10', icon: AlertTriangle },
+  High: { color: 'text-red-700', bg: 'bg-red-400/10', icon: AlertTriangle },
 }
 
 const LIQUIDITY_CONFIG = {
-  High: { color: 'text-green-400', dots: 3 },
-  Medium: { color: 'text-amber-400', dots: 2 },
-  Low: { color: 'text-red-400', dots: 1 },
+  High: { color: 'text-green-700', dots: 3 },
+  Medium: { color: 'text-amber-700', dots: 2 },
+  Low: { color: 'text-red-700', dots: 1 },
 }
 
 function LiquidityDots({ level }: { level: 'High' | 'Medium' | 'Low' }) {
@@ -58,7 +58,7 @@ function LiquidityDots({ level }: { level: 'High' | 'Medium' | 'Low' }) {
       {[1, 2, 3].map((d) => (
         <span
           key={d}
-          className={`w-1.5 h-1.5 rounded-full ${d <= dots ? color.replace('text-', 'bg-') : 'bg-slate-600'}`}
+          className={`w-1.5 h-1.5 rounded-full ${d <= dots ? color.replace('text-', 'bg-') : 'bg-muted'}`}
         />
       ))}
       <span className={`text-xs ml-1 ${color}`}>{level}</span>
@@ -75,12 +75,12 @@ function SortHeader({
   return (
     <button
       onClick={() => onSort(sortKey)}
-      className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors font-semibold text-xs uppercase tracking-wider"
+      className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors font-semibold text-xs uppercase tracking-wider"
     >
       {label}
       <span className="flex flex-col -space-y-0.5">
-        <ChevronUp className={`w-3 h-3 ${active && dir === 'asc' ? 'text-[#00D4FF]' : 'text-slate-600'}`} />
-        <ChevronDown className={`w-3 h-3 ${active && dir === 'desc' ? 'text-[#00D4FF]' : 'text-slate-600'}`} />
+        <ChevronUp className={`w-3 h-3 ${active && dir === 'asc' ? 'text-brand-strong' : 'text-muted-foreground'}`} />
+        <ChevronDown className={`w-3 h-3 ${active && dir === 'desc' ? 'text-brand-strong' : 'text-muted-foreground'}`} />
       </span>
     </button>
   )
@@ -194,27 +194,27 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
   return (
     <div className="flex flex-col min-h-screen font-sans">
       {/* Header */}
-      <header className="border-b border-slate-700/60 bg-slate-900/80 backdrop-blur-sm sticky top-0 z-40">
+      <header className="border-b border-border/60 bg-card/80 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push('/')}
-              className="p-1.5 hover:bg-slate-700 rounded-lg transition-colors"
+              className="p-1.5 hover:bg-muted rounded-lg transition-colors"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-400" />
+              <ArrowLeft className="w-4 h-4 text-muted-foreground" />
             </button>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded bg-[#00D4FF]/20 flex items-center justify-center">
-                <Activity className="w-4 h-4 text-[#00D4FF]" />
+              <div className="w-7 h-7 rounded bg-brand-primary/20 flex items-center justify-center">
+                <Activity className="w-4 h-4 text-brand-strong" />
               </div>
-              <span className="text-white font-bold text-lg">Arbitrage IQ</span>
+              <span className="text-foreground font-bold text-lg">Arbitrage IQ</span>
             </div>
-            <span className="hidden md:block text-slate-600">/</span>
-            <span className="hidden md:block text-slate-400 text-sm">Market Opportunities</span>
+            <span className="hidden md:block text-muted-foreground">/</span>
+            <span className="hidden md:block text-muted-foreground text-sm">Market Opportunities</span>
           </div>
           <div className="flex items-center gap-3">
             {lastUpdated && (
-              <span className="hidden md:flex items-center gap-1.5 text-slate-500 text-xs">
+              <span className="hidden md:flex items-center gap-1.5 text-muted-foreground text-xs">
                 <Clock className="w-3 h-3" />
                 Updated {timeAgo(lastUpdated.toISOString())}
               </span>
@@ -222,15 +222,15 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
             <button
               onClick={() => loadData(true)}
               disabled={refreshing}
-              className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-white"
+              className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               title="Refresh data"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-[#00D4FF]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-brand-strong' : ''}`} />
             </button>
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 rounded-lg border border-slate-700">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg border border-border">
               <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              <span className="text-slate-300 text-sm font-medium">{user.name ?? user.email}</span>
-              <span className="px-1.5 py-0.5 rounded text-xs bg-[#00D4FF]/10 text-[#00D4FF] font-semibold uppercase">
+              <span className="text-foreground text-sm font-medium">{user.name ?? user.email}</span>
+              <span className="px-1.5 py-0.5 rounded text-xs bg-brand-primary/10 text-brand-strong font-semibold uppercase">
                 {user.role ?? 'viewer'}
               </span>
             </div>
@@ -238,7 +238,7 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
               variant="ghost"
               size="sm"
               onClick={handleLogout}
-              className="text-slate-400 hover:text-white hover:bg-slate-700"
+              className="text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               <LogOut className="w-4 h-4" />
             </Button>
@@ -250,33 +250,33 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
         {/* Page title + live badge */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Market Opportunities</h1>
-            <p className="text-slate-400 text-sm mt-0.5">
+            <h1 className="text-2xl font-bold text-foreground">Market Opportunities</h1>
+            <p className="text-muted-foreground text-sm mt-0.5">
               Real-time arbitrage detection across {allExchanges.length} exchanges
             </p>
           </div>
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-400/10 border border-green-400/20 rounded-full">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-            <span className="text-green-400 text-xs font-semibold">LIVE</span>
+            <span className="text-green-700 text-xs font-semibold">LIVE</span>
           </div>
         </div>
 
         {/* Stats row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Opportunities', value: stats.total.toString(), icon: TrendingUp, color: 'text-[#00D4FF]', sub: `of ${opportunities.length} total` },
-            { label: 'Avg Net Profit', value: `${stats.avgProfit.toFixed(2)}%`, icon: BarChart3, color: 'text-green-400', sub: 'after fees' },
-            { label: 'Top Spread', value: `${stats.topProfit.toFixed(2)}%`, icon: Zap, color: 'text-amber-400', sub: 'best opportunity' },
-            { label: 'High Liquidity', value: stats.highLiq.toString(), icon: Activity, color: 'text-violet-400', sub: 'easy execution' },
+            { label: 'Opportunities', value: stats.total.toString(), icon: TrendingUp, color: 'text-brand-strong', sub: `of ${opportunities.length} total` },
+            { label: 'Avg Net Profit', value: `${stats.avgProfit.toFixed(2)}%`, icon: BarChart3, color: 'text-green-700', sub: 'after fees' },
+            { label: 'Top Spread', value: `${stats.topProfit.toFixed(2)}%`, icon: Zap, color: 'text-amber-700', sub: 'best opportunity' },
+            { label: 'High Liquidity', value: stats.highLiq.toString(), icon: Activity, color: 'text-violet-700', sub: 'easy execution' },
           ].map(({ label, value, icon: Icon, color, sub }) => (
-            <Card key={label} className="bg-slate-800/60 border-slate-700/50 p-4">
+            <Card key={label} className="bg-muted/60 border-border/50 p-4">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-slate-400 text-xs mb-1">{label}</p>
+                  <p className="text-muted-foreground text-xs mb-1">{label}</p>
                   <p className={`text-2xl font-bold ${color}`}>{value}</p>
-                  <p className="text-slate-500 text-xs mt-0.5">{sub}</p>
+                  <p className="text-muted-foreground text-xs mt-0.5">{sub}</p>
                 </div>
-                <div className={`p-2 rounded-lg bg-slate-700/60`}>
+                <div className={`p-2 rounded-lg bg-muted/60`}>
                   <Icon className={`w-4 h-4 ${color}`} />
                 </div>
               </div>
@@ -293,7 +293,7 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
               className={`flex-shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
                 category === cat
                   ? `${CATEGORY_COLORS[cat]} ring-1 ring-current`
-                  : 'text-slate-500 hover:text-slate-300 bg-slate-800/50'
+                  : 'text-muted-foreground hover:text-foreground bg-muted/50'
               }`}
             >
               {CATEGORY_LABELS[cat]}
@@ -309,32 +309,32 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
         {/* Search + filter bar */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative flex-1 min-w-48">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               value={searchQuery}
               onChange={e => { setSearchQuery(e.target.value); setPage(0) }}
               placeholder="Search symbol or exchange..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D4FF]/50"
+              className="w-full pl-9 pr-4 py-2 bg-muted border border-border rounded-lg text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:border-brand-primary/50"
             />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
               hasActiveFilters
-                ? 'bg-[#00D4FF]/10 border-[#00D4FF]/40 text-[#00D4FF]'
-                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                ? 'bg-brand-primary/10 border-brand-primary/40 text-brand-strong'
+                : 'bg-muted border-border text-muted-foreground hover:text-foreground'
             }`}
           >
             <Filter className="w-4 h-4" />
             Filters
             {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-[#00D4FF]" />
+              <span className="w-2 h-2 rounded-full bg-brand-primary" />
             )}
           </button>
           {hasActiveFilters && (
             <button
               onClick={clearFilters}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               Clear
@@ -344,14 +344,14 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
 
         {/* Advanced filters panel */}
         {showFilters && (
-          <Card className="bg-slate-800/80 border-slate-700/50 p-4">
+          <Card className="bg-muted/80 border-border/50 p-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="text-xs text-slate-400 mb-1.5 block font-medium">Exchange</label>
+                <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Exchange</label>
                 <select
                   value={exchangeFilter}
                   onChange={e => { setExchangeFilter(e.target.value); setPage(0) }}
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg text-sm focus:outline-none focus:border-[#00D4FF]/50"
+                  className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-sm focus:outline-none focus:border-brand-primary/50"
                 >
                   <option value="">All Exchanges</option>
                   {allExchanges.map(ex => (
@@ -360,22 +360,22 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
                 </select>
               </div>
               <div>
-                <label className="text-xs text-slate-400 mb-1.5 block font-medium">Min Net Profit %</label>
+                <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Min Net Profit %</label>
                 <input
                   type="number"
                   min="0"
                   step="0.1"
                   value={minProfit}
                   onChange={e => { setMinProfit(parseFloat(e.target.value) || 0); setPage(0) }}
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg text-sm focus:outline-none focus:border-[#00D4FF]/50"
+                  className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-sm focus:outline-none focus:border-brand-primary/50"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400 mb-1.5 block font-medium">Risk Level</label>
+                <label className="text-xs text-muted-foreground mb-1.5 block font-medium">Risk Level</label>
                 <select
                   value={riskFilter}
                   onChange={e => { setRiskFilter(e.target.value as typeof riskFilter); setPage(0) }}
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg text-sm focus:outline-none focus:border-[#00D4FF]/50"
+                  className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-sm focus:outline-none focus:border-brand-primary/50"
                 >
                   <option value="all">All Risk Levels</option>
                   <option value="Low">Low Risk</option>
@@ -388,17 +388,17 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
         )}
 
         {/* Table */}
-        <Card className="bg-slate-800/60 border-slate-700/50 overflow-hidden">
+        <Card className="bg-muted/60 border-border/50 overflow-hidden">
           {loading ? (
             <div className="p-12 text-center">
-              <RefreshCw className="w-8 h-8 text-[#00D4FF] animate-spin mx-auto mb-3" />
-              <p className="text-slate-400">Scanning exchanges for arbitrage opportunities...</p>
+              <RefreshCw className="w-8 h-8 text-brand-strong animate-spin mx-auto mb-3" />
+              <p className="text-muted-foreground">Scanning exchanges for arbitrage opportunities...</p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center">
-              <TrendingDown className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-              <p className="text-slate-400 font-medium">No opportunities match your filters</p>
-              <button onClick={clearFilters} className="mt-3 text-[#00D4FF] text-sm hover:underline">
+              <TrendingDown className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+              <p className="text-muted-foreground font-medium">No opportunities match your filters</p>
+              <button onClick={clearFilters} className="mt-3 text-brand-strong text-sm hover:underline">
                 Clear all filters
               </button>
             </div>
@@ -407,24 +407,24 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-700/60 bg-slate-900/40">
+                    <tr className="border-b border-border/60 bg-card/40">
                       <th className="px-4 py-3 text-left">
                         <SortHeader label="Symbol" sortKey="symbol" current={sortKey} dir={sortDir} onSort={handleSort} />
                       </th>
                       <th className="px-4 py-3 text-left">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Category</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Category</span>
                       </th>
                       <th className="px-4 py-3 text-left">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Buy On</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Buy On</span>
                       </th>
                       <th className="px-4 py-3 text-right">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Buy Price</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Buy Price</span>
                       </th>
                       <th className="px-4 py-3 text-left">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Sell On</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Sell On</span>
                       </th>
                       <th className="px-4 py-3 text-right">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Sell Price</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Sell Price</span>
                       </th>
                       <th className="px-4 py-3 text-right">
                         <SortHeader label="Spread" sortKey="spread" current={sortKey} dir={sortDir} onSort={handleSort} />
@@ -436,10 +436,10 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
                         <SortHeader label="Volume 24h" sortKey="volume24h" current={sortKey} dir={sortDir} onSort={handleSort} />
                       </th>
                       <th className="px-4 py-3 text-center">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Liquidity</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Liquidity</span>
                       </th>
                       <th className="px-4 py-3 text-center">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider font-semibold">Risk</span>
+                        <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Risk</span>
                       </th>
                       <th className="px-4 py-3 text-right">
                         <SortHeader label="Detected" sortKey="detectedAt" current={sortKey} dir={sortDir} onSort={handleSort} />
@@ -454,13 +454,13 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
                       return (
                         <tr
                           key={opp.id}
-                          className={`border-b border-slate-700/30 hover:bg-slate-700/20 transition-colors ${
-                            i % 2 === 0 ? '' : 'bg-slate-900/20'
+                          className={`border-b border-border/30 hover:bg-muted/20 transition-colors ${
+                            i % 2 === 0 ? '' : 'bg-card/20'
                           }`}
                         >
                           <td className="px-4 py-3">
-                            <span className="font-bold text-white">{opp.symbol}</span>
-                            <span className="text-slate-500">/USDT</span>
+                            <span className="font-bold text-foreground">{opp.symbol}</span>
+                            <span className="text-muted-foreground">/USDT</span>
                           </td>
                           <td className="px-4 py-3">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${catColor}`}>
@@ -468,33 +468,33 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="text-slate-300 font-medium">{opp.buyExchange}</span>
+                            <span className="text-foreground font-medium">{opp.buyExchange}</span>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <span className="text-slate-400 font-mono text-xs">{formatPrice(opp.buyPrice)}</span>
+                            <span className="text-muted-foreground font-mono text-xs">{formatPrice(opp.buyPrice)}</span>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="text-slate-300 font-medium">{opp.sellExchange}</span>
+                            <span className="text-foreground font-medium">{opp.sellExchange}</span>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <span className="text-slate-400 font-mono text-xs">{formatPrice(opp.sellPrice)}</span>
+                            <span className="text-muted-foreground font-mono text-xs">{formatPrice(opp.sellPrice)}</span>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <span className="text-[#00D4FF] font-semibold">{opp.spread.toFixed(2)}%</span>
+                            <span className="text-brand-strong font-semibold">{opp.spread.toFixed(2)}%</span>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <TrendingUp className="w-3.5 h-3.5 text-green-400 flex-shrink-0" />
+                              <TrendingUp className="w-3.5 h-3.5 text-green-700 flex-shrink-0" />
                               <span className={`font-bold ${
-                                opp.netProfit >= 2 ? 'text-green-300' :
-                                opp.netProfit >= 1 ? 'text-green-400' : 'text-green-500'
+                                opp.netProfit >= 2 ? 'text-green-700' :
+                                opp.netProfit >= 1 ? 'text-green-700' : 'text-green-700'
                               }`}>
                                 {opp.netProfit.toFixed(2)}%
                               </span>
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <span className="text-slate-400 text-xs font-mono">{formatVolume(opp.volume24h)}</span>
+                            <span className="text-muted-foreground text-xs font-mono">{formatVolume(opp.volume24h)}</span>
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex justify-center">
@@ -510,7 +510,7 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <span className="text-slate-500 text-xs">{timeAgo(opp.detectedAt)}</span>
+                            <span className="text-muted-foreground text-xs">{timeAgo(opp.detectedAt)}</span>
                           </td>
                         </tr>
                       )
@@ -521,8 +521,8 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between px-4 py-3 border-t border-slate-700/60">
-                  <span className="text-slate-500 text-sm">
+                <div className="flex items-center justify-between px-4 py-3 border-t border-border/60">
+                  <span className="text-muted-foreground text-sm">
                     Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
                   </span>
                   <div className="flex items-center gap-2">
@@ -531,17 +531,17 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
                       variant="outline"
                       onClick={() => setPage(p => Math.max(0, p - 1))}
                       disabled={page === 0}
-                      className="border-slate-600 text-slate-300 hover:bg-slate-700 h-8 px-3"
+                      className="border-border text-foreground hover:bg-muted h-8 px-3"
                     >
                       Prev
                     </Button>
-                    <span className="text-slate-400 text-sm px-1">{page + 1} / {totalPages}</span>
+                    <span className="text-muted-foreground text-sm px-1">{page + 1} / {totalPages}</span>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
                       disabled={page === totalPages - 1}
-                      className="border-slate-600 text-slate-300 hover:bg-slate-700 h-8 px-3"
+                      className="border-border text-foreground hover:bg-muted h-8 px-3"
                     >
                       Next
                     </Button>
@@ -552,7 +552,7 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
           )}
         </Card>
 
-        <p className="text-slate-600 text-xs text-center pb-4">
+        <p className="text-muted-foreground text-xs text-center pb-4">
           Prices update every 30 seconds. Data is for informational purposes only. Always verify on exchange before executing trades.
         </p>
       </main>

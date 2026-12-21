@@ -230,7 +230,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
   return (
     <main className="min-h-svh bg-background flex items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-sm p-6">
+      <Card className="w-full max-w-sm border-border bg-card p-6 shadow-xl shadow-brand-strong/10">
         <div className="mb-6">
           <Link
             href="/"
@@ -420,7 +420,8 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
           <Link
             href={isSignUp ? '/sign-in' : '/sign-up'}
-            className="text-foreground font-medium underline-offset-4 hover:underline"
+            className="font-medium underline-offset-4 hover:underline"
+            style={{ color: 'var(--brand-accent)' }}
           >
             {isSignUp ? 'Sign in' : 'Sign up'}
           </Link>

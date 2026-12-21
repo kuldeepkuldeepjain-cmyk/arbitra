@@ -65,7 +65,7 @@ export function Navbar() {
           </Link>
           <Link
             href="/sign-up"
-            className="text-sm font-semibold px-5 py-2.5 rounded-lg bg-brand-primary text-primary-foreground hover:bg-brand-primary/90 transition-all shadow-[0_0_20px_rgba(0,212,255,0.3)] hover:shadow-[0_0_30px_rgba(0,212,255,0.5)]"
+            className="text-sm font-semibold px-5 py-2.5 rounded-lg bg-brand-primary text-primary-foreground hover:bg-brand-primary/90 transition-all shadow-[0_0_20px_rgba(39,105,246,0.28)] hover:shadow-[0_0_30px_rgba(39,105,246,0.42)]"
           >
             Start Free
           </Link>

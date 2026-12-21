@@ -197,13 +197,13 @@ export function Registration() {
             </div>
             <h2 className="max-w-lg text-5xl font-bold leading-[1.02] tracking-tight text-foreground">Automate your trading. <span className="text-brand-strong">Stay in control.</span></h2>
             <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">Create your account to explore algorithmic trading tools, monitor strategies, and manage your trading workspace.</p>
-            <div className="mt-10 rounded-2xl border border-border bg-card/80 p-5 shadow-[0_0_40px_rgba(0,110,255,0.12)]">
+            <div className="mt-10 rounded-2xl border border-border bg-card/80 p-5 shadow-[0_0_40px_rgba(39,105,246,0.12)]">
               <div className="mb-5 flex items-center justify-between">
                 <div><p className="text-xs text-muted-foreground">Strategy monitor</p><p className="mt-1 text-sm font-semibold text-foreground">Momentum Alpha</p></div>
                 <span className="flex items-center gap-1.5 text-xs text-emerald-700"><span className="h-2 w-2 rounded-full bg-[#4ade80]" /> Active</span>
               </div>
               <div className="flex h-32 items-end gap-2 border-b border-border px-1">
-                {[28, 42, 34, 58, 47, 72, 64, 88, 76, 102, 94, 120].map((height, index) => <span key={index} className="flex-1 rounded-t bg-gradient-to-t from-[#0865da] to-[#00C8FF] opacity-80" style={{ height }} />)}
+                {[28, 42, 34, 58, 47, 72, 64, 88, 76, 102, 94, 120].map((height, index) => <span key={index} className="flex-1 rounded-t bg-gradient-to-t from-[#2769f6] to-[#2769f6] opacity-80" style={{ height }} />)}
               </div>
               <div className="mt-4 flex items-center justify-between text-xs"><span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-brand-strong" /> Live demo data</span><span className="text-emerald-700">+12.48%</span></div>
             </div>
@@ -214,7 +214,7 @@ export function Registration() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <div className="rounded-[24px] border border-brand-primary bg-card/90 p-7 shadow-[0_0_70px_rgba(0,132,255,0.18)] backdrop-blur-xl sm:p-10">
+            <div className="rounded-[24px] border border-brand-primary bg-card/90 p-7 shadow-[0_0_70px_rgba(39,105,246,0.18)] backdrop-blur-xl sm:p-10">
               {submitted ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
                     <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50">
@@ -236,7 +236,7 @@ export function Registration() {
                 </div>
               ) : otpStep ? (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="verify-email-title">
-                  <div className="w-full max-w-md rounded-2xl border border-brand-primary bg-card p-7 shadow-[0_0_70px_rgba(0,132,255,0.28)] sm:p-9">
+                  <div className="w-full max-w-md rounded-2xl border border-brand-primary bg-card p-7 shadow-[0_0_70px_rgba(39,105,246,0.28)] sm:p-9">
                   <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-brand-primary/30 bg-brand-primary/10">
                     <ShieldCheck className="h-7 w-7 text-brand-strong" />
                   </div>
@@ -263,7 +263,7 @@ export function Registration() {
                     <button
                       type="submit"
                       disabled={loading || otp.length !== 6}
-                      className="w-full py-3.5 rounded-xl text-sm font-semibold text-primary-foreground bg-brand-primary hover:bg-brand-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-[0_0_30px_rgba(0,212,255,0.35)] flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-xl text-sm font-semibold text-primary-foreground bg-brand-primary hover:bg-brand-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-[0_0_30px_rgba(39,105,246,0.35)] flex items-center justify-center gap-2"
                     >
                       {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                       {loading ? 'Verifying code...' : 'Verify and Create Account'}
@@ -309,7 +309,7 @@ export function Registration() {
                           value={form.firstName}
                           onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                           placeholder="John"
-                          className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#00C8FF]/40"
+                          className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#2769f6]/40"
                         />
                       </div>
                       <div>
@@ -322,14 +322,14 @@ export function Registration() {
                           value={form.lastName}
                           onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                           placeholder="Smith"
-                          className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#00C8FF]/40"
+                          className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#2769f6]/40"
                         />
                       </div>
                     </div>
 
                     <div>
                           <label htmlFor="mobile-number" className="mb-2 block text-xs font-medium text-muted-foreground">Mobile Number *</label>
-                          <div className="flex rounded-xl border border-border bg-card/80 transition-colors focus-within:border-brand-primary focus-within:ring-1 focus-within:ring-[#00C8FF]/40">
+                          <div className="flex rounded-xl border border-border bg-card/80 transition-colors focus-within:border-brand-primary focus-within:ring-1 focus-within:ring-[#2769f6]/40">
                             <span className="flex items-center border-r border-border px-3 text-sm font-medium text-brand-strong" aria-label={`Country calling code for ${form.country}`}>
                               {countryOptions.find((country) => country.name === form.country)?.code ?? '+91'}
                             </span>
@@ -355,7 +355,7 @@ export function Registration() {
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
                         placeholder="john@example.com"
-                        className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#00C8FF]/40"
+                        className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#2769f6]/40"
                       />
                     </div>
 
@@ -367,7 +367,7 @@ export function Registration() {
                             required
                             value={form.country}
                             onChange={(e) => setForm({ ...form, country: e.target.value })}
-                            className="w-full appearance-none rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#00C8FF]/40"
+                            className="w-full appearance-none rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#2769f6]/40"
                           >
                             {countryOptions.map((country) => (
                               <option key={country.name} value={country.name} className="bg-card text-foreground">
@@ -388,7 +388,7 @@ export function Registration() {
                         value={form.referralCode}
                         onChange={(e) => setForm({ ...form, referralCode: e.target.value.trim().toUpperCase() })}
                         placeholder="Enter referral code if you have one"
-                        className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#00C8FF]/40"
+                        className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#2769f6]/40"
                       />
                     </div>
 
@@ -404,7 +404,7 @@ export function Registration() {
                             value={form.password}
                             onChange={(e) => setForm({ ...form, password: e.target.value })}
                             placeholder="Min. 8 characters"
-                            className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 pr-11 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#00C8FF]/40"
+                            className="w-full rounded-xl border border-border bg-card/80 px-4 py-3.5 pr-11 text-sm text-foreground placeholder-muted-foreground/60 transition-colors focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-[#2769f6]/40"
                           />
                           <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-brand-strong" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -445,7 +445,7 @@ export function Registration() {
 
                     {/* Math Captcha */}
                     {challenge && (
-                      <div className="rounded-2xl border border-[#008dff] bg-card/70 p-5 shadow-[0_0_28px_rgba(0,132,255,0.12)]">
+                      <div className="rounded-2xl border border-brand-primary bg-card/70 p-5 shadow-[0_0_28px_rgba(39,105,246,0.12)]">
                         <div className="flex items-center gap-2 mb-3">
                           <Shield className="w-4 h-4 text-brand-strong shrink-0" />
                           <span className="text-xs font-semibold text-brand-strong uppercase tracking-wide">Security Check</span>
@@ -523,7 +523,7 @@ export function Registration() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-3.5 rounded-xl text-sm font-semibold text-primary-foreground bg-brand-primary hover:bg-brand-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-[0_0_30px_rgba(0,212,255,0.35)] hover:shadow-[0_0_50px_rgba(0,212,255,0.55)] flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-xl text-sm font-semibold text-primary-foreground bg-brand-primary hover:bg-brand-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-[0_0_30px_rgba(39,105,246,0.35)] hover:shadow-[0_0_50px_rgba(39,105,246,0.55)] flex items-center justify-center gap-2"
                     >
                       {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                       {loading ? 'Creating account...' : 'Create Account  →'}

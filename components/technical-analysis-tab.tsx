@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { Activity, AlertTriangle, BarChart3, Bot, Loader, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -39,11 +39,21 @@ type Report = {
   warning?: string
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 async function fetchSnapshot(url: string): Promise<TechnicalAnalysisSnapshot> {
   const response = await fetch(url)
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error ?? 'Unable to load market data.')
-  return result as TechnicalAnalysisSnapshot
+  const result: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = isRecord(result) && typeof result.error === 'string' ? result.error : 'Unable to load market data.'
+    throw new Error(message)
+  }
+  if (!isRecord(result) || !Array.isArray(result.assets)) {
+    throw new Error('The market data service returned an unreadable response.')
+  }
+  return result as unknown as TechnicalAnalysisSnapshot
 }
 
 function formatCurrency(value: number, currency: string) {
@@ -82,6 +92,21 @@ function parseReport(text: string): ReportSection[] {
   return sections
 }
 
+function renderInlineMarkdown(text: string) {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).filter(Boolean).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return <code key={index} className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{part.slice(1, -1)}</code>
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return <em key={index}>{part.slice(1, -1)}</em>
+    }
+    return <span key={index}>{part}</span>
+  })
+}
+
 function ReportText({ text }: { text: string }) {
   const sections = parseReport(text)
   return (
@@ -98,11 +123,11 @@ function ReportText({ text }: { text: string }) {
                 return (
                   <p key={index} className="flex gap-2 pl-1 text-muted-foreground">
                     <span aria-hidden="true" className="text-primary">•</span>
-                    <span>{line.slice(2)}</span>
+                    <span>{renderInlineMarkdown(line.slice(2))}</span>
                   </p>
                 )
               }
-              return <p key={index} className="text-muted-foreground">{line}</p>
+              return <p key={index} className="text-muted-foreground">{renderInlineMarkdown(line)}</p>
             })}
           </div>
         </section>
@@ -242,33 +267,63 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
   const [generating, setGenerating] = useState(false)
   const [symbol, setSymbol] = useState(marketMode === 'india' ? 'NIFTY50' : 'BTC')
   const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('1h')
+  const selectedChart = useRef({ symbol, timeframe })
+
+  useEffect(() => {
+    selectedChart.current = { symbol, timeframe }
+  }, [symbol, timeframe])
 
   async function generateReport() {
+    const requestedSymbol = symbol
+    const requestedTimeframe = timeframe
     setGenerating(true)
     setAnalysisError(null)
     try {
       const response = await fetch('/api/trader/technical-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symbol, timeframe }),
+        body: JSON.stringify({ symbol: requestedSymbol, timeframe: requestedTimeframe }),
+        signal: AbortSignal.timeout(65_000),
       })
-      const result = (await response.json()) as AnalysisResult | { error?: string }
-      if (!response.ok || !('analysis' in result)) {
-        throw new Error('error' in result ? result.error : undefined)
+      const result: unknown = await response.json().catch(() => null)
+      if (!response.ok) {
+        const message = isRecord(result) && typeof result.error === 'string'
+          ? result.error
+          : 'The analysis service returned an error. Please try again.'
+        throw new Error(message)
       }
+      if (
+        !isRecord(result) ||
+        typeof result.analysis !== 'string' ||
+        !isRecord(result.market) ||
+        typeof result.market.symbol !== 'string' ||
+        typeof result.market.timeframe !== 'string' ||
+        typeof result.market.currency !== 'string' ||
+        !isRecord(result.tradeSignal) ||
+        typeof result.generatedAt !== 'string'
+      ) {
+        throw new Error('The analysis service returned an incomplete report. Please try again.')
+      }
+      if (selectedChart.current.symbol !== requestedSymbol || selectedChart.current.timeframe !== requestedTimeframe) return
+      const analysisResult = result as unknown as AnalysisResult
       setReport({
-        text: result.analysis,
-        tradeSignal: result.tradeSignal,
-        confluence: result.confluence ?? null,
-        generatedAt: result.generatedAt,
-        symbol: result.market.symbol,
-        timeframe: result.market.timeframe,
-        currency: result.market.currency,
-        source: result.source ?? 'ai',
-        warning: result.warning,
+        text: analysisResult.analysis,
+        tradeSignal: analysisResult.tradeSignal,
+        confluence: analysisResult.confluence ?? null,
+        generatedAt: analysisResult.generatedAt,
+        symbol: analysisResult.market.symbol,
+        timeframe: analysisResult.market.timeframe,
+        currency: analysisResult.market.currency,
+        source: analysisResult.source ?? 'ai',
+        warning: analysisResult.warning,
       })
     } catch (cause) {
-      setAnalysisError(cause instanceof Error ? cause.message : 'Unable to generate analysis right now.')
+      const message = cause instanceof DOMException && cause.name === 'TimeoutError'
+        ? 'Analysis took too long to respond. Please retry.'
+        : cause instanceof Error && cause.message
+          ? cause.message
+          : 'Unable to generate analysis right now.'
+      setAnalysisError(message)
     } finally {
       setGenerating(false)
     }

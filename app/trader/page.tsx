@@ -13,8 +13,11 @@ export const metadata = {
   description: 'Manage funds, trading tools, and AI-powered technical analysis for Bitcoin, Ether, gold, NIFTY 50, and BANK NIFTY.'
 }
 
-export default async function TraderPage() {
-  const session = await auth.api.getSession({ headers: await headers() })
+export default async function TraderPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const [{ tab }, session] = await Promise.all([
+    searchParams,
+    auth.api.getSession({ headers: await headers() }),
+  ])
 
   if (!session?.user) redirect('/sign-in')
 
@@ -49,6 +52,7 @@ export default async function TraderPage() {
       isActivated={isActivated}
       createdAt={(dbUser?.createdAt ?? new Date()).toISOString()}
       paperOnly={isPaperOnlyRuntime()}
+      initialScreener={tab === 'algo-bot-screener'}
     />
   )
 }

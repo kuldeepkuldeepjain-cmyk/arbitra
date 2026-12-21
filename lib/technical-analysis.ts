@@ -59,6 +59,7 @@ export type ChartMarketData = {
   source: 'Yahoo Finance'
   currency: string
   updatedAt: string
+  isStale?: boolean
 }
 
 const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; label: string }> = {
@@ -142,6 +143,25 @@ const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [
 ]
 
 const CACHE_TTL_MS = 60_000
+const CHART_CACHE_TTL_MS: Record<AnalysisTimeframe, number> = {
+  '5m': 15_000,
+  '15m': 30_000,
+  '1h': 60_000,
+  '4h': 90_000,
+  '1d': 180_000,
+}
+const CHART_STALE_TTL_MS = 10 * 60_000
+const CHART_RETRY_DELAY_MS = 30_000
+
+type ChartCacheEntry = {
+  value: ChartMarketData
+  expiresAt: number
+  staleUntil: number
+  retryAt?: number
+}
+
+const chartCache = new Map<string, ChartCacheEntry>()
+const pendingCharts = new Map<string, Promise<ChartMarketData>>()
 let cachedSnapshot: { value: TechnicalAnalysisSnapshot; expiresAt: number } | null = null
 let pendingSnapshot: Promise<TechnicalAnalysisSnapshot> | null = null
 
@@ -338,7 +358,7 @@ export function getAnalysisAsset(symbol: unknown) {
   return CHART_ASSETS.find(asset => asset.symbol === symbol) ?? null
 }
 
-export async function getChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {
+async function fetchChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {
   const asset = getAnalysisAsset(symbol)
   if (!asset) throw new Error('Unsupported market symbol')
   const config = TIMEFRAMES[timeframe]
@@ -415,4 +435,39 @@ function aggregateFourHourCandles(candles: MarketCandle[]): MarketCandle[] {
     close: group[group.length - 1].close,
     volume: group.reduce((sum, candle) => sum + candle.volume, 0),
   }))
+}
+
+export async function getChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {
+  const key = `${symbol}:${timeframe}`
+  const now = Date.now()
+  const cached = chartCache.get(key)
+
+  if (cached && cached.expiresAt > now) return cached.value
+  if (cached && cached.staleUntil > now && cached.retryAt && cached.retryAt > now) {
+    return { ...cached.value, isStale: true }
+  }
+
+  const pending = pendingCharts.get(key)
+  if (pending) return pending
+
+  const request = fetchChartMarketData(symbol, timeframe)
+  pendingCharts.set(key, request)
+  try {
+    const value = await request
+    chartCache.set(key, {
+      value,
+      expiresAt: Date.now() + CHART_CACHE_TTL_MS[timeframe],
+      staleUntil: Date.now() + CHART_CACHE_TTL_MS[timeframe] + CHART_STALE_TTL_MS,
+    })
+    return value
+  } catch (error) {
+    const previous = chartCache.get(key)
+    if (previous && previous.staleUntil > Date.now()) {
+      previous.retryAt = Date.now() + CHART_RETRY_DELAY_MS
+      return { ...previous.value, isStale: true }
+    }
+    throw error
+  } finally {
+    if (pendingCharts.get(key) === request) pendingCharts.delete(key)
+  }
 }

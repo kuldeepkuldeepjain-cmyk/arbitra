@@ -127,8 +127,8 @@ html {
 }
 
 .landing-hero {
-  background: linear-gradient(135deg, var(--hero-background) 0%, color-mix(in srgb, var(--hero-background) 88%, var(--brand-primary)) 100%);
-  color: var(--hero-foreground);
+  background: linear-gradient(135deg, var(--background) 0%, color-mix(in srgb, var(--brand-primary) 5%, var(--background)) 100%);
+  color: var(--foreground);
 }
 
 @layer base {

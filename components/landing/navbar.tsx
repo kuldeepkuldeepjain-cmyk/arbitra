@@ -48,7 +48,7 @@ export function Navbar() {
             <a
               key={link.href}
               href={link.href}
-              className={`rounded-lg px-4 py-2 text-sm transition-colors hover:bg-muted ${scrolled ? 'text-muted-foreground hover:text-foreground' : 'text-hero-muted hover:bg-hero-surface hover:text-hero-foreground'}`}
+              className="rounded-lg px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {link.label}
             </a>
@@ -59,7 +59,7 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           <Link
             href="/sign-in"
-            className={`px-4 py-2 text-sm transition-colors ${scrolled ? 'text-muted-foreground hover:text-foreground' : 'text-hero-muted hover:text-hero-foreground'}`}
+            className="px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Sign In
           </Link>
@@ -73,7 +73,7 @@ export function Navbar() {
 
         {/* Mobile menu toggle */}
         <button
-          className={`p-2 transition-colors md:hidden ${scrolled ? 'text-muted-foreground hover:text-foreground' : 'text-hero-muted hover:text-hero-foreground'}`}
+          className="p-2 text-muted-foreground transition-colors hover:text-foreground md:hidden"
           onClick={() => setOpen(!open)}
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}

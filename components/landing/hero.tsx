@@ -11,29 +11,29 @@ export function Hero() {
     <section aria-labelledby="hero-title" className="landing-hero px-4 pb-14 pt-24 sm:px-6 sm:pb-20 sm:pt-28 lg:pb-24 lg:pt-32">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(28rem,1.05fr)] lg:gap-16">
         <div className="flex flex-col items-start">
-          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-hero-muted">
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground shadow-sm">
             <span className="size-2 rounded-full bg-brand-primary" aria-hidden="true" />
             Crypto arbitrage workspace
           </p>
-          <h1 id="hero-title" className="max-w-2xl text-balance text-5xl font-semibold leading-[1.04] tracking-[-0.055em] text-hero-foreground sm:text-6xl lg:text-7xl">
+          <h1 id="hero-title" className="max-w-2xl text-balance text-5xl font-semibold leading-[1.04] tracking-[-0.055em] text-foreground sm:text-6xl lg:text-7xl">
             A spread isn&apos;t a trade.
             <span className="mt-1 block text-brand-primary">Know what survives fees.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-hero-muted sm:text-lg">
+          <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             Compare quotes across connected exchanges, account for trading and transfer costs, then review the setup before placing an order.
           </p>
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <Link href="/sign-up" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg shadow-brand-primary/20 transition-all hover:-translate-y-0.5 hover:bg-brand-primary/90 hover:shadow-xl hover:shadow-brand-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-accent focus-visible:ring-offset-2 focus-visible:ring-offset-hero-background">
+            <Link href="/sign-up" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-primary px-5 text-sm font-semibold text-primary-foreground shadow-lg shadow-brand-primary/20 transition-all hover:-translate-y-0.5 hover:bg-brand-primary/90 hover:shadow-xl hover:shadow-brand-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               Create your workspace
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
-            <a href="#how-it-works" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-hero-line bg-hero-surface px-5 text-sm font-semibold text-hero-foreground transition-colors hover:border-hero-accent/60 hover:bg-hero-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-accent">
+            <a href="#how-it-works" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border bg-card/80 px-5 text-sm font-semibold text-foreground transition-colors hover:border-brand-primary/50 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
               How it works
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </a>
           </div>
-          <p className="mt-5 flex items-center gap-2 text-xs leading-relaxed text-hero-muted">
-            <ShieldCheck className="size-4 shrink-0 text-hero-accent" aria-hidden="true" />
+          <p className="mt-5 flex items-center gap-2 text-xs leading-relaxed text-muted-foreground">
+            <ShieldCheck className="size-4 shrink-0 text-brand-primary" aria-hidden="true" />
             No simulated quotes. Review every trade before execution.
           </p>
         </div>

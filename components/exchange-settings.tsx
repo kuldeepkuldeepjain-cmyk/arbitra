@@ -7,10 +7,18 @@ import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
 import { Plus, Trash2 } from 'lucide-react'
 
-const EXCHANGES = ['Binance', 'Kraken', 'Coinbase', 'Bybit', 'KuCoin', 'Huobi']
+const EXCHANGES = ['Binance', 'Kraken', 'Coinbase', 'Bybit', 'Huobi']
+
+type LocalExchangeAccount = {
+  id: number
+  exchange: string
+  apiKey: string
+  apiSecret: string
+  passphrase: string
+}
 
 export function ExchangeSettings() {
-  const [exchanges, setExchanges] = useState<any[]>([])
+  const [exchanges, setExchanges] = useState<LocalExchangeAccount[]>([])
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     exchange: '',

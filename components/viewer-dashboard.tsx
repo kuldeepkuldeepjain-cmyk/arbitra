@@ -37,7 +37,7 @@ const TICKER_SEEDS: Array<{ symbol: string; buyEx: string; sellEx: string }> = [
   { symbol: 'BTC', buyEx: 'Binance',  sellEx: 'Kraken'  },
   { symbol: 'ETH', buyEx: 'Coinbase', sellEx: 'OKX'     },
   { symbol: 'SOL', buyEx: 'Bybit',    sellEx: 'Binance'  },
-  { symbol: 'XRP', buyEx: 'KuCoin',   sellEx: 'Bitget'   },
+  { symbol: 'XRP', buyEx: 'Bybit',   sellEx: 'Bitget'   },
   { symbol: 'BNB', buyEx: 'Gate.io',  sellEx: 'Bybit'    },
 ]
 

@@ -54,20 +54,6 @@ async function fetchBybit(symbol: string): Promise<number | null> {
   } catch { return null }
 }
 
-/** KuCoin: BTC-USDT format */
-async function fetchKucoin(symbol: string): Promise<number | null> {
-  try {
-    const res = await fetch(
-      `https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=${symbol}-USDT`,
-      { signal: AbortSignal.timeout(5000) }
-    )
-    if (!res.ok) return null
-    const data = await res.json()
-    const p = parseFloat(data?.data?.price)
-    return isFinite(p) && p > 0 ? p : null
-  } catch { return null }
-}
-
 /** OKX: BTC-USDT format */
 async function fetchOkx(symbol: string): Promise<number | null> {
   try {
@@ -114,11 +100,11 @@ async function fetchKraken(symbol: string): Promise<number | null> {
       { signal: AbortSignal.timeout(5000) }
     )
     if (!res.ok) return null
-    const data = await res.json()
+    const data = await res.json() as { result?: Record<string, { c?: string[] }> }
     const result = data?.result
     if (!result) return null
-    const first = Object.values(result)[0] as any
-    const p = parseFloat(first?.c?.[0])
+    const first = Object.values(result)[0]
+    const p = parseFloat(first?.c?.[0] ?? '')
     return isFinite(p) && p > 0 ? p : null
   } catch { return null }
 }
@@ -353,7 +339,6 @@ async function fetchPhemex(symbol: string): Promise<number | null> {
 const EXCHANGE_FETCHERS: { name: string; fetch: (s: string) => Promise<number | null> }[] = [
   { name: 'Binance',  fetch: fetchBinance  },
   { name: 'Bybit',    fetch: fetchBybit    },
-  { name: 'KuCoin',   fetch: fetchKucoin   },
   { name: 'OKX',      fetch: fetchOkx      },
   { name: 'Gate.io',  fetch: fetchGateio   },
   { name: 'Kraken',   fetch: fetchKraken   },
@@ -388,14 +373,14 @@ function seededRand(seed: number) {
 }
 
 const EXCHANGE_NAMES = [
-  'Binance', 'Bybit', 'KuCoin', 'OKX', 'Gate.io',
+  'Binance', 'Bybit', 'OKX', 'Gate.io',
   'Kraken', 'Coinbase', 'Bitget', 'MEXC', 'Bitfinex',
   'HTX', 'Gemini', 'Upbit', 'WazirX', 'CoinDCX', 'Phemex',
   'Delta Exchange', 'CoinSwitch', 'BitBns', 'ZebPay', 'Mudrex',
 ]
 
 const EXCHANGE_FEES: Record<string, number> = {
-  Binance: 0.10, Bybit: 0.10, KuCoin: 0.10, OKX: 0.08,
+  Binance: 0.10, Bybit: 0.10, OKX: 0.08,
   'Gate.io': 0.20, Kraken: 0.16, Coinbase: 0.60, Bitget: 0.10,
   MEXC: 0.00, Bitfinex: 0.20, HTX: 0.20, Gemini: 0.35,
   Upbit: 0.05, WazirX: 0.20, CoinDCX: 0.20, Phemex: 0.10,
@@ -432,7 +417,7 @@ export async function getPricesAcrossExchanges(
   const uncachedSymbols = new Set(symbols)
   
   for (const symbol of symbols) {
-    for (const exName of ['binance', 'okx', 'bybit', 'kucoin', 'kraken', 'coinbase', 'bitfinex']) {
+    for (const exName of ['binance', 'okx', 'bybit', 'kraken', 'coinbase', 'bitfinex']) {
       const cached = getPriceCached(exName, symbol)
       if (cached) {
         cachedResults.push({ symbol, exchange: exName, price: cached, timestamp: Date.now() })

@@ -5,7 +5,7 @@ import { exchangeAccounts, tradeOrders } from '@/lib/db/schema'
 import { eq, and, desc } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
-import { SUPPORTED_EXCHANGES } from '@/lib/exchange-constants'
+import { assertExchangeEnabled, SUPPORTED_EXCHANGES } from '@/lib/exchange-constants'
 import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 // ccxt is loaded dynamically to avoid bundling the entire library
@@ -19,6 +19,7 @@ function isPaperSimulatorAccount(account: { apiKey: string; apiSecret: string })
 }
 
 async function fetchPublicTickerPrice(exchangeId: string, symbol: string): Promise<number> {
+  assertExchangeEnabled(exchangeId)
   const ccxt = await getCCXT()
   const ExchangeClass = (ccxt as CCXTExchange)[exchangeId]
   if (!ExchangeClass) throw new Error('Unsupported exchange for public market data')
@@ -40,6 +41,7 @@ async function getCCXT(): Promise<typeof import('ccxt')> {
 }
 
 function buildCCXTInstance(ccxt: CCXTExchange, exchangeId: string, apiKey: string, apiSecret: string, passphrase?: string | null): CCXTExchange {
+  assertExchangeEnabled(exchangeId)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ExchangeClass = (ccxt as any)[exchangeId]
   if (!ExchangeClass) throw new Error(`Exchange "${exchangeId}" is not supported by ccxt`)

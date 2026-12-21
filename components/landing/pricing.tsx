@@ -40,7 +40,7 @@ const INR_PLANS = [
 const BOT_FEATURES = [
   { icon: TrendingUp,  label: 'Full arbitrage opportunity list', sub: '100+ live opportunities across 12 exchanges' },
   { icon: Bot,         label: 'Automated bot trading',          sub: '24/7 trading bot with custom strategy settings' },
-  { icon: Globe,       label: 'Multi-exchange scanner',         sub: 'Binance, OKX, Bybit, KuCoin, Gate.io & 8 more' },
+  { icon: Globe,       label: 'Multi-exchange scanner',         sub: 'Binance, OKX, Bybit, Gate.io & 8 more' },
   { icon: Bell,        label: 'Real-time profit alerts',        sub: 'Instant SMS & email alerts on hot opportunities' },
   { icon: BarChart3,   label: 'AI trade recommendations',       sub: 'GPT-powered entry/exit signals per coin' },
   { icon: ShieldCheck, label: 'Priority opportunity detection', sub: 'First access before free users see the data' },

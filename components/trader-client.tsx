@@ -953,7 +953,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   <div>
                     <p className="mb-1.5 text-xs font-medium text-muted-foreground">Buy from</p>
                     <div role="group" aria-label="Filter by buy exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-background/40 p-2">
-                      {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
+                      {['Binance', 'OKX', 'Bybit', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
                         const selected = selectedBuyExchanges.includes(exchange)
                         return (
                           <button
@@ -977,7 +977,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   <div>
                     <p className="mb-1.5 text-xs font-medium text-muted-foreground">Sell to</p>
                     <div role="group" aria-label="Filter by sell exchange" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-background/40 p-2">
-                      {['Binance', 'OKX', 'Bybit', 'KuCoin', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
+                      {['Binance', 'OKX', 'Bybit', 'Gate.io', 'MEXC', 'HTX', 'Kraken', 'Coinbase', 'Gemini', 'Crypto.com', 'BingX'].map(exchange => {
                         const selected = selectedSellExchanges.includes(exchange)
                         return (
                           <button

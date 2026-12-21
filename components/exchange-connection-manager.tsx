@@ -36,7 +36,7 @@ type Account = {
 
 const EXCHANGE_LOGOS: Record<string, string> = {
   binance: '#F0B90B', htx: '#347AF0', bybit: '#F7A600', bitget: '#00CDD7',
-  kucoin: '#00D48E', okx: '#000', gateio: '#2354E6', mexc: '#2196F3',
+  okx: '#000', gateio: '#2354E6', mexc: '#2196F3',
   kraken: '#5741D9', coinbase: '#0052FF', poloniex: '#00C353',
   cryptocom: '#103F68', phemex: '#4E58EF', bingx: '#1DB8E5', lbank: '#FF6600',
 }
@@ -192,6 +192,10 @@ export function ExchangeConnectionManager() {
           </Button>
         )}
       </div>
+
+      <p role="note" className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-sm leading-relaxed text-muted-foreground">
+        KuCoin is disabled because its API rejects requests from this U.S.-based server. Existing saved accounts remain visible for cleanup, but cannot be tested or used for trading.
+      </p>
 
       {!loading && paperOnly && (
         <Card className="border-blue-500/20 bg-blue-500/5 p-5 sm:p-6">

@@ -1,9 +1,16 @@
+export const DISABLED_EXCHANGES = ['kucoin'] as const
+
+export function assertExchangeEnabled(exchangeId: string) {
+  if (DISABLED_EXCHANGES.includes(exchangeId.toLowerCase() as (typeof DISABLED_EXCHANGES)[number])) {
+    throw new Error('KuCoin is currently unavailable from this application.')
+  }
+}
+
 export const SUPPORTED_EXCHANGES: Record<string, { name: string; hasPassphrase: boolean; docsUrl: string }> = {
   binance:    { name: 'Binance',    hasPassphrase: false, docsUrl: 'https://www.binance.com/en/my/settings/api-management' },
   htx:        { name: 'HTX',        hasPassphrase: false, docsUrl: 'https://www.htx.com/en-us/user/api-management' },
   bybit:      { name: 'Bybit',      hasPassphrase: false, docsUrl: 'https://www.bybit.com/app/user/api-management' },
   bitget:     { name: 'Bitget',     hasPassphrase: true,  docsUrl: 'https://www.bitget.com/en/account/apiManage' },
-  kucoin:     { name: 'KuCoin',     hasPassphrase: true,  docsUrl: 'https://www.kucoin.com/account/api' },
   okx:        { name: 'OKX',        hasPassphrase: true,  docsUrl: 'https://www.okx.com/account/my-api' },
   gateio:     { name: 'Gate.io',    hasPassphrase: false, docsUrl: 'https://www.gate.io/myaccount/apiv4keys' },
   mexc:       { name: 'MEXC',       hasPassphrase: false, docsUrl: 'https://www.mexc.com/user/openapi' },

@@ -15,7 +15,6 @@
 export const CCXT_EXCHANGE_MAP: Record<string, string> = {
   binance:    'Binance',
   bybit:      'Bybit',
-  kucoin:     'KuCoin',
   okx:        'OKX',
   kraken:     'Kraken',
   coinbase:   'Coinbase',
@@ -35,6 +34,13 @@ export const CCXT_EXCHANGE_MAP: Record<string, string> = {
   zebpay:     'ZebPay',
   cryptocom:  'Crypto.com',
 }
+
+type CcxtRuntimeExchange = {
+  fetchTicker: (pair: string) => Promise<{ last?: number | string | null; close?: number | string | null; bid?: number | string | null }>
+  close?: () => Promise<void>
+}
+
+type CcxtRuntimeModule = Record<string, new (options: Record<string, unknown>) => CcxtRuntimeExchange>
 
 export interface CcxtPrice {
   exchange: string   // our display name
@@ -79,7 +85,7 @@ export async function fetchPricesViaCcxt(
   dbKeys: Record<string, { apiKey?: string | null; secret?: string | null; passphrase?: string | null }> = {},
 ): Promise<CcxtPrice[]> {
   // Dynamic import — CCXT is large; only load in server context
-  const ccxt = await import('ccxt').then(m => m.default ?? m)
+  const ccxt = await import('ccxt').then(m => m.default ?? m) as unknown as CcxtRuntimeModule
 
   const results: CcxtPrice[] = []
 
@@ -96,9 +102,9 @@ export async function fetchPricesViaCcxt(
           : null
       )
 
-      let exchange: any
+      let exchange: CcxtRuntimeExchange
       try {
-        exchange = new (ccxt as any)[ccxtId]({
+        exchange = new ccxt[ccxtId]({
           ...( creds ?? {} ),
           enableRateLimit: true,
           timeout: 6000,
@@ -113,13 +119,11 @@ export async function fetchPricesViaCcxt(
         const pair = toSymbolPair(symbol, ccxtId)
         try {
           const ticker = await exchange.fetchTicker(pair)
-          let price = ticker?.last ?? ticker?.close ?? ticker?.bid
-          if (price == null) return
+          const rawPrice = ticker.last ?? ticker.close ?? ticker.bid
+          if (rawPrice == null) return
 
-          // Convert KRW to USD for Upbit
-          if (ccxtId === 'upbit') price = price * KRW_USD
-
-          const p = parseFloat(String(price))
+          const parsedPrice = Number(rawPrice)
+          const p = ccxtId === 'upbit' ? parsedPrice * KRW_USD : parsedPrice
           if (!isFinite(p) || p <= 0) return
 
           results.push({

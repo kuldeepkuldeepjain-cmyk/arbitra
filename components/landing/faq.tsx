@@ -15,7 +15,7 @@ const faqs = [
   },
   {
     q: 'Which exchanges are supported?',
-    a: 'We currently support Binance, Coinbase, Kraken, Bybit, KuCoin, Huobi, OKX, Gate.io, Bitfinex, Gemini, Bittrex, and MEXC. We add new exchanges regularly. You can connect as many or as few as you like.',
+    a: 'We currently support Binance, Coinbase, Kraken, Bybit, Huobi, OKX, Gate.io, Bitfinex, Gemini, Bittrex, and MEXC. We add new exchanges regularly. You can connect as many or as few as you like.',
   },
   {
     q: 'Does this platform execute trades automatically?',

@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b2260",
-  "theme_color": "#1469f5",
+  "background_color": "#102047",
+  "theme_color": "#2769f6",
   "categories": ["finance", "business"],
   "screenshots": [
     {

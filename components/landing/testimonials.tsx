@@ -11,7 +11,7 @@ const testimonials = [
     avatar: 'MC',
     stars: 5,
     text: 'AlgoBot found a 1.3% net spread on SOL within 2 minutes of me signing up. The AI scoring is genuinely impressive — it flagged a liquidity risk I would have missed manually.',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     name: 'Priya Nair',
@@ -20,7 +20,7 @@ const testimonials = [
     avatar: 'PN',
     stars: 5,
     text: "The fee estimator alone is worth the subscription. Finally a tool that shows me the REAL net spread after withdrawal fees and gas — not the fake headline number other tools show.",
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     name: 'Alex Roth',
@@ -29,7 +29,7 @@ const testimonials = [
     avatar: 'AR',
     stars: 5,
     text: "The Bloomberg Terminal of crypto arbitrage. I use it every morning for my market brief. The historical charts and cross-exchange comparison are the best I've seen in any tool.",
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     name: 'Sofia Marchetti',
@@ -38,7 +38,7 @@ const testimonials = [
     avatar: 'SM',
     stars: 5,
     text: "The API integration let me plug AlgoBot data straight into my execution system. Sub-50ms latency is real — I measured it. The role-based access control is perfect for our team.",
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     name: 'James Okafor',
@@ -47,7 +47,7 @@ const testimonials = [
     avatar: 'JO',
     stars: 5,
     text: "Telegram alerts are a game changer. I set a 0.8% minimum net spread filter and now I only get notified for opportunities worth acting on. Zero noise.",
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     name: 'Yuki Tanaka',
@@ -56,14 +56,14 @@ const testimonials = [
     avatar: 'YT',
     stars: 5,
     text: 'Switched from a competitor and never looked back. The UI is light years ahead — dark mode, glass cards, smooth animations. Feels like using a premium product. Because it is.',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
 ]
 
 export function Testimonials() {
   return (
     <section className="py-28 relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#1F5F93]/15 to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[var(--brand-primary)]/15 to-transparent" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <motion.div

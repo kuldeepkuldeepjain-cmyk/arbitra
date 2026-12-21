@@ -38,7 +38,7 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-hero-line bg-hero-background text-hero-foreground shadow-xl">
+        <div className="overflow-hidden rounded-xl border border-brand-primary/25 bg-hero-background text-hero-foreground shadow-2xl shadow-brand-primary/15">
           <div className="flex items-center justify-between gap-4 border-b border-hero-line px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <GitCompareArrows className="size-4 shrink-0 text-hero-accent" aria-hidden="true" />

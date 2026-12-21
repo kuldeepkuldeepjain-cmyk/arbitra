@@ -10,7 +10,7 @@ const reasons = [
     desc: 'Sub-50ms WebSocket feeds ensure you always see the freshest spreads before others.',
     stat: '47ms',
     statLabel: 'avg. latency',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: Brain,
@@ -18,7 +18,7 @@ const reasons = [
     desc: 'GPT-4 scoring factors 12+ variables per opportunity including liquidity, volatility, and fees.',
     stat: 'GPT-4',
     statLabel: 'AI engine',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: BarChart3,
@@ -26,7 +26,7 @@ const reasons = [
     desc: 'Bloomberg-level data density with interactive charts, heat maps, and spread history.',
     stat: '200+',
     statLabel: 'data points',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: LayoutDashboard,
@@ -34,7 +34,7 @@ const reasons = [
     desc: 'Customizable widgets, saved filters, watchlists, and a command palette for power users.',
     stat: '12+',
     statLabel: 'exchanges',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: ShieldCheck,
@@ -42,7 +42,7 @@ const reasons = [
     desc: 'AES-256 key encryption, read-only API permissions, and full audit logging on every action.',
     stat: 'AES-256',
     statLabel: 'encryption',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: Activity,
@@ -50,7 +50,7 @@ const reasons = [
     desc: '99.9% uptime SLA with auto-failover and multi-region WebSocket relay infrastructure.',
     stat: '99.9%',
     statLabel: 'uptime SLA',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: Palette,
@@ -58,7 +58,7 @@ const reasons = [
     desc: 'Apple-level design polish with fluid animations, glassmorphism, and dark/light modes.',
     stat: 'WCAG AA',
     statLabel: 'accessible',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
   {
     icon: Database,
@@ -66,14 +66,14 @@ const reasons = [
     desc: 'Direct exchange WebSocket connections — no third-party aggregators inflating latency.',
     stat: '38,400+',
     statLabel: 'markets',
-    accent: '#1F5F93',
+    accent: 'var(--brand-primary)',
   },
 ]
 
 export function WhyChooseUs() {
   return (
     <section className="py-28 relative">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#1F5F93]/20 to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[var(--brand-primary)]/20 to-transparent" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <motion.div

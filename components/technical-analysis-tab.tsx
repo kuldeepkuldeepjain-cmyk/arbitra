@@ -193,7 +193,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
   const [symbol, setSymbol] = useState(marketMode === 'india' ? 'NIFTY50' : 'BTC')
-  const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('1h')
+  const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('5m')
   const selectedChart = useRef({ symbol, timeframe })
 
   useEffect(() => {

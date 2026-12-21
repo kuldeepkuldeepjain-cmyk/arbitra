@@ -26,6 +26,7 @@ import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import type { AnalysisTimeframe, ChartMarketData, TechnicalTradeSignal } from '@/lib/technical-analysis'
 
 const timeframes: { value: AnalysisTimeframe; label: string }[] = [
+  { value: '1m', label: '1m' },
   { value: '5m', label: '5m' },
   { value: '15m', label: '15m' },
   { value: '1h', label: '1h' },
@@ -283,13 +284,18 @@ export function TechnicalCandlestickChart({
   const [chartHeight, setChartHeight] = useState(340)
   const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(80)
   const [hoveredCandle, setHoveredCandle] = useState<{ time: number; open: number; high: number; low: number; close: number } | null>(null)
+  const [streamCandle, setStreamCandle] = useState<{ time: number; open: number; high: number; low: number; close: number; volume: number } | null>(null)
+  const [streamPrice, setStreamPrice] = useState<number | null>(null)
+  const [connectedStreamKey, setConnectedStreamKey] = useState<string | null>(null)
+  const streamConnected = connectedStreamKey === `${symbol}:${timeframe}`
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading, isValidating, mutate } = useSWR<ChartMarketData>(chartUrl, loadChart, {
     refreshInterval: 20_000,
     revalidateOnFocus: true,
     dedupingInterval: 4000,
   })
-  const displayedCandle = hoveredCandle ?? data?.candles[data.candles.length - 1] ?? null
+  const latestLoadedTime = data?.candles[data.candles.length - 1]?.time
+  const displayedCandle = hoveredCandle ?? streamCandle ?? data?.candles[data.candles.length - 1] ?? null
   const smartMoney = useMemo(() => data ? analyzeSmartMoney(data.candles) : null, [data])
   const liveStats = useMemo(() => {
     if (!data?.candles.length) return null
@@ -712,6 +718,73 @@ export function TechnicalCandlestickChart({
   }, [data, smartMoney, smartMoneyEnabled, signal])
 
   useEffect(() => {
+    const interval = timeframe === '1m' ? '1m' : timeframe === '5m' ? '5m' : null
+    const cryptoSymbols = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'AVAX', 'LINK', 'ADA'])
+    if (!interval || data?.category !== 'crypto' || !cryptoSymbols.has(symbol)) return
+
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let retryDelay = 1000
+    let disposed = false
+    let socket: WebSocket | null = null
+
+    const connect = () => {
+      if (disposed) return
+      socket = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}usdt@kline_${interval}`)
+      socket.onopen = () => {
+        retryDelay = 1000
+        setStreamCandle(null)
+        setStreamPrice(null)
+        setConnectedStreamKey(`${symbol}:${timeframe}`)
+      }
+      socket.onmessage = event => {
+        try {
+          const payload = JSON.parse(event.data as string) as { k?: { t?: number; o?: string; h?: string; l?: string; c?: string; v?: string; x?: boolean } }
+          const kline = payload.k
+          if (!kline) return
+          const time = Number(kline.t) / 1000
+          const open = Number(kline.o)
+          const high = Number(kline.h)
+          const low = Number(kline.l)
+          const close = Number(kline.c)
+          const volume = Number(kline.v)
+          if (![time, open, high, low, close, volume].every(Number.isFinite) || close <= 0 || (latestLoadedTime !== undefined && time < latestLoadedTime)) return
+
+          const candle = { time, open, high, low, close, volume }
+          candleSeries.current?.update({ time: time as UTCTimestamp, open, high, low, close })
+          volumeSeries.current?.update({
+            time: time as UTCTimestamp,
+            value: volume,
+            color: close >= open ? 'rgba(38,201,154,0.48)' : 'rgba(239,89,106,0.48)',
+          })
+          setStreamCandle(candle)
+          setStreamPrice(close)
+          if (kline.x) void mutate()
+        } catch {
+          // Ignore malformed provider frames and keep the last valid candle visible.
+        }
+      }
+      socket.onerror = () => socket?.close()
+      socket.onclose = () => {
+        setConnectedStreamKey(null)
+        if (disposed) return
+        retryTimer = setTimeout(connect, retryDelay)
+        retryDelay = Math.min(retryDelay * 2, 30_000)
+      }
+    }
+
+    connect()
+    return () => {
+      disposed = true
+      if (retryTimer) clearTimeout(retryTimer)
+      if (socket) {
+        socket.onclose = null
+        socket.onerror = null
+        socket.close()
+      }
+    }
+  }, [symbol, timeframe, data?.category, latestLoadedTime, mutate])
+
+  useEffect(() => {
     volumeSeries.current?.applyOptions({ visible: volumeEnabled })
     sma20Series.current?.applyOptions({ visible: sma20Enabled })
     sma50Series.current?.applyOptions({ visible: sma50Enabled })
@@ -721,7 +794,8 @@ export function TechnicalCandlestickChart({
   }, [volumeEnabled, sma20Enabled, sma50Enabled, ema20Enabled, bollingerEnabled])
 
   const first = data?.candles[0]
-  const change = data && first ? ((data.livePrice - first.open) / first.open) * 100 : 0
+  const livePrice = streamPrice ?? data?.livePrice
+  const change = data && first ? (((livePrice ?? data.livePrice) - first.open) / first.open) * 100 : 0
 
   return (
     <section aria-label="Interactive market candlestick chart" className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -746,8 +820,9 @@ export function TechnicalCandlestickChart({
               <AlertTriangle className="size-3" aria-hidden="true" />Cached data · {new Date(data.updatedAt).toLocaleTimeString()}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
-              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Market feed
+            <span role="status" className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[11px] font-medium text-primary">
+              <span className={`size-1.5 rounded-full ${streamConnected ? 'bg-primary' : 'bg-muted-foreground'}`} aria-hidden="true" />
+              {streamConnected ? 'WebSocket live' : 'Market feed'}
             </span>
           )}
           {isValidating && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader className="size-3 animate-spin" aria-hidden="true" />Updating</span>}
@@ -778,7 +853,7 @@ export function TechnicalCandlestickChart({
 
                   {data && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
                     <span className="text-xs font-medium text-muted-foreground">{data.isStale ? 'Latest available cached quote' : 'Latest live quote'}</span>
-                    <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(data.livePrice)}{data.category === 'metal' ? ' / troy oz' : ''}</span>
+                          <span className="font-mono text-sm font-semibold text-foreground">{formattedPrice.format(livePrice ?? data.livePrice)}{data.category === 'metal' ? ' / troy oz' : ''}</span>
                   </div>}
 
                   {smartMoney ? (
@@ -906,10 +981,10 @@ export function TechnicalCandlestickChart({
         <section aria-label="Live chart summary" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-background/40 px-4 py-3 sm:px-5">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Live price</p>
-            <p className="mt-0.5 font-mono text-lg font-semibold tracking-tight text-foreground">{formattedPrice.format(data.livePrice)}</p>
+            <p className="mt-0.5 font-mono text-lg font-semibold tracking-tight text-foreground">{formattedPrice.format(livePrice ?? data.livePrice)}</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            Current candle <span className="font-mono text-foreground">H {formattedPrice.format(liveStats.current.high)} · L {formattedPrice.format(liveStats.current.low)}</span>
+            Current candle <span className="font-mono text-foreground">H {formattedPrice.format(streamCandle?.high ?? liveStats.current.high)} · L {formattedPrice.format(streamCandle?.low ?? liveStats.current.low)}</span>
           </p>
           <time className="text-xs text-muted-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
             Quote {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}

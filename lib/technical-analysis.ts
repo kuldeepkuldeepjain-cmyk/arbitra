@@ -34,7 +34,7 @@ export type TechnicalAnalysisSnapshot = {
   assets: TechnicalAsset[]
 }
 
-export type AnalysisTimeframe = '5m' | '15m' | '1h' | '4h' | '1d'
+export type AnalysisTimeframe = '1m' | '5m' | '15m' | '1h' | '4h' | '1d'
 export type TechnicalTradeSignal = {
   direction: 'Long' | 'Short' | 'No clear setup'
   analysisSource: 'ai' | 'live-market-fallback'
@@ -63,6 +63,7 @@ export type ChartMarketData = {
 }
 
 const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; label: string }> = {
+  '1m': { interval: '1m', range: '5d', label: '1 minute' },
   '5m': { interval: '5m', range: '5d', label: '5 minutes' },
   '15m': { interval: '15m', range: '1mo', label: '15 minutes' },
   '1h': { interval: '60m', range: '1mo', label: '1 hour' },
@@ -80,8 +81,6 @@ type AssetConfig = {
   category?: AssetCategory
   unit?: string
 }
-
-type Candle = { timestamp: number; close: number; high: number; low: number }
 
 type YahooChartResponse = {
   chart?: {
@@ -144,7 +143,8 @@ const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [
 
 const CACHE_TTL_MS = 60_000
 const CHART_CACHE_TTL_MS: Record<AnalysisTimeframe, number> = {
-  '5m': 15_000,
+  '1m': 5_000,
+  '5m': 10_000,
   '15m': 30_000,
   '1h': 60_000,
   '4h': 90_000,

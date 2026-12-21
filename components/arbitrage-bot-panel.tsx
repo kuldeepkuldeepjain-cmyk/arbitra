@@ -1,20 +1,21 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import useSWR from 'swr'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
-  ArrowRightLeft, Play, Clock, CheckCircle2, XCircle, AlertTriangle,
+  ArrowRightLeft, Clock, CheckCircle2, XCircle, AlertTriangle,
   RefreshCw, ChevronDown, ChevronUp, Zap, Shield, TrendingUp,
   Activity, Info, Loader2, Ban, Copy, Check,
-  Network, DollarSign, Bot, CircleDot, Wallet,
+  Network, DollarSign, Bot, CircleDot,
   AlertCircle, Settings, BarChart3, Timer, Percent, Eye,
-  MoveRight, ChevronRight, FileCode2, FlaskConical, Hourglass,
-  TrendingDown, Layers, Hash, BarChart2,
+  MoveRight, ChevronRight, FileCode2, Hourglass,
+  Layers, Hash, BarChart2,
 } from 'lucide-react'
 import {
-  executeBotTrade, getBotTradeHistory, cancelBotTrade,
-  getEnabledExchangeKeys, fetchLivePricesForPair,
+  executeBotTrade, getBotTradeHistory, cancelBotTrade, getBotTradeAccounts,
+  submitBotWithdrawal, confirmBotDepositAndSell, fetchLivePricesForPair,
 } from '@/app/actions/arbitrage-bot'
 import type { arbitrageBotTrades } from '@/lib/db/schema'
 import {
@@ -45,20 +46,16 @@ const NETWORKS = [
   { id: 'BTC',       label: 'BTC',        sub: 'Bitcoin',    fee: '$5.0',  time: '~40m', color: 'text-orange-700', bg: 'bg-orange-500/10'  },
 ]
 
-const ALL_EXCHANGES = [
-  'Binance', 'OKX', 'Bybit', 'KuCoin', 'Kraken', 'Coinbase', 'HTX',
-  'Bitfinex', 'Gate.io', 'Gemini', 'Crypto.com', 'Bitget', 'MEXC',
-  'Phemex', 'Poloniex', 'BingX', 'LBank', 'Upbit',
-  'CoinDCX', 'CoinSwitch', 'WazirX', 'BitBns', 'ZebPay', 'Delta Exchange',
-]
+type TradeAccountOption = Awaited<ReturnType<typeof getBotTradeAccounts>>[number]
 
 const PIPELINE_STEPS = [
-  { key: 'pending',     label: 'Queued',      icon: Clock,          desc: 'Trade is queued'                        },
-  { key: 'buying',      label: 'Buying',       icon: DollarSign,     desc: 'Placing buy order'                     },
-  { key: 'withdrawing', label: 'Withdrawing',  icon: ArrowRightLeft, desc: 'Withdrawing coin from buy exchange'    },
-  { key: 'depositing',  label: 'Depositing',   icon: Loader2,        desc: 'Waiting for deposit confirmation'      },
-  { key: 'selling',     label: 'Selling',      icon: TrendingUp,     desc: 'Placing sell order'                    },
-  { key: 'completed',   label: 'Completed',    icon: CheckCircle2,   desc: 'Trade completed'                       },
+  { key: 'pending',                       label: 'Queued',       icon: Clock,          desc: 'Trade is queued' },
+  { key: 'buying',                        label: 'Buying',       icon: DollarSign,     desc: 'Submitting a live buy order' },
+  { key: 'awaiting_withdrawal',           label: 'Review',       icon: Eye,             desc: 'Review the withdrawal details' },
+  { key: 'withdrawing',                   label: 'Withdrawing',  icon: ArrowRightLeft, desc: 'Submitting a withdrawal' },
+  { key: 'awaiting_deposit_confirmation', label: 'Deposit',      icon: Hourglass,       desc: 'Wait for the deposit and confirm it' },
+  { key: 'selling',                       label: 'Selling',      icon: TrendingUp,      desc: 'Submitting a live sell order' },
+  { key: 'completed',                     label: 'Completed',    icon: CheckCircle2,    desc: 'Trade completed' },
 ]
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
@@ -85,12 +82,12 @@ function SafetyChecklist({ checks, onConfirm, onCancel, executing }: {
       <Card className="bg-card border-border w-full max-w-md shadow-2xl">
         <div className="p-5 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0">
-              <Shield className="w-5 h-5 text-amber-700" />
+            <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center shrink-0">
+              <Shield className="w-5 h-5 text-primary" />
             </div>
             <div>
               <h3 className="text-foreground font-bold text-sm">Pre-Trade Safety Check</h3>
-              <p className="text-muted-foreground text-[11px]">Review all checks before executing</p>
+              <p className="text-muted-foreground text-[11px]">This confirms one live buy only. Withdrawal and selling require separate confirmations.</p>
             </div>
           </div>
 
@@ -125,10 +122,10 @@ function SafetyChecklist({ checks, onConfirm, onCancel, executing }: {
               onClick={onConfirm}
               disabled={executing || !allPass}
               className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                hasFail ? 'bg-red-500/20 border border-red-500/40 text-red-700' : 'bg-amber-500 hover:bg-amber-400 text-black'
+                hasFail ? 'bg-red-500/20 border border-red-500/40 text-red-700' : 'bg-primary hover:bg-primary/90 text-primary-foreground'
               }`}
             >
-              {executing ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Confirm & Execute'}
+              {executing ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Confirm live buy order'}
             </button>
           </div>
         </div>
@@ -141,7 +138,7 @@ function SafetyChecklist({ checks, onConfirm, onCancel, executing }: {
 function PipelineTracker({ status }: { status: string }) {
   const stepIndex = PIPELINE_STEPS.findIndex(s => s.key === status)
   const isCompleted = status === 'completed'
-  const isFailed    = status === 'failed'
+  const isFailed = ['failed', 'cancelled', 'needs_review'].includes(status)
 
   return (
     <div className="space-y-2">
@@ -176,7 +173,7 @@ function PipelineTracker({ status }: { status: string }) {
           ? <CheckCircle2 className="w-3.5 h-3.5 text-green-700 shrink-0" />
           : <Activity className="w-3.5 h-3.5 text-amber-700 shrink-0 animate-pulse" />}
         <p className="text-[11px] text-muted-foreground">
-          {isFailed ? 'Trade failed' : isCompleted ? 'Trade completed successfully' : `Step: ${PIPELINE_STEPS[stepIndex]?.label ?? status}`}
+          {status === 'needs_review' ? 'Manual reconciliation required — no automatic retry' : status === 'cancelled' ? 'Workflow stopped; check the buy exchange for remaining funds' : isFailed ? 'Trade failed' : isCompleted ? 'Trade completed successfully' : `Step: ${PIPELINE_STEPS[stepIndex]?.label ?? status}`}
         </p>
       </div>
     </div>
@@ -191,7 +188,7 @@ function ProfitPreview({ input }: { input: BotTradeInput | null }) {
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${isPositive ? 'bg-green-500/5 border-green-500/20' : 'bg-red-500/5 border-red-500/20'}`}>
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Live Profit Preview</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Estimated Profit Preview</p>
         <span className="text-[9px] text-muted-foreground bg-muted px-2 py-0.5 rounded">
           {input.slippagePct ?? 0.1}% slippage baked in
         </span>
@@ -297,15 +294,22 @@ function LivePriceTicker({ buyExchange, sellExchange, symbol, onPricesUpdate }: 
 }
 
 // ── Trade History Row ─────���────────────────────────────────────────────────────
-function TradeRow({ trade, onCancel }: { trade: BotTradeRow; onCancel?: (id: number) => void }) {
+function TradeRow({ trade, onCancel, onWithdraw, onConfirmDepositAndSell, actionBusy = false }: {
+  trade: BotTradeRow
+  onCancel?: (id: number) => void
+  onWithdraw?: (id: number) => void
+  onConfirmDepositAndSell?: (id: number, confirmed: boolean) => void
+  actionBusy?: boolean
+}) {
   const [expanded, setExpanded] = useState(false)
+  const [depositConfirmed, setDepositConfirmed] = useState(false)
   const netProfit = parseFloat(trade.netProfitUsd ?? '0')
-  const isProfit  = netProfit > 0
-  const isPending = ['pending', 'buying', 'withdrawing', 'depositing', 'selling'].includes(trade.status)
+  const isProfit = trade.status === 'completed' && netProfit > 0
+  const isFinalized = trade.status === 'completed'
 
   return (
     <div className="border border-border rounded-xl bg-card/60 overflow-hidden">
-      <button className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors text-left" onClick={() => setExpanded(e => !e)}>
+      <button type="button" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors text-left" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-foreground font-bold text-sm">{trade.symbol}</span>
@@ -322,17 +326,11 @@ function TradeRow({ trade, onCancel }: { trade: BotTradeRow; onCancel?: (id: num
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          {isPending && onCancel && (
-            <button onClick={e => { e.stopPropagation(); onCancel(trade.id) }}
-              className="px-2 py-1 text-[10px] text-red-700 border border-red-500/30 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition-colors font-semibold">
-              Cancel
-            </button>
-          )}
           <div className="text-right">
-            <p className={`font-bold text-sm ${isProfit ? 'text-green-700' : trade.status === 'failed' ? 'text-red-700' : 'text-muted-foreground'}`}>
-              {isProfit ? '+' : ''}${netProfit.toFixed(2)}
+            <p className={`font-bold text-sm ${isProfit ? 'text-green-700' : ['failed', 'needs_review'].includes(trade.status) ? 'text-red-700' : 'text-muted-foreground'}`}>
+              {!isFinalized && 'Est. '}{isProfit ? '+' : ''}${netProfit.toFixed(2)}
             </p>
-            <p className="text-[10px] text-muted-foreground">{parseFloat(trade.netProfitPct ?? '0').toFixed(2)}%</p>
+            <p className="text-[10px] text-muted-foreground">{parseFloat(trade.netProfitPct ?? '0').toFixed(2)}% {isFinalized ? 'final' : 'estimated'}</p>
           </div>
           {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
         </div>
@@ -346,12 +344,41 @@ function TradeRow({ trade, onCancel }: { trade: BotTradeRow; onCancel?: (id: num
             <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-2.5 leading-relaxed">{trade.statusDetail}</p>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {trade.status === 'awaiting_withdrawal' && onWithdraw && (
+            <div className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
+              <p className="text-xs font-semibold text-foreground">Review the network and destination address in the trade details before withdrawing.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => onWithdraw(trade.id)} disabled={actionBusy} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  {actionBusy ? 'Submitting withdrawal…' : 'Confirm and withdraw'}
+                </Button>
+                {onCancel && <Button type="button" variant="outline" onClick={() => onCancel(trade.id)} disabled={actionBusy}>Stop workflow</Button>}
+              </div>
+            </div>
+          )}
+
+          {trade.status === 'awaiting_deposit_confirmation' && onConfirmDepositAndSell && (
+            <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+              <label className="flex items-start gap-2 text-xs leading-relaxed text-foreground">
+                <input type="checkbox" checked={depositConfirmed} onChange={event => setDepositConfirmed(event.target.checked)} className="mt-0.5 accent-primary" />
+                I independently verified the correct asset and network deposit is credited and spendable on the sell account. The server will also check its free balance.
+              </label>
+              <Button type="button" onClick={() => onConfirmDepositAndSell(trade.id, depositConfirmed)} disabled={actionBusy || !depositConfirmed} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                {actionBusy ? 'Submitting sell…' : 'Confirm deposit and sell'}
+              </Button>
+            </div>
+          )}
+
+          {['failed', 'cancelled', 'needs_review'].includes(trade.status) && onCancel && trade.status === 'needs_review' && (
+            <p className="text-xs font-semibold text-red-700">Automatic retries are disabled. Reconcile the order or transfer directly with the exchange before taking another action.</p>
+          )}
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {[
-              { label: 'Buy Price',    value: `$${parseFloat(trade.buyPrice ?? '0').toFixed(4)}` },
-              { label: 'Sell Price',   value: `$${parseFloat(trade.sellPrice ?? '0').toFixed(4)}` },
+              { label: 'Asset Quantity', value: `${parseFloat(trade.amount ?? '0').toFixed(8)} ${trade.symbol}` },
+              { label: 'Buy Price', value: `$${parseFloat(trade.buyPrice ?? '0').toFixed(4)}` },
+              { label: 'Sell Price', value: `$${parseFloat(trade.sellPrice ?? '0').toFixed(4)}` },
               { label: 'Gross Profit', value: `$${parseFloat(trade.grossProfitUsd ?? '0').toFixed(2)}` },
-              { label: 'Total Fees',   value: `-$${(parseFloat(trade.feeBuyUsd ?? '0') + parseFloat(trade.feeSellUsd ?? '0') + parseFloat(trade.feeNetworkUsd ?? '0')).toFixed(2)}`, red: true },
+              { label: 'Estimated Fees', value: `-$${(parseFloat(trade.feeBuyUsd ?? '0') + parseFloat(trade.feeSellUsd ?? '0') + parseFloat(trade.feeNetworkUsd ?? '0')).toFixed(2)}`, red: true },
             ].map(item => (
               <div key={item.label} className="bg-muted/50 rounded-lg p-2.5">
                 <p className="text-[10px] text-muted-foreground">{item.label}</p>
@@ -362,34 +389,10 @@ function TradeRow({ trade, onCancel }: { trade: BotTradeRow; onCancel?: (id: num
 
           {(trade.buyOrderId || trade.sellOrderId || trade.withdrawTxId || trade.destinationAddr) && (
             <div className="space-y-1.5 bg-muted/30 rounded-xl p-3">
-              {trade.buyOrderId && (
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="text-muted-foreground w-28 shrink-0">Buy Order ID</span>
-                  <span className="text-foreground font-mono truncate flex-1">{trade.buyOrderId}</span>
-                  <CopyBtn text={trade.buyOrderId} />
-                </div>
-              )}
-              {trade.sellOrderId && (
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="text-muted-foreground w-28 shrink-0">Sell Order ID</span>
-                  <span className="text-foreground font-mono truncate flex-1">{trade.sellOrderId}</span>
-                  <CopyBtn text={trade.sellOrderId} />
-                </div>
-              )}
-              {trade.withdrawTxId && (
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="text-muted-foreground w-28 shrink-0">Withdraw TX</span>
-                  <span className="text-foreground font-mono truncate flex-1">{trade.withdrawTxId}</span>
-                  <CopyBtn text={trade.withdrawTxId} />
-                </div>
-              )}
-              {trade.destinationAddr && (
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="text-muted-foreground w-28 shrink-0">Dest. Address</span>
-                  <span className="text-foreground font-mono truncate flex-1">{trade.destinationAddr}</span>
-                  <CopyBtn text={trade.destinationAddr} />
-                </div>
-              )}
+              {trade.buyOrderId && <div className="flex items-center gap-2 text-[10px]"><span className="text-muted-foreground w-28 shrink-0">Buy Order ID</span><span className="text-foreground font-mono truncate flex-1">{trade.buyOrderId}</span><CopyBtn text={trade.buyOrderId} /></div>}
+              {trade.sellOrderId && <div className="flex items-center gap-2 text-[10px]"><span className="text-muted-foreground w-28 shrink-0">Sell Order ID</span><span className="text-foreground font-mono truncate flex-1">{trade.sellOrderId}</span><CopyBtn text={trade.sellOrderId} /></div>}
+              {trade.withdrawTxId && <div className="flex items-center gap-2 text-[10px]"><span className="text-muted-foreground w-28 shrink-0">Withdraw TX</span><span className="text-foreground font-mono truncate flex-1">{trade.withdrawTxId}</span><CopyBtn text={trade.withdrawTxId} /></div>}
+              {trade.destinationAddr && <div className="flex items-center gap-2 text-[10px]"><span className="text-muted-foreground w-28 shrink-0">Sell deposit address</span><span className="text-foreground font-mono truncate flex-1">{trade.destinationAddr}</span><CopyBtn text={trade.destinationAddr} /></div>}
             </div>
           )}
 
@@ -408,13 +411,13 @@ function TradeRow({ trade, onCancel }: { trade: BotTradeRow; onCancel?: (id: num
 // ── Analytics View ─────────────────────────────────────────────────────────────
 function AnalyticsView({ history }: { history: BotTradeRow[] }) {
   const completed  = history.filter(t => t.status === 'completed')
-  const failed     = history.filter(t => t.status === 'failed')
-  const totalProfit = history.reduce((s, t) => s + parseFloat(t.netProfitUsd ?? '0'), 0)
-  const winRate     = history.length > 0 ? (completed.length / history.length) * 100 : 0
+  const failed     = history.filter(t => ['failed', 'cancelled', 'needs_review'].includes(t.status))
+  const totalProfit = completed.reduce((s, t) => s + parseFloat(t.netProfitUsd ?? '0'), 0)
+  const winRate     = completed.length > 0 ? (completed.filter(t => parseFloat(t.netProfitUsd ?? '0') > 0).length / completed.length) * 100 : 0
   const avgProfit   = completed.length > 0
-    ? completed.reduce((s, t) => s + parseFloat(t.netProfitUsd ?? '0'), 0) / completed.length
+    ? totalProfit / completed.length
     : 0
-  const totalCapital = history.reduce((s, t) => s + parseFloat(t.amountUsd ?? '0'), 0)
+  const totalCapital = completed.reduce((s, t) => s + parseFloat(t.amountUsd ?? '0'), 0)
   const overallROI   = totalCapital > 0 ? (totalProfit / totalCapital) * 100 : 0
 
   // Exchange pair breakdown
@@ -439,8 +442,8 @@ function AnalyticsView({ history }: { history: BotTradeRow[] }) {
   const statCards = [
     { label: 'Total Trades',  value: history.length.toString(),         sub: 'all time',                      color: 'text-foreground'     },
     { label: 'Win Rate',      value: `${winRate.toFixed(1)}%`,          sub: `${completed.length} completed`,  color: 'text-green-700' },
-    { label: 'Total Profit',  value: `$${totalProfit.toFixed(2)}`,      sub: `ROI ${overallROI.toFixed(2)}%`,  color: totalProfit >= 0 ? 'text-green-700' : 'text-red-700' },
-    { label: 'Avg Profit',    value: `$${avgProfit.toFixed(2)}`,        sub: 'per completed trade',            color: avgProfit >= 0 ? 'text-amber-700' : 'text-red-700' },
+    { label: 'Estimated Net P&L', value: `$${totalProfit.toFixed(2)}`, sub: `Completed only · ROI ${overallROI.toFixed(2)}%`, color: totalProfit >= 0 ? 'text-green-700' : 'text-red-700' },
+    { label: 'Avg. Estimated P&L', value: `$${avgProfit.toFixed(2)}`, sub: 'per completed trade', color: avgProfit >= 0 ? 'text-amber-700' : 'text-red-700' },
   ]
 
   return (
@@ -461,18 +464,18 @@ function AnalyticsView({ history }: { history: BotTradeRow[] }) {
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Top Exchange Pairs</p>
             <div className="space-y-2">
               {topPairs.map(([pair, stats]) => {
-                const maxProfit = topPairs[0][1].profit
+                const maxProfit = Math.max(...topPairs.map(([, item]) => Math.abs(item.profit)), 1)
                 return (
                   <div key={pair} className="space-y-1">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="text-foreground font-medium">{pair}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-muted-foreground">{stats.count}x</span>
-                        <span className="text-green-700 font-bold">+${stats.profit.toFixed(2)}</span>
+                        <span className={`font-bold ${stats.profit >= 0 ? 'text-green-700' : 'text-red-700'}`}>{stats.profit > 0 ? '+' : ''}${stats.profit.toFixed(2)}</span>
                       </div>
                     </div>
                     <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-green-500/60 rounded-full" style={{ width: `${(stats.profit / maxProfit) * 100}%` }} />
+                      <div className={`h-full rounded-full ${stats.profit >= 0 ? 'bg-green-500/60' : 'bg-red-500/60'}`} style={{ width: `${(Math.abs(stats.profit) / maxProfit) * 100}%` }} />
                     </div>
                   </div>
                 )
@@ -486,18 +489,18 @@ function AnalyticsView({ history }: { history: BotTradeRow[] }) {
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Top Coins by Profit</p>
             <div className="space-y-2">
               {topSymbols.map(([sym, stats]) => {
-                const maxProfit = topSymbols[0][1].profit
+                const maxProfit = Math.max(...topSymbols.map(([, item]) => Math.abs(item.profit)), 1)
                 return (
                   <div key={sym} className="space-y-1">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="text-foreground font-bold">{sym}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-muted-foreground">{stats.count} trades</span>
-                        <span className="text-amber-700 font-bold">+${stats.profit.toFixed(2)}</span>
+                        <span className={`font-bold ${stats.profit >= 0 ? 'text-amber-700' : 'text-red-700'}`}>{stats.profit > 0 ? '+' : ''}${stats.profit.toFixed(2)}</span>
                       </div>
                     </div>
                     <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-amber-500/60 rounded-full" style={{ width: `${(stats.profit / maxProfit) * 100}%` }} />
+                      <div className={`h-full rounded-full ${stats.profit >= 0 ? 'bg-amber-500/60' : 'bg-red-500/60'}`} style={{ width: `${(Math.abs(stats.profit) / maxProfit) * 100}%` }} />
                     </div>
                   </div>
                 )
@@ -892,7 +895,7 @@ function TransferTimerPanel({ network, startedAt }: { network: string; startedAt
       </div>
 
       {!startedAt && (
-        <p className="text-[10px] text-muted-foreground text-center">Timer starts automatically when a trade is executed.</p>
+        <p className="text-[10px] text-muted-foreground text-center">Timer begins after withdrawal submission. Verify the deposit on the destination exchange before selling.</p>
       )}
     </div>
   )
@@ -934,15 +937,23 @@ function SpreadFreshnessBar({ detectedAt }: { detectedAt: string }) {
 export function ArbitrageBotPanel() {
   const [view, setView]               = useState<ViewTab>('setup')
   const [opps, setOpps]               = useState<Opportunity[]>([])
-  const [history, setHistory]         = useState<BotTradeRow[]>([])
-  const [enabledKeys, setEnabledKeys] = useState<{ exchange: string; label: string; isPublicOnly: boolean }[]>([])
-  const [loading, setLoading]         = useState(true)
+  const { data: tradeData, mutate: refreshTradeData } = useSWR('arbitrage-bot-user-data', async () => {
+    const [history, accounts] = await Promise.all([getBotTradeHistory(50), getBotTradeAccounts()])
+    return { history, accounts }
+  }, { revalidateOnFocus: true, shouldRetryOnError: false })
+  const history = tradeData?.history ?? []
+  const tradeAccounts = tradeData?.accounts ?? []
+  const [selectedBuyAccountId, setSelectedBuyAccountId] = useState('')
+  const [selectedSellAccountId, setSelectedSellAccountId] = useState('')
+  const [actionTradeId, setActionTradeId] = useState<number | null>(null)
+  const executionRequestId = useRef<string | null>(null)
+  const executionLock = useRef(false)
+  const [loading, setLoading]         = useState(false)
   const [executing, setExecuting]     = useState(false)
   const [showChecklist, setShowChecklist] = useState(false)
   const [safetyChecks, setSafetyChecks]   = useState<SafetyCheck[]>([])
   const [lastResult, setLastResult]   = useState<BotTradeRow | null>(null)
   const [showAdvanced, setShowAdvanced]               = useState(false)
-  const [transferStartedAt, setTransferStartedAt]     = useState<Date | null>(null)
   const [executionLog, setExecutionLog]               = useState<LogEntry[]>([])
   const [showFeeTable, setShowFeeTable]               = useState(false)
 
@@ -960,24 +971,17 @@ export function ArbitrageBotPanel() {
   const [amountUsd,      setAmountUsd]      = useState('')
   const [slippage,       setSlippage]       = useState('0.1')
   const [minProfit,      setMinProfit]      = useState('0.5')
-  const [destAddr,       setDestAddr]       = useState('')
   const [liveBuyPrice,   setLiveBuyPrice]   = useState<number | null>(null)
   const [liveSellPrice,  setLiveSellPrice]  = useState<number | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const [oppsData, histData, keysData] = await Promise.all([
-        getMarketOpportunities(),
-        getBotTradeHistory(50),
-        getEnabledExchangeKeys(),
-      ])
-      setOpps(oppsData)
-      setHistory(histData)
-      setEnabledKeys(keysData)
+      const [oppsData] = await Promise.all([getMarketOpportunities(), refreshTradeData()])
+      if (oppsData) setOpps(oppsData)
     } catch { /* silent */ }
     finally { setLoading(false) }
-  }, [])
+  }, [refreshTradeData])
 
   // No auto-load — user triggers manually to avoid duplicate scanning
 
@@ -987,12 +991,18 @@ export function ArbitrageBotPanel() {
       setBuyExchange(selectedOpp.buyExchange)
       setSellExchange(selectedOpp.sellExchange)
       setSymbol(selectedOpp.symbol)
+      const buyAccount = tradeAccounts.find(account => account.exchangeLabel === selectedOpp.buyExchange)
+      const sellAccount = tradeAccounts.find(account => account.exchangeLabel === selectedOpp.sellExchange)
+      setSelectedBuyAccountId(buyAccount ? String(buyAccount.id) : '')
+      setSelectedSellAccountId(sellAccount ? String(sellAccount.id) : '')
     }
-  }, [selectedOpp, manualMode])
+  }, [selectedOpp, manualMode, tradeAccounts])
 
   const buildInput = useCallback((): BotTradeInput | null => {
     const amt = parseFloat(amountUsd)
-    if (!symbol || !buyExchange || !sellExchange || !network || isNaN(amt) || amt <= 0) return null
+    const buyAccount = tradeAccounts.find(account => String(account.id) === selectedBuyAccountId && account.exchangeLabel === buyExchange)
+    const sellAccount = tradeAccounts.find(account => String(account.id) === selectedSellAccountId && account.exchangeLabel === sellExchange)
+    if (!symbol || !buyExchange || !sellExchange || !network || !buyAccount || !sellAccount || isNaN(amt) || amt < 50 || amt > 2500) return null
     const opp       = opps.find(o => o.symbol === symbol && o.buyExchange === buyExchange && o.sellExchange === sellExchange)
     const bp        = liveBuyPrice  ?? opp?.buyPrice  ?? 1
     const sp        = liveSellPrice ?? opp?.sellPrice ?? 1
@@ -1004,9 +1014,8 @@ export function ArbitrageBotPanel() {
       riskScore:         opp?.risk === 'Low' ? 15 : opp?.risk === 'High' ? 65 : 35,
       slippagePct:       parseFloat(slippage) || 0.1,
       minNetProfitUsd:   parseFloat(minProfit) || 0.5,
-      destinationAddr:   destAddr || undefined,
     }
-  }, [symbol, network, buyExchange, sellExchange, amountUsd, slippage, minProfit, destAddr, liveBuyPrice, liveSellPrice, opps])
+  }, [symbol, network, buyExchange, sellExchange, amountUsd, slippage, minProfit, liveBuyPrice, liveSellPrice, opps, tradeAccounts, selectedBuyAccountId, selectedSellAccountId])
 
   const handleRunChecks = () => {
     const input = buildInput()
@@ -1034,41 +1043,90 @@ export function ArbitrageBotPanel() {
 
   const handleExecute = async () => {
     const input = buildInput()
-    if (!input) return
+    if (!input || executionLock.current) return
+    const buyAccountId = Number(selectedBuyAccountId)
+    const sellAccountId = Number(selectedSellAccountId)
+    if (!Number.isSafeInteger(buyAccountId) || !Number.isSafeInteger(sellAccountId)) return
+    executionLock.current = true
+    const requestId = executionRequestId.current ?? globalThis.crypto.randomUUID()
+    executionRequestId.current = requestId
     setExecuting(true)
     setShowChecklist(false)
     try {
-      addLog('info', `Executing trade — sending to server...`)
-      addLog('info', `Re-fetching live prices to guard against stale data...`)
-      const result = await executeBotTrade(input)
+      addLog('info', 'Submitting one explicitly confirmed live buy order. No withdrawal or sell is automatic.')
+      const result = await executeBotTrade({
+        ...input,
+        buyAccountId,
+        sellAccountId,
+        requestId,
+        liveOrderConfirmation: true,
+      })
+      executionRequestId.current = null
       setLastResult(result)
-      setTransferStartedAt(new Date())
-      if (result.status === 'completed') {
-        addLog('success', `Trade completed — Net: $${parseFloat(result.netProfitUsd ?? '0').toFixed(2)} (${parseFloat(result.netProfitPct ?? '0').toFixed(2)}%)`)
-        addLog('success', `Buy order: ${result.buyOrderId} | Sell order: ${result.sellOrderId}`)
-        if (result.withdrawTxId) addLog('info', `Withdraw TX: ${result.withdrawTxId}`)
-      } else if (result.status === 'failed') {
-        addLog('error', `Trade failed: ${result.errorMessage ?? result.statusDetail ?? 'Unknown error'}`)
+      if (result.status === 'awaiting_withdrawal') {
+        addLog('success', `Buy fill confirmed. Review the destination details in trade history before authorizing withdrawal.`)
+      } else if (result.status === 'needs_review') {
+        addLog('error', `Exchange response needs manual review: ${result.errorMessage ?? result.statusDetail ?? 'Check the exchange before retrying.'}`)
       } else {
         addLog('info', `Trade status: ${result.status} — ${result.statusDetail ?? ''}`)
-        addLog('info', `Transfer in progress via ${input.network} — timer started`)
       }
-      await getBotTradeHistory(50).then(setHistory)
+      await refreshTradeData()
     } catch (err) {
-      addLog('error', `Execution error: ${err instanceof Error ? err.message : 'Unknown'}`)
+      const message = err instanceof Error ? err.message : 'Unknown'
+      if (message.includes('already used for different trade details')) executionRequestId.current = null
+      addLog('error', `Trade request rejected: ${message}`)
     } finally {
+      executionLock.current = false
       setExecuting(false)
     }
   }
 
-  const handleCancel = async (tradeId: number) => {
-    await cancelBotTrade(tradeId)
-    await getBotTradeHistory(50).then(setHistory)
+  const handleWithdraw = async (tradeId: number) => {
+    setActionTradeId(tradeId)
+    try {
+      const result = await submitBotWithdrawal(tradeId)
+      setLastResult(result)
+      await refreshTradeData()
+      addLog(result.status === 'awaiting_deposit_confirmation' ? 'success' : 'error', result.statusDetail ?? 'Withdrawal status updated.')
+    } catch (err) {
+      addLog('error', `Withdrawal rejected: ${err instanceof Error ? err.message : 'Unknown'}`)
+    } finally {
+      setActionTradeId(null)
+    }
   }
 
-  const topOpps          = opps.filter(o => o.netProfit > 0).sort((a, b) => b.netProfit - a.netProfit).slice(0, 15)
-  const input            = buildInput()
-  const authenticatedCount = enabledKeys.filter(k => !k.isPublicOnly).length
+  const handleConfirmDepositAndSell = async (tradeId: number, confirmed: boolean) => {
+    setActionTradeId(tradeId)
+    try {
+      const result = await confirmBotDepositAndSell(tradeId, confirmed)
+      setLastResult(result)
+      await refreshTradeData()
+      addLog(result.status === 'completed' ? 'success' : 'error', result.statusDetail ?? 'Sell status updated.')
+    } catch (err) {
+      addLog('error', `Sell rejected: ${err instanceof Error ? err.message : 'Unknown'}`)
+    } finally {
+      setActionTradeId(null)
+    }
+  }
+
+  const handleCancel = async (tradeId: number) => {
+    try {
+      await cancelBotTrade(tradeId)
+      await refreshTradeData()
+    } catch (err) {
+      addLog('error', `Could not stop the trade workflow: ${err instanceof Error ? err.message : 'Unknown'}`)
+    }
+  }
+
+  const availableExchanges = Array.from(new Set(tradeAccounts.map(account => account.exchangeLabel)))
+  const topOpps = opps.filter(o => o.netProfit > 0
+    && availableExchanges.includes(o.buyExchange)
+    && availableExchanges.includes(o.sellExchange))
+    .sort((a, b) => b.netProfit - a.netProfit).slice(0, 15)
+  const input = buildInput()
+  const authenticatedCount = tradeAccounts.length
+  const pendingDepositTrade = history.find(trade => trade.status === 'awaiting_deposit_confirmation')
+  const transferStartedAt = pendingDepositTrade ? new Date(pendingDepositTrade.updatedAt) : null
   const coinNetworks     = symbol ? Object.entries(NETWORK_SUPPORTED_COINS).filter(([, coins]) => coins.includes(symbol)).map(([n]) => n) : []
 
   return (
@@ -1104,15 +1162,14 @@ export function ArbitrageBotPanel() {
         </button>
       </div>
 
-      {/* API Key status banner */}
       <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-xs ${authenticatedCount > 0 ? 'bg-green-500/5 border-green-500/20 text-green-700' : 'bg-amber-500/5 border-amber-500/20 text-amber-700'}`}>
         <Shield className="w-4 h-4 shrink-0" />
         <span className="flex-1">
           {authenticatedCount > 0
-            ? `${authenticatedCount} exchange${authenticatedCount > 1 ? 's' : ''} connected with live API keys — real trading enabled.`
-            : 'No authenticated API keys. Trades run in simulation mode. Add exchange keys in Admin > Exchange Keys.'}
+            ? `${authenticatedCount} user-owned live account${authenticatedCount === 1 ? '' : 's'} passed a connection test. Each order step requires a separate confirmation.`
+            : 'No tested user-owned live accounts are available. Live order controls remain disabled until accounts pass a connection test in production.'}
         </span>
-        {authenticatedCount === 0 && <span className="text-[10px] opacity-60 shrink-0">Paper trading</span>}
+        {authenticatedCount === 0 && <span className="text-[10px] opacity-60 shrink-0">Live disabled</span>}
       </div>
 
       {/* ── SETUP VIEW ── */}
@@ -1144,7 +1201,7 @@ export function ArbitrageBotPanel() {
                     </button>
                   </div>
                 ) : topOpps.length === 0 ? (
-                  <p className="text-xs text-muted-foreground py-4 text-center">No profitable opportunities right now.</p>
+                  <p className="text-xs text-muted-foreground py-4 text-center">No profitable opportunities match your tested live exchange accounts right now.</p>
                 ) : (
                   <div className="space-y-1.5 max-h-64 overflow-y-auto pr-0.5 scrollbar-thin">
                     {topOpps.map(opp => {
@@ -1197,20 +1254,50 @@ export function ArbitrageBotPanel() {
                       className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50 font-mono" />
                   </div>
                   <div>
-                    <label className="text-[10px] text-muted-foreground mb-1 block">Buy Exchange</label>
-                    <select value={buyExchange} onChange={e => setBuyExchange(e.target.value)}
+                    <label htmlFor="buy-exchange" className="text-[10px] text-muted-foreground mb-1 block">Buy Exchange</label>
+                    <select id="buy-exchange" value={buyExchange} onChange={e => {
+                      const exchange = e.target.value
+                      setBuyExchange(exchange)
+                      const account = tradeAccounts.find(item => item.exchangeLabel === exchange)
+                      setSelectedBuyAccountId(account ? String(account.id) : '')
+                    }}
                       className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50">
-                      <option value="">Select...</option>
-                      {ALL_EXCHANGES.map(ex => <option key={ex} value={ex}>{ex}</option>)}
+                      <option value="">Select tested account...</option>
+                      {availableExchanges.map(exchange => <option key={exchange} value={exchange}>{exchange}</option>)}
                     </select>
+                    {buyExchange && (
+                      <div className="mt-2">
+                        <label htmlFor="buy-live-account" className="text-[10px] text-muted-foreground mb-1 block">Buy Account</label>
+                        <select id="buy-live-account" aria-label="Buy live exchange account" value={selectedBuyAccountId} onChange={e => setSelectedBuyAccountId(e.target.value)}
+                          className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50">
+                          <option value="">Select account...</option>
+                          {tradeAccounts.filter(account => account.exchangeLabel === buyExchange).map(account => <option key={account.id} value={account.id}>{account.label || account.exchangeLabel}</option>)}
+                        </select>
+                      </div>
+                    )}
                   </div>
                   <div>
-                    <label className="text-[10px] text-muted-foreground mb-1 block">Sell Exchange</label>
-                    <select value={sellExchange} onChange={e => setSellExchange(e.target.value)}
+                    <label htmlFor="sell-exchange" className="text-[10px] text-muted-foreground mb-1 block">Sell Exchange</label>
+                    <select id="sell-exchange" value={sellExchange} onChange={e => {
+                      const exchange = e.target.value
+                      setSellExchange(exchange)
+                      const account = tradeAccounts.find(item => item.exchangeLabel === exchange)
+                      setSelectedSellAccountId(account ? String(account.id) : '')
+                    }}
                       className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50">
-                      <option value="">Select...</option>
-                      {ALL_EXCHANGES.filter(ex => ex !== buyExchange).map(ex => <option key={ex} value={ex}>{ex}</option>)}
+                      <option value="">Select tested account...</option>
+                      {availableExchanges.filter(exchange => exchange !== buyExchange).map(exchange => <option key={exchange} value={exchange}>{exchange}</option>)}
                     </select>
+                    {sellExchange && (
+                      <div className="mt-2">
+                        <label htmlFor="sell-live-account" className="text-[10px] text-muted-foreground mb-1 block">Sell Account</label>
+                        <select id="sell-live-account" aria-label="Sell live exchange account" value={selectedSellAccountId} onChange={e => setSelectedSellAccountId(e.target.value)}
+                          className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50">
+                          <option value="">Select account...</option>
+                          {tradeAccounts.filter(account => account.exchangeLabel === sellExchange).map(account => <option key={account.id} value={account.id}>{account.label || account.exchangeLabel}</option>)}
+                        </select>
+                      </div>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -1228,7 +1315,10 @@ export function ArbitrageBotPanel() {
 
             {/* Network + Capital */}
             <Card className="bg-card border-border p-4 space-y-3">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Transfer Network</p>
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Transfer Network</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">Fees and transfer times are estimates. Confirm the exact asset and chain on both exchanges.</p>
+              </div>
               <div className="grid grid-cols-4 gap-1.5">
                 {NETWORKS.map(n => {
                   const supported = coinNetworks.length === 0 || coinNetworks.includes(n.id)
@@ -1253,10 +1343,11 @@ export function ArbitrageBotPanel() {
                 <label className="text-[10px] text-muted-foreground mb-1 block">Capital to Deploy (USD)</label>
                 <div className="relative">
                   <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                  <input type="number" min="50" step="50" value={amountUsd} onChange={e => setAmountUsd(e.target.value)}
+                  <input type="number" min="50" max="2500" step="50" value={amountUsd} onChange={e => setAmountUsd(e.target.value)}
                     placeholder="e.g. 500"
                     className="w-full pl-8 pr-3 py-2.5 bg-muted border border-border text-foreground rounded-lg text-sm focus:outline-none focus:border-amber-500/50" />
                 </div>
+                <p className="mt-1 text-[10px] text-muted-foreground">Server-enforced live order cap: $2,500 per buy.</p>
                 <div className="flex gap-2 mt-2">
                   {[100, 250, 500, 1000, 2500].map(v => (
                     <button key={v} onClick={() => setAmountUsd(String(v))}
@@ -1313,23 +1404,15 @@ export function ArbitrageBotPanel() {
                         className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50" />
                     </div>
                   </div>
-                  <div>
-                    <label className="text-[10px] text-muted-foreground mb-1 block flex items-center gap-1">
-                      <Wallet className="w-3 h-3" /> Destination Wallet Address (optional — fetched automatically if blank)
-                    </label>
-                    <input value={destAddr} onChange={e => setDestAddr(e.target.value)}
-                      placeholder="TRX address, BEP20 address..."
-                      className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50 font-mono" />
-                  </div>
                 </div>
               )}
 
               {/* Execute */}
               <Button onClick={handleRunChecks} disabled={!input || executing}
-                className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold py-3 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed">
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-3 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed">
                 {executing
-                  ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Executing...</>
-                  : <><Shield className="w-4 h-4 mr-2" /> Run Safety Check &amp; Execute</>}
+                  ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Submitting buy...</>
+                  : <><Shield className="w-4 h-4 mr-2" /> Review live buy safety</>}
               </Button>
 
               {!input && (buyExchange || sellExchange || symbol) && (
@@ -1450,7 +1533,6 @@ export function ArbitrageBotPanel() {
                   setManualMode(false)
                   setLastResult(null)
                   setExecutionLog([])
-                  setTransferStartedAt(null)
                 }}
               />
             )}
@@ -1458,7 +1540,7 @@ export function ArbitrageBotPanel() {
             <div className="flex gap-2.5 p-3 rounded-xl bg-muted/50 border border-border/50">
               <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Full arbitrage pipeline: live price re-verification, contract address validation, volume slippage guard, spread freshness check, 11-point safety checklist, market buy, on-chain withdrawal, deposit confirmation wait, then market sell. Triangle routes show 3-exchange compound opportunities. Execution log records every step with timestamps.
+                Manual stages: live quote and risk rechecks, one buy order, destination and network review, separately confirmed withdrawal, user-verified deposit, then a separately confirmed sell. Fees and projected P&L are estimates; partial or ambiguous exchange responses stop for manual reconciliation, with no automatic retries. Triangle routes are suggestions only.
               </p>
             </div>
           </div>
@@ -1489,7 +1571,7 @@ export function ArbitrageBotPanel() {
             </div>
           ) : (
             <div className="space-y-2">
-              {history.map(trade => <TradeRow key={trade.id} trade={trade} onCancel={handleCancel} />)}
+              {history.map(trade => <TradeRow key={trade.id} trade={trade} onCancel={handleCancel} onWithdraw={handleWithdraw} onConfirmDepositAndSell={handleConfirmDepositAndSell} actionBusy={actionTradeId === trade.id} />)}
             </div>
           )}
         </div>

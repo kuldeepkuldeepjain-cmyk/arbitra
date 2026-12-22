@@ -517,7 +517,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
       <main className="mx-auto w-full max-w-screen-2xl flex-1 px-3 py-4 sm:px-5 sm:py-6 md:px-6">
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
+            <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-gradient-to-br from-card via-card to-primary/5 p-4 shadow-lg shadow-primary/5 sm:p-7">
               <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="max-w-2xl">
                   <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -532,7 +532,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11">
+                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11 shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25">
                     <Search data-icon="inline-start" />
                     Scan markets
                   </Button>
@@ -549,7 +549,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
             </section>
 
             <section aria-label="Account overview" className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-              <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:min-h-36 sm:p-5">
+              <article className="group flex min-h-32 flex-col justify-between rounded-2xl border border-primary/10 bg-card p-4 shadow-sm shadow-primary/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 sm:min-h-36 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Available balance</p>
                   <Wallet className="size-4 text-primary" aria-hidden="true" />
@@ -572,7 +572,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                 </button>
               </article>
 
-              <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:min-h-36 sm:p-5">
+              <article className="group flex min-h-32 flex-col justify-between rounded-2xl border border-primary/10 bg-card p-4 shadow-sm shadow-primary/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 sm:min-h-36 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Bot access</p>
                   <Bot className="size-4 text-primary" aria-hidden="true" />
@@ -588,7 +588,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                 </button>
               </article>
 
-              <article className="flex min-h-32 flex-col justify-between rounded-2xl border border-border bg-card p-4 sm:col-span-2 sm:min-h-36 sm:p-5 md:col-span-1">
+              <article className="group flex min-h-32 flex-col justify-between rounded-2xl border border-primary/10 bg-card p-4 shadow-sm shadow-primary/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 sm:col-span-2 sm:min-h-36 sm:p-5 md:col-span-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-muted-foreground">Market scanner</p>
                   <TrendingUp className="size-4 text-primary" aria-hidden="true" />
@@ -603,7 +603,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </article>
             </section>
 
-            <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-border bg-card p-4 shadow-md shadow-primary/[0.04] sm:p-6">
               <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <h2 id="quick-actions-title" className="text-lg font-semibold text-foreground">Your workspace</h2>
@@ -619,8 +619,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and bridges', icon: Link2 },
                   { key: 'wallet' as Tab, title: 'Wallet', description: 'Review balance and account activity', icon: Wallet },
                 ].map(({ key, title, description, icon: Icon }) => (
-                  <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-24 items-center gap-3 rounded-xl border border-border bg-gradient-to-br from-background to-primary/[0.035] p-4 text-left shadow-sm shadow-primary/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">

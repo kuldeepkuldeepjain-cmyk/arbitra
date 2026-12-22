@@ -243,8 +243,13 @@ html {
       transition: none;
     }
 
-    [data-trader-dashboard] button:not(:disabled):active {
+    [data-trader-dashboard] button:not(:disabled):active,
+    [data-trader-dashboard] article:hover {
       transform: none;
+    }
+
+    [data-trader-dashboard] article {
+      transition: none;
     }
   }
 

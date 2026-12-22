@@ -314,9 +314,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
       />
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 shadow-sm shadow-primary/[0.04] backdrop-blur-xl">
         {/* Main header row */}
-        <div className="max-w-screen-2xl mx-auto px-2.5 sm:px-4 md:px-6 h-12 sm:h-14 flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4 md:px-6">
 
           {/* Left: logo + status */}
           <div className="flex items-center gap-3 min-w-0">
@@ -329,9 +329,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                 </div>
               </div>
             </div>
-            <div className={`hidden md:flex items-center gap-1.5 px-2 py-1 rounded-md border ${paperOnly ? 'bg-blue-500/10 border-blue-500/20' : 'bg-emerald-500/10 border-emerald-500/20'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${paperOnly ? 'bg-blue-400' : 'bg-emerald-400 animate-pulse'}`} />
-              <span className={`text-[10px] font-semibold tracking-wide ${paperOnly ? 'text-blue-700' : 'text-emerald-700'}`}>{paperOnly ? 'PAPER TEST' : 'LIVE'}</span>
+            <div className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 md:flex ${paperOnly ? 'border-primary/20 bg-primary/10' : 'border-emerald-500/20 bg-emerald-500/10'}`}>
+              <span className={`size-1.5 rounded-full ${paperOnly ? 'bg-primary' : 'animate-pulse bg-emerald-500'}`} />
+              <span className={`text-[10px] font-bold tracking-wide ${paperOnly ? 'text-primary' : 'text-emerald-700'}`}>{paperOnly ? 'PAPER TEST' : 'LIVE'}</span>
             </div>
           </div>
 
@@ -341,7 +341,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
           {/* Right: wallet + user + logout */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Wallet chip */}
-            <div className="flex items-center gap-1 rounded-xl border border-border bg-card/80 p-1 transition-colors hover:border-primary/40 sm:gap-2">
+            <div className="flex items-center gap-1 rounded-xl border border-primary/15 bg-card p-1 shadow-sm shadow-primary/5 transition-all duration-200 hover:border-primary/35 hover:shadow-md hover:shadow-primary/10 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('wallet')}
@@ -375,7 +375,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
             <button
               type="button"
               onClick={() => setActiveTab('activation')}
-              className="flex items-center gap-1 rounded-xl border border-primary/25 bg-primary/10 px-1.5 py-1.5 text-left transition-colors hover:border-primary/50 hover:bg-primary/15 sm:gap-1.5 sm:px-2"
+              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-2 text-left shadow-sm shadow-primary/10 transition-all duration-200 hover:border-primary/50 hover:bg-primary/15 hover:shadow-md hover:shadow-primary/15 sm:gap-2 sm:px-3"
               aria-label="Open bot activation plans"
             >
               <Bot aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
@@ -393,8 +393,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
             </button>
 
             {/* User badge */}
-            <div className="hidden items-center gap-2 rounded-xl border border-border bg-card/80 px-2.5 py-1.5 sm:flex">
-              <div aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+            <div className="hidden items-center gap-2 rounded-xl border border-primary/10 bg-card px-3 py-2 shadow-sm shadow-primary/[0.04] sm:flex">
+              <div aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-sm shadow-primary/20">
                 {(user.name ?? user.email ?? 'T').charAt(0).toUpperCase()}
               </div>
               <div className="hidden md:block">
@@ -405,7 +405,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-xs"
+              type="button"
+              aria-label="Sign out"
+              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-transparent px-2 text-xs font-semibold text-muted-foreground transition-all duration-200 hover:border-border hover:bg-card hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:block">Sign Out</span>

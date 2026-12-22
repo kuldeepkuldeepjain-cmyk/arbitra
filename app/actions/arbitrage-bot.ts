@@ -7,9 +7,10 @@ import { headers } from 'next/headers'
 import { and, desc, eq } from 'drizzle-orm'
 import { computeProfitBreakdown, checkContractAddress, NETWORK_SUPPORTED_COINS, type BotTradeInput } from '@/lib/arb-bot-utils'
 import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
+import { assertExchangeEnabled } from '@/lib/exchange-constants'
 
 const DISPLAY_TO_CCXT: Record<string, string> = {
-  Binance: 'binance', OKX: 'okx', Bybit: 'bybit', KuCoin: 'kucoin', Kraken: 'kraken', Coinbase: 'coinbase',
+  Binance: 'binance', OKX: 'okx', Bybit: 'bybit', Kraken: 'kraken', Coinbase: 'coinbase',
   HTX: 'htx', Bitfinex: 'bitfinex', 'Gate.io': 'gate', Gemini: 'gemini', 'Crypto.com': 'cryptocom',
   Bitget: 'bitget', MEXC: 'mexc', Phemex: 'phemex', Poloniex: 'poloniex', BingX: 'bingx', LBank: 'lbank',
   Upbit: 'upbit', CoinDCX: 'coindcx', WazirX: 'wazirx',
@@ -47,10 +48,11 @@ function getCcxtId(exchange: string) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function createExchange(exchangeId: string, account?: ExchangeAccountRow): Promise<any> {
+  assertExchangeEnabled(exchangeId)
   const ccxt = await import('ccxt')
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const module = ccxt as any
-  const ExchangeClass = module[exchangeId] ?? module.default?.[exchangeId]
+  const ccxtModule = ccxt as any
+  const ExchangeClass = ccxtModule[exchangeId] ?? ccxtModule.default?.[exchangeId]
   if (!ExchangeClass) throw new Error(`Exchange ${exchangeId} is not supported by CCXT.`)
   return new ExchangeClass({
     ...(account ? { apiKey: account.apiKey, secret: account.apiSecret, password: account.passphrase ?? undefined } : {}),
@@ -136,7 +138,7 @@ export async function getBotTradeAccounts(): Promise<TradeAccountOption[]> {
     eq(exchangeAccounts.tradeMode, 'live'),
     eq(exchangeAccounts.testStatus, 'ok'),
   )).orderBy(desc(exchangeAccounts.createdAt))
-  return rows.map(account => ({
+  return rows.filter(account => account.exchange !== 'kucoin').map(account => ({
     ...account,
     exchangeLabel: CCXT_TO_DISPLAY[account.exchange] ?? account.exchange,
   }))

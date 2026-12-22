@@ -33,7 +33,7 @@ You help platform administrators with three core domains:
    - Help interpret platform-wide trading metrics
 
 PLATFORM CONTEXT:
-- 21 exchanges supported (Global: Binance, Bybit, KuCoin, OKX, Gate.io, Kraken, Coinbase, Bitget, MEXC, HTX, Bitfinex, Gemini, Upbit, Phemex | India: CoinDCX, CoinSwitch, WazirX, Delta Exchange, BitBns, ZebPay, Mudrex)
+- 20 exchanges supported (Global: Binance, Bybit, OKX, Gate.io, Kraken, Coinbase, Bitget, MEXC, HTX, Bitfinex, Gemini, Upbit, Phemex | India: CoinDCX, CoinSwitch, WazirX, Delta Exchange, BitBns, ZebPay, Mudrex)
 - Transfer networks: TRC20 (USDT, ~$1 fee, 1-2 min), BEP20 (~$0.50, 2-3 min), ERC20 (~$3-15, 3-8 min), Solana (<$0.001, <1 min)
 - Exchange fee ranges: 0.00% (MEXC) to 0.60% (Coinbase); most major exchanges 0.08-0.20%
 - Minimum profitable gross spread: 0.3% (clears dual exchange fees + transfer cost)

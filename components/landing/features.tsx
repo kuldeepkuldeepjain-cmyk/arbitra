@@ -10,7 +10,7 @@ import {
 const features = [
   { icon: Brain, title: 'AI Opportunity Scanner', desc: 'Strategy-aware scoring ranks setups by expected edge, risk, liquidity, and execution quality in real time.', accent: 'var(--brand-primary)' },
   { icon: Radio, title: 'Real-Time Price Monitoring', desc: 'WebSocket feeds from 12+ exchanges with sub-50ms latency for always-accurate data.', accent: 'var(--brand-primary)' },
-  { icon: Building2, title: 'Multi Exchange Support', desc: 'Connect Binance, Coinbase, Kraken, Bybit, KuCoin, Huobi and more from one dashboard.', accent: 'var(--brand-primary)' },
+  { icon: Building2, title: 'Multi Exchange Support', desc: 'Connect Binance, Coinbase, Kraken, Bybit, Huobi and more from one dashboard.', accent: 'var(--brand-primary)' },
   { icon: ArrowDownUp, title: 'Withdrawal Status', desc: 'Live withdrawal availability per coin per exchange so you never miss a window.', accent: 'var(--brand-primary)' },
   { icon: ArrowUpDown, title: 'Deposit Status', desc: 'Real-time deposit confirmations and estimated credit times for every network.', accent: 'var(--brand-primary)' },
   { icon: Network, title: 'Network Comparison', desc: 'Compare transfer costs and times across ERC-20, BEP-20, TRC-20, Solana and more.', accent: 'var(--brand-primary)' },

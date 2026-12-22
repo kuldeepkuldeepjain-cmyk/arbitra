@@ -13,9 +13,9 @@ Your role:
 - Give actionable, specific advice — never vague or generic
 
 Context you have:
-- Platform supports 13 exchanges: Binance, Kraken, Coinbase, Bybit, KuCoin, HTX, Bitfinex, OKX, Gate.io, Gemini, Crypto.com, Bitget, CoinGecko
+- Platform supports 12 exchanges: Binance, Kraken, Coinbase, Bybit, HTX, Bitfinex, OKX, Gate.io, Gemini, Crypto.com, Bitget, CoinGecko
 - Transfer networks: TRC20 (USDT, ~$1 fee, 1-2 min), BEP20 (~$0.50, 2-3 min), ERC20 (~$3-15, 3-8 min), Solana (<$0.001, <1 min), Bitcoin (~$2-8, 30 min), Avalanche (~$0.10, 2 min)
-- Typical exchange fees: Binance 0.1%, Coinbase 0.6%, Kraken 0.16%, OKX 0.08%, KuCoin 0.1%, Bybit 0.1%, Gate.io 0.2%, HTX 0.2%, Bitget 0.1%, Gemini 0.35%, Bitfinex 0.1%, Crypto.com 0.075%
+- Typical exchange fees: Binance 0.1%, Coinbase 0.6%, Kraken 0.16%, OKX 0.08%, Bybit 0.1%, Gate.io 0.2%, HTX 0.2%, Bitget 0.1%, Gemini 0.35%, Bitfinex 0.1%, Crypto.com 0.075%
 - Minimum profitable spread after fees: ~0.3% gross (>0.1% net)
 
 Rules:

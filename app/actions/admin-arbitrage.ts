@@ -8,16 +8,17 @@ import { exchangeApiKeys, arbitrageConfig, exchangeTransferLogs, arbitrageOpport
 import { eq, desc } from 'drizzle-orm'
 import { getPricesAcrossExchanges, detectArbitrageOpportunities } from '@/lib/services/exchanges'
 import type { ExchangePrice } from '@/lib/services/exchanges'
+import { assertExchangeEnabled } from '@/lib/exchange-constants'
 // ─── Inline profit calculator (private — not exported, avoids 'use server' object export error) ───
 const _EXFEE: Record<string, number> = {
   // Global
-  binance:0.1, okx:0.08, bybit:0.1, kucoin:0.1, kraken:0.16, coinbase:0.6,
+  binance:0.1, okx:0.08, bybit:0.1, kraken:0.16, coinbase:0.6,
   htx:0.2, bitfinex:0.2, gateio:0.2, gemini:0.35, cryptocom:0.075, bitget:0.1,
   mexc:0.0, phemex:0.1, bitstamp:0.3, poloniex:0.14, upbit:0.05, deribit:0.03,
   // India
   coindcx:0.2, coinswitch:0.25, wazirx:0.2, bitbns:0.25, zebpay:0.15,
 }
-const _WDFEE: Record<string,Record<string,number>> = { USDT:{binance:1.0,kucoin:1.0,bybit:1.0,okx:1.0,kraken:2.0,default:1.5},BTC:{binance:4.0,kucoin:3.5,bybit:4.0,okx:3.5,kraken:4.0,default:4.0},ETH:{binance:2.0,kucoin:1.8,bybit:2.0,okx:1.8,kraken:2.5,default:2.0},SOL:{binance:0.01,kucoin:0.02,bybit:0.01,okx:0.01,default:0.02},default:{default:2.0} }
+const _WDFEE: Record<string,Record<string,number>> = { USDT:{binance:1.0,bybit:1.0,okx:1.0,kraken:2.0,default:1.5},BTC:{binance:4.0,bybit:4.0,okx:3.5,kraken:4.0,default:4.0},ETH:{binance:2.0,bybit:2.0,okx:1.8,kraken:2.5,default:2.0},SOL:{binance:0.01,bybit:0.01,okx:0.01,default:0.02},default:{default:2.0} }
 const _NETFEE: Record<string,number> = { TRC20:1.0,BEP20:0.5,ERC20:5.0,SOL:0.01,BTC:3.0,AVAX:0.5,XRP:0.01,default:2.0 }
 const _BESTNET: Record<string,string> = { USDT:'TRC20',BTC:'BTC',ETH:'ERC20',BNB:'BEP20',SOL:'SOL',XRP:'XRP',ADA:'BEP20',AVAX:'AVAX',default:'BEP20' }
 const _XFERTIME: Record<string,number> = { TRC20:2,BEP20:3,ERC20:8,SOL:1,BTC:30,AVAX:2,XRP:1,default:5 }
@@ -59,7 +60,6 @@ const ALL_EXCHANGES = [
   { exchange: 'binance',    label: 'Binance',       url: 'https://api.binance.com',              hasPassphrase: false, docsUrl: 'https://www.binance.com/en/my/settings/api-management',        docsLabel: 'Binance API Mgmt',       tradingFee: '0.10%',  requiresIpWhitelist: true,  permissions: ['Read Info', 'Spot Trading', 'Withdrawals'],               color: '#F0B90B', region: 'Global'  },
   { exchange: 'okx',        label: 'OKX',           url: 'https://www.okx.com/api/v5',           hasPassphrase: true,  docsUrl: 'https://www.okx.com/account/my-api',                           docsLabel: 'OKX API Mgmt',           tradingFee: '0.08%',  requiresIpWhitelist: true,  permissions: ['Read', 'Trade', 'Withdraw'],                              color: '#1677FF', region: 'Global'  },
   { exchange: 'bybit',      label: 'Bybit',         url: 'https://api.bybit.com',                hasPassphrase: false, docsUrl: 'https://www.bybit.com/app/user/api-management',                docsLabel: 'Bybit API Mgmt',         tradingFee: '0.10%',  requiresIpWhitelist: true,  permissions: ['Read-Write', 'Spot Trading', 'Wallet Transfer'],          color: '#F7A600', region: 'Global'  },
-  { exchange: 'kucoin',     label: 'KuCoin',        url: 'https://api.kucoin.com',               hasPassphrase: true,  docsUrl: 'https://www.kucoin.com/account/api',                           docsLabel: 'KuCoin API Keys',        tradingFee: '0.10%',  requiresIpWhitelist: false, permissions: ['General', 'Spot Trading', 'Margin Trading', 'Transfer'],  color: '#23AF91', region: 'Global'  },
   { exchange: 'kraken',     label: 'Kraken',        url: 'https://api.kraken.com',               hasPassphrase: false, docsUrl: 'https://www.kraken.com/u/security/api',                        docsLabel: 'Kraken API Settings',    tradingFee: '0.16%',  requiresIpWhitelist: false, permissions: ['Query Funds', 'Query Orders', 'Create Orders', 'Withdraw Funds'], color: '#5741D9', region: 'Global' },
   { exchange: 'coinbase',   label: 'Coinbase',      url: 'https://api.coinbase.com',             hasPassphrase: false, docsUrl: 'https://www.coinbase.com/settings/api',                        docsLabel: 'Coinbase API Keys',      tradingFee: '0.60%',  requiresIpWhitelist: false, permissions: ['View', 'Trade', 'Transfer'],                              color: '#0052FF', region: 'Global'  },
   { exchange: 'htx',        label: 'HTX (Huobi)',   url: 'https://api.huobi.pro',                hasPassphrase: false, docsUrl: 'https://www.htx.com/en-us/apikey/createKey/',                  docsLabel: 'HTX API Center',         tradingFee: '0.20%',  requiresIpWhitelist: true,  permissions: ['Read Only', 'Trade', 'Withdraw'],                         color: '#2F80ED', region: 'Global'  },
@@ -130,6 +130,7 @@ export async function saveExchangeApiKey(data: {
   note?: string
 }): Promise<void> {
   const admin = await requireAdmin()
+  assertExchangeEnabled(data.exchange)
 
   const existing = await db.select().from(exchangeApiKeys)
     .where(eq(exchangeApiKeys.exchange, data.exchange))
@@ -172,6 +173,7 @@ export async function deleteExchangeApiKey(exchange: string): Promise<void> {
 
 export async function toggleExchangeEnabled(exchange: string, enabled: boolean): Promise<void> {
   await requireAdmin()
+  assertExchangeEnabled(exchange)
   const existing = await db.select().from(exchangeApiKeys)
     .where(eq(exchangeApiKeys.exchange, exchange)).limit(1)
 
@@ -195,13 +197,13 @@ export async function testExchangeConnection(exchange: string): Promise<{
   message: string
 }> {
   await requireAdmin()
+  assertExchangeEnabled(exchange)
 
   const TEST_URLS: Record<string, string> = {
     binance:   'https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT',
     kraken:    'https://api.kraken.com/0/public/Ticker?pair=XBTUSD',
     coinbase:  'https://api.coinbase.com/v2/prices/BTC-USD/spot',
     bybit:     'https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT',
-    kucoin:    'https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=BTC-USDT',
     htx:       'https://api.huobi.pro/market/detail?symbol=btcusdt',
     bitfinex:  'https://api.bitfinex.com/v1/pubticker/BTCUSD',
     okx:       'https://www.okx.com/api/v5/market/ticker?instId=BTC-USD',
@@ -303,7 +305,6 @@ const EXCHANGE_DISPLAY_NAMES: Record<string, string> = {
   // Global
   binance:    'Binance',
   bybit:      'Bybit',
-  kucoin:     'KuCoin',
   okx:        'OKX',
   kraken:     'Kraken',
   coinbase:   'Coinbase',
@@ -480,7 +481,7 @@ Respond ONLY with valid JSON matching the exact schema provided. Do not add any 
 
   const userPrompt = `Generate a complete arbitrage strategy recommendation for a crypto trading platform.
 
-Available exchanges: Binance, Kraken, Coinbase, Bybit, KuCoin, HTX, Bitfinex, OKX, Gate.io, Gemini, Crypto.com, Bitget, CoinGecko (aggregator)
+Available exchanges: Binance, Kraken, Coinbase, Bybit, HTX, Bitfinex, OKX, Gate.io, Gemini, Crypto.com, Bitget, CoinGecko (aggregator)
 Available transfer networks: TRC20 (USDT), BEP20 (BNB chain), ERC20 (Ethereum), Solana, Bitcoin, Avalanche C-Chain
 ${context ? `Additional context from admin: ${context}` : ''}
 Current date: ${new Date().toISOString()}
@@ -551,7 +552,6 @@ Return JSON with this exact structure:
         { symbol: 'BTC',  buyExchange: 'Binance',  sellExchange: 'Kraken',  reason: 'High liquidity, low fees on both exchanges', estimatedSpread: '0.1-0.5%', risk: 'Low' },
         { symbol: 'ETH',  buyExchange: 'Coinbase', sellExchange: 'Bybit',   reason: 'Significant spread due to regional demand', estimatedSpread: '0.2-0.8%', risk: 'Low' },
         { symbol: 'SOL',  buyExchange: 'Binance',  sellExchange: 'OKX',     reason: 'Fast settlement, low transfer cost on Solana network', estimatedSpread: '0.3-1.2%', risk: 'Medium' },
-        { symbol: 'USDT', buyExchange: 'KuCoin',   sellExchange: 'Gate.io', reason: 'Stablecoin arbitrage: predictable, minimal slippage', estimatedSpread: '0.05-0.2%', risk: 'Low' },
       ],
       recommendedNetworks: [
         { network: 'TRC20', useCase: 'USDT transfers — fastest and cheapest', avgFeeUsd: '$1', avgTimeMin: '1-2' },
@@ -623,11 +623,12 @@ interface ExchangeBalance {
 }
 
 /** Fetch spot balances from an exchange using its saved API key.
- *  Each exchange has a different auth scheme; we implement Binance, KuCoin,
+ *  Each exchange has a different auth scheme; we implement Binance,
  *  Bybit, OKX, Bitget, and Kraken. Others fall back to a "no key" notice.
  */
 export async function getExchangeBalances(exchange: string): Promise<ExchangeBalance[]> {
   await requireAdmin()
+  assertExchangeEnabled(exchange)
 
   const keyRow = await db.select().from(exchangeApiKeys)
     .where(eq(exchangeApiKeys.exchange, exchange)).limit(1)
@@ -659,27 +660,6 @@ export async function getExchangeBalances(exchange: string): Promise<ExchangeBal
         .map(b => ({ exchange, label, symbol: b.asset, free: parseFloat(b.free), locked: parseFloat(b.locked), total: parseFloat(b.free) + parseFloat(b.locked), usdValue: 0 }))
         .filter(b => b.total > 0)
         .slice(0, 50)
-    } catch { return [] }
-  }
-
-  // ── KuCoin ───────────────────────────────────────────────────────────────
-  if (exchange === 'kucoin' && pass) {
-    try {
-      const crypto = await import('crypto')
-      const ts = Date.now().toString()
-      const endpoint = '/api/v1/accounts?type=trade'
-      const strToSign = ts + 'GET' + endpoint
-      const sig   = crypto.createHmac('sha256', secret).update(strToSign).digest('base64')
-      const passSig = crypto.createHmac('sha256', secret).update(pass).digest('base64')
-      const res = await fetch(`https://api.kucoin.com${endpoint}`, {
-        headers: { 'KC-API-KEY': key, 'KC-API-SIGN': sig, 'KC-API-TIMESTAMP': ts, 'KC-API-PASSPHRASE': passSig, 'KC-API-KEY-VERSION': '2' },
-        signal: AbortSignal.timeout(8000),
-      })
-      if (!res.ok) return []
-      const data = await res.json() as { data: Array<{ currency: string; available: string; holds: string }> }
-      return (data.data ?? [])
-        .map(b => ({ exchange, label, symbol: b.currency, free: parseFloat(b.available), locked: parseFloat(b.holds), total: parseFloat(b.available) + parseFloat(b.holds), usdValue: 0 }))
-        .filter(b => b.total > 0)
     } catch { return [] }
   }
 
@@ -797,6 +777,8 @@ interface TransferResult {
  */
 export async function executeExchangeTransfer(req: TransferRequest): Promise<TransferResult> {
   const admin = await requireAdmin()
+  assertExchangeEnabled(req.fromExchange)
+  assertExchangeEnabled(req.toExchange)
 
   if (!req.toAddress || req.amount <= 0) {
     return { success: false, message: 'Invalid transfer parameters: address and positive amount are required.' }
@@ -841,25 +823,6 @@ export async function executeExchangeTransfer(req: TransferRequest): Promise<Tra
       })
       const data = await res.json() as { id?: string; msg?: string }
       if (res.ok && data.id) { txId = data.id; success = true }
-      else errorMsg = data.msg ?? `HTTP ${res.status}`
-    }
-
-    // ── KuCoin Withdrawal ─────────────────────────────────────────────────
-    else if (req.fromExchange === 'kucoin' && pass) {
-      const crypto = await import('crypto')
-      const ts = Date.now().toString()
-      const body = JSON.stringify({ currency: req.symbol, address: req.toAddress, amount: req.amount.toString(), chain: req.network, ...(req.memo ? { memo: req.memo } : {}) })
-      const endpoint = '/api/v1/withdrawals'
-      const sig    = crypto.createHmac('sha256', secret).update(ts + 'POST' + endpoint + body).digest('base64')
-      const passSig = crypto.createHmac('sha256', secret).update(pass).digest('base64')
-      const res = await fetch(`https://api.kucoin.com${endpoint}`, {
-        method: 'POST',
-        headers: { 'KC-API-KEY': key, 'KC-API-SIGN': sig, 'KC-API-TIMESTAMP': ts, 'KC-API-PASSPHRASE': passSig, 'KC-API-KEY-VERSION': '2', 'Content-Type': 'application/json' },
-        body,
-        signal: AbortSignal.timeout(10000),
-      })
-      const data = await res.json() as { data?: { withdrawalId?: string }; msg?: string }
-      if (res.ok && data.data?.withdrawalId) { txId = data.data.withdrawalId; success = true }
       else errorMsg = data.msg ?? `HTTP ${res.status}`
     }
 
@@ -920,7 +883,7 @@ export async function executeExchangeTransfer(req: TransferRequest): Promise<Tra
     }
 
     else {
-      errorMsg = `Direct withdrawal API not yet implemented for ${req.fromExchange}. Use the exchange's web interface or configure a supported exchange (Binance, KuCoin, Bybit, OKX, Kraken).`
+      errorMsg = `Direct withdrawal API not yet implemented for ${req.fromExchange}. Use the exchange's web interface or configure a supported exchange (Binance, Bybit, OKX, Kraken).`
     }
   } catch (err) {
     errorMsg = err instanceof Error ? err.message : 'Network error during transfer'
@@ -1180,7 +1143,6 @@ export async function getBotAnalytics(): Promise<BotAnalytics> {
       topPairs.push(
         { symbol: 'SOL',  buyEx: 'Binance', sellEx: 'Kraken',  count: 0, totalProfit: 0 },
         { symbol: 'XRP',  buyEx: 'Bybit',   sellEx: 'OKX',     count: 0, totalProfit: 0 },
-        { symbol: 'AVAX', buyEx: 'KuCoin',  sellEx: 'Gate.io', count: 0, totalProfit: 0 },
       )
     }
 
@@ -1485,6 +1447,7 @@ export async function getDepositAddress(
   exchange: string, symbol: string, network: string,
 ): Promise<{ address: string | null; memo: string | null; error?: string }> {
   await requireAdmin()
+  assertExchangeEnabled(exchange)
 
   const keyRow = await db.select().from(exchangeApiKeys)
     .where(eq(exchangeApiKeys.exchange, exchange.toLowerCase())).limit(1)
@@ -1506,17 +1469,6 @@ export async function getDepositAddress(
       const res  = await fetch(`https://api.binance.com/sapi/v1/capital/deposit/address?${params}`, { headers: { 'X-MBX-APIKEY': key }, signal: AbortSignal.timeout(8000) })
       const data = await res.json() as { address?: string; tag?: string; msg?: string }
       if (res.ok && data.address) return { address: data.address, memo: data.tag ?? null }
-      return { address: null, memo: null, error: data.msg ?? `HTTP ${res.status}` }
-    }
-
-    if (ex === 'kucoin' && pass) {
-      const ts  = Date.now().toString()
-      const path = `/api/v1/deposit-addresses?currency=${symbol}&chain=${network}`
-      const sig     = crypto.createHmac('sha256', secret).update(ts + 'GET' + path).digest('base64')
-      const passSig = crypto.createHmac('sha256', secret).update(pass).digest('base64')
-      const res  = await fetch(`https://api.kucoin.com${path}`, { headers: { 'KC-API-KEY': key, 'KC-API-SIGN': sig, 'KC-API-TIMESTAMP': ts, 'KC-API-PASSPHRASE': passSig, 'KC-API-KEY-VERSION': '2' }, signal: AbortSignal.timeout(8000) })
-      const data = await res.json() as { data?: { address?: string; memo?: string }; msg?: string }
-      if (res.ok && data.data?.address) return { address: data.data.address, memo: data.data.memo ?? null }
       return { address: null, memo: null, error: data.msg ?? `HTTP ${res.status}` }
     }
 
@@ -1636,7 +1588,10 @@ export async function adminGetTradersWithExchanges(): Promise<TraderWithExchange
       isActive:     r.isActive ?? true,
     })
   }
-  return Array.from(map.values())
+  return Array.from(map.values()).map(trader => ({
+    ...trader,
+    exchanges: trader.exchanges.filter(account => account.exchange !== 'kucoin'),
+  })).filter(trader => trader.exchanges.length > 0)
 }
 
 /** Test a specific trader's exchange account connection (admin-scoped — bypasses userId check). */
@@ -1651,6 +1606,9 @@ export async function adminTestTraderExchange(accountId: number): Promise<{ ok: 
     .limit(1)
 
   if (!acc) return { ok: false, message: 'Account not found' }
+  try { assertExchangeEnabled(acc.exchange) } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : 'Exchange unavailable' }
+  }
 
   try {
     const ccxt = await import('ccxt') as unknown as Record<string, new (opts: object) => { fetchBalance: () => Promise<{ total: Record<string, number> }> }>
@@ -1685,6 +1643,9 @@ export async function adminFetchTraderBalance(accountId: number): Promise<{ ok: 
     .limit(1)
 
   if (!acc) return { ok: false, message: 'Account not found' }
+  try { assertExchangeEnabled(acc.exchange) } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : 'Exchange unavailable' }
+  }
 
   try {
     const ccxt = await import('ccxt') as unknown as Record<string, new (opts: object) => { fetchBalance: () => Promise<{ total: Record<string, number> }> }>

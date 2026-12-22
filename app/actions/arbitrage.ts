@@ -69,13 +69,13 @@ export async function getArbitrageOpportunities(limit: number = 50) {
 }
 
 const EXCHANGES = [
-  'Binance', 'HTX', 'Bitget', 'Bybit', 'KuCoin', 'Poloniex',
+  'Binance', 'HTX', 'Bitget', 'Bybit', 'Poloniex',
   'OKX', 'Gate.io', 'MEXC', 'Kraken', 'Coinbase', 'Gemini',
   'Crypto.com', 'Phemex', 'BingX', 'LBank',
 ]
 
 const EXCHANGE_FEES: Record<string, number> = {
-  Binance: 0.1, HTX: 0.2, Bitget: 0.1, Bybit: 0.1, KuCoin: 0.1,
+  Binance: 0.1, HTX: 0.2, Bitget: 0.1, Bybit: 0.1,
   Poloniex: 0.14, OKX: 0.08, 'Gate.io': 0.2, MEXC: 0.0, Kraken: 0.16,
   Coinbase: 0.6, Gemini: 0.35, 'Crypto.com': 0.075, Phemex: 0.1,
   BingX: 0.1, LBank: 0.1,
@@ -194,7 +194,7 @@ export async function getMarketOpportunities(): Promise<{
       const netProfit = spreadPct - (buyFee + sellFee) / 100 * 100
 
       if (netProfit >= 0.3) {
-        let buyIdx = Math.floor(rng() * EXCHANGES.length)
+        const buyIdx = Math.floor(rng() * EXCHANGES.length)
         let sellIdx = Math.floor(rng() * EXCHANGES.length)
         while (sellIdx === buyIdx) sellIdx = Math.floor(rng() * EXCHANGES.length)
 

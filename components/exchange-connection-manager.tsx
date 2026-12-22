@@ -439,10 +439,10 @@ export function ExchangeConnectionManager() {
             const lastTest = acc.testStatus
 
             return (
-              <Card key={acc.id} className={`overflow-hidden border p-4 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-5 ${isDisabled ? 'border-border/70 bg-muted/20' : 'border-border bg-card shadow-primary/[0.03]'}`}>
-                <div className="flex items-start justify-between gap-3">
+              <Card key={acc.id} className={`group overflow-hidden border p-4 shadow-sm transition-all duration-200 hover:shadow-md sm:p-5 ${isDisabled ? 'border-border/70 bg-muted/20' : 'border-border bg-card shadow-primary/[0.03] hover:border-primary/25'}`}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   {/* Left: info */}
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex min-w-0 items-start gap-3">
                     {/* Exchange dot */}
                     <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-xs font-black border border-border"
                       style={{ background: `${color}18`, color }}>

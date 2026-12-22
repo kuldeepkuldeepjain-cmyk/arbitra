@@ -218,6 +218,36 @@ html {
 }
 
 @layer utilities {
+  [data-trader-dashboard] button:not(:disabled) {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+
+  [data-trader-dashboard] button:not(:disabled):active {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  [data-trader-dashboard] .trader-nav-button[aria-pressed='true'] {
+    box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--brand-primary) 65%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-trader-dashboard] button:not(:disabled):hover {
+      box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--brand-primary) 50%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-trader-dashboard] button:not(:disabled) {
+      transition: none;
+    }
+
+    [data-trader-dashboard] button:not(:disabled):active {
+      transform: none;
+    }
+  }
+
   /* Keep dense trading surfaces usable on narrow screens without changing desktop layouts. */
   .responsive-table-wrap {
     max-width: 100%;

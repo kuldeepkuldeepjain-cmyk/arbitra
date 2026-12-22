@@ -457,14 +457,14 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
       })()}
 
       {/* ── Tab Navigation ─────────────────────────���───────������──── */}
-      <div className="sticky top-[4.75rem] z-30 border-b border-border/70 bg-background/95 backdrop-blur-sm sm:top-[5.25rem] lg:top-14">
-        <div className="mx-auto max-w-screen-2xl px-3 py-2 sm:hidden">
+      <div className="sticky top-[4.75rem] z-30 border-b border-border/70 bg-background/90 shadow-sm backdrop-blur-xl sm:top-[5.25rem] lg:top-14">
+        <div className="mx-auto max-w-screen-2xl px-3 py-2.5 sm:hidden">
           <label className="sr-only" htmlFor="trader-workspace-section">Trader workspace section</label>
           <select
             id="trader-workspace-section"
             value={activeTab}
             onChange={event => handleTabChange(event.target.value as Tab)}
-            className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-12 w-full rounded-xl border border-primary/25 bg-card px-4 text-sm font-semibold text-foreground shadow-sm shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {TRADER_TAB_GROUPS.map(group => (
               <optgroup key={group.label} label={group.label}>
@@ -478,11 +478,11 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
           </select>
         </div>
         <nav aria-label="Trader workspace" className="mx-auto hidden max-w-screen-2xl overflow-x-auto scrollbar-none sm:block">
-          <div className="flex min-w-max items-stretch gap-3 px-3 sm:px-4 md:px-6">
+          <div className="flex min-w-max items-stretch gap-2 px-3 py-1 sm:gap-3 sm:px-4 md:px-6">
             {TRADER_TAB_GROUPS.map(group => (
-              <div key={group.label} role="group" aria-label={group.label} className="flex flex-col justify-end pt-2">
-                <span className="px-2.5 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">{group.label}</span>
-                <div className="flex items-center gap-1">
+              <div key={group.label} role="group" aria-label={group.label} className="flex flex-col justify-end rounded-2xl border border-border/70 bg-card/65 px-2 pt-2 shadow-sm shadow-primary/[0.03]">
+                <span className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group.label}</span>
+                <div className="flex items-center gap-1.5 pb-2">
                   {group.tabs.map(tab => {
                     const isActive = activeTab === tab.key
                     return (
@@ -491,10 +491,10 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => handleTabChange(tab.key)}
-                        className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-colors sm:px-3 sm:text-xs ${
+                        className={`trader-nav-button flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-200 sm:px-3.5 sm:text-[13px] ${
                           isActive
-                            ? 'border-primary/25 bg-primary/10 text-primary'
-                            : 'border-transparent text-muted-foreground hover:border-border hover:bg-card/80 hover:text-foreground'
+                            ? 'border-primary/40 bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                            : 'border-transparent bg-transparent text-muted-foreground hover:border-primary/25 hover:bg-primary/5 hover:text-primary'
                         }`}
                       >
                         <tab.icon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -514,7 +514,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         </nav>
       </div>
 
-      <main className="flex-1 max-w-screen-2xl mx-auto px-2.5 sm:px-4 md:px-6 py-3 sm:py-6 w-full">
+      <main className="mx-auto w-full max-w-screen-2xl flex-1 px-3 py-4 sm:px-5 sm:py-6 md:px-6">
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">

@@ -323,9 +323,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2">
                 <AlgoBotLogo size="sm" />
-                <div className="hidden sm:block">
-                  <p className="text-foreground font-bold text-sm leading-none tracking-tight">AlgoBot</p>
-                  <p className="text-muted-foreground text-[10px] leading-none mt-0.5 font-medium">TRADING TERMINAL</p>
+                <div className="block min-w-0">
+                  <p className="text-foreground text-xs font-bold leading-none tracking-tight sm:text-sm">AlgoBot</p>
+                  <p className="mt-1 hidden text-[10px] font-medium leading-none text-muted-foreground sm:block">TRADING TERMINAL</p>
                 </div>
               </div>
             </div>
@@ -365,7 +365,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                 type="button"
                 onClick={() => setWalletBalanceVisible(visible => !visible)}
                 aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'}
-                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {walletBalanceVisible ? <EyeOff aria-hidden="true" className="size-3.5" /> : <Eye aria-hidden="true" className="size-3.5" />}
               </button>
@@ -379,8 +379,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               aria-label="Open bot activation plans"
             >
               <Bot aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+              <span className="text-[10px] font-bold leading-none text-primary sm:hidden">Plan</span>
               <span className="hidden text-[9px] font-bold uppercase leading-none tracking-wide text-primary sm:block">Activate</span>
-              <span className="text-[10px] font-bold leading-none text-foreground">INR</span>
               {activationStatus?.latestFee && (() => {
                 const feeStatus = activationStatus.latestFee.status
                 const active = feeStatus === 'confirmed' && hasActiveBotAccess

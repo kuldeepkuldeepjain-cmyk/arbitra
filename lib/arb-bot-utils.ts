@@ -181,7 +181,7 @@ export function getTransferTiming(network: string): TransferTiming {
 
 // ── Spread Expiry ──────────────────────────────────────────────────────────────
 // Arbitrage windows close in minutes. Warn when the detected opportunity is stale.
-export function getSpreadFreshness(detectedAtIso: string): {
+export function getSpreadFreshness(detectedAtIso: string, now = Date.now()): {
   ageSeconds:  number
   isFresh:     boolean
   isStale:     boolean
@@ -189,7 +189,7 @@ export function getSpreadFreshness(detectedAtIso: string): {
   label:       string
   color:       string
 } {
-  const ageSeconds = Math.floor((Date.now() - new Date(detectedAtIso).getTime()) / 1000)
+  const ageSeconds = Math.floor((now - new Date(detectedAtIso).getTime()) / 1000)
   if (ageSeconds < 60)   return { ageSeconds, isFresh: true,  isStale: false, isExpired: false, label: `${ageSeconds}s ago`,          color: 'text-green-400' }
   if (ageSeconds < 300)  return { ageSeconds, isFresh: false, isStale: false, isExpired: false, label: `${Math.floor(ageSeconds/60)}m ago`, color: 'text-amber-400' }
   if (ageSeconds < 900)  return { ageSeconds, isFresh: false, isStale: true,  isExpired: false, label: `${Math.floor(ageSeconds/60)}m ago — stale`, color: 'text-orange-400' }

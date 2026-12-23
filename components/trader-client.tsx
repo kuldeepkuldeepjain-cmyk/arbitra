@@ -35,6 +35,7 @@ const PassiveIncome = lazy(() => import('@/components/passive-income').then(m =>
 const TraderWallet = lazy(() => import('@/components/trader-wallet').then(m => ({ default: m.TraderWallet })))
 const TradingBot = lazy(() => import('@/components/trading-bot').then(m => ({ default: m.TradingBot })))
 const ArbitrageBotPanel = lazy(() => import('@/components/arbitrage-bot-panel').then(m => ({ default: m.ArbitrageBotPanel })))
+const TraderSniperBot = lazy(() => import('@/components/trader-sniper-bot').then(m => ({ default: m.TraderSniperBot })))
 const AlgoBotScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.AlgoBotScreener })))
 
 const TabLoader = () => (
@@ -54,7 +55,7 @@ type DepositAddress = Awaited<ReturnType<typeof getDepositAddresses>>[number]
 type FundRequest = Awaited<ReturnType<typeof getMyFundRequests>>[number]
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
-type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'technical-analysis' | 'indian-market-analysis' | 'algo-bot-screener'
+type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'sniper-bot' | 'technical-analysis' | 'indian-market-analysis' | 'algo-bot-screener'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol'
 type SortDir = 'asc' | 'desc'
 
@@ -78,6 +79,7 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
       { key: 'auto-trade', label: 'Auto Trade', icon: Zap },
       { key: 'trading-bot', label: 'Bots', icon: Bot },
       { key: 'arb-bot', label: 'Arb Bot', icon: ArrowRightLeft },
+      { key: 'sniper-bot', label: 'Sniper Bot', icon: Zap },
     ],
   },
   {
@@ -107,6 +109,8 @@ const STATUS_META = {
 export function TraderClient({ user, isActivated, createdAt, paperOnly = false, initialScreener = false }: { user: { id: string; name?: string | null; email?: string }; isActivated: boolean; createdAt: string; paperOnly?: boolean; initialScreener?: boolean }) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<Tab>(initialScreener ? 'algo-bot-screener' : 'overview')
+  const [sniperOpportunity, setSniperOpportunity] = useState<Opportunity | null>(null)
+  const [sniperTradeAmount, setSniperTradeAmount] = useState<number | null>(null)
 
   // Opportunities state — no auto-scan, user triggers manually
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
@@ -660,7 +664,20 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         {/* ── TAB: ARB BOT ── */}
         {activeTab === 'arb-bot' && (
           <Suspense fallback={<TabLoader />}>
-            <ArbitrageBotPanel />
+            <ArbitrageBotPanel
+              initialOpportunity={sniperOpportunity ?? undefined}
+              initialAmountUsd={sniperTradeAmount ?? undefined}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'sniper-bot' && (
+          <Suspense fallback={<TabLoader />}>
+            <TraderSniperBot onTrade={(opportunity, amountUsd) => {
+              setSniperOpportunity(opportunity)
+              setSniperTradeAmount(amountUsd)
+              setActiveTab('arb-bot')
+            }} />
           </Suspense>
         )}
 

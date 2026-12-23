@@ -524,7 +524,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <section aria-labelledby="trader-welcome-title" className="relative overflow-hidden rounded-3xl border border-hero-line bg-hero-background text-hero-foreground shadow-xl shadow-brand-strong/15">
-              <div className="relative flex flex-col gap-7 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-9">
+              <div className="relative flex flex-col gap-5 p-4 sm:gap-7 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-9">
                 <div className="max-w-2xl">
                   <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface px-3 py-1.5 text-xs font-semibold tracking-wide text-hero-foreground">
                     <Activity className="size-3.5 text-brand-primary" aria-hidden="true" />
@@ -541,29 +541,29 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11 bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background">
+                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background">
                     <PlusCircle data-icon="inline-start" />Add funds
                   </Button>
                 </div>
               </div>
-              <div className="grid border-t border-hero-line bg-hero-surface/60 sm:grid-cols-3">
-                <div className="flex items-center gap-3 border-b border-hero-line px-5 py-4 sm:border-b-0 sm:border-r sm:px-7">
+              <div className="grid grid-cols-2 border-t border-hero-line bg-hero-surface/60 sm:grid-cols-3">
+                <div className="flex items-center gap-3 border-b border-r border-hero-line px-4 py-4 sm:border-b-0 sm:border-r sm:px-7">
                   <Wallet className="size-4 text-brand-primary" aria-hidden="true" />
                   <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1 font-mono text-lg font-semibold">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>
                   <button type="button" onClick={() => setWalletBalanceVisible(visible => !visible)} aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'} className="ml-auto rounded-md p-2 text-hero-muted hover:bg-hero-background hover:text-hero-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
                     {walletBalanceVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                   </button>
                 </div>
-                <div className="flex items-center gap-3 border-b border-hero-line px-5 py-4 sm:border-b-0 sm:border-r sm:px-7">
+                <div className="flex items-center gap-3 border-b border-hero-line px-4 py-4 sm:border-b-0 sm:border-r sm:px-7">
                   <Bot className="size-4 text-brand-primary" aria-hidden="true" />
                   <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Bot access</p><p className="mt-1 text-base font-semibold">{hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}</p></div>
                   <button type="button" onClick={() => setActiveTab('activation')} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Manage</button>
                 </div>
-                <div className="flex items-center gap-3 px-5 py-4 sm:px-7">
+                <div className="col-span-2 flex items-center gap-3 px-4 py-4 sm:col-span-1 sm:px-7">
                   <TrendingUp className="size-4 text-brand-primary" aria-hidden="true" />
                   <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Market scan</p><p className="mt-1 text-base font-semibold">{hasScanned ? `${opportunities.length} opportunities` : 'Not started'}</p></div>
                   <button type="button" onClick={() => setActiveTab('opportunities')} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Open</button>

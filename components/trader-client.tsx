@@ -571,19 +571,24 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </div>
             </section>
 
-            <section aria-label="Trading workspace shortcuts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <section aria-label="Trading workspace shortcuts" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3">
               {[
-                { key: 'opportunities' as Tab, title: 'Market opportunities', description: hasScanned ? `${opportunities.length} opportunities · ${lastUpdated ? `updated ${timeAgo(lastUpdated.toISOString())}` : 'scan complete'}` : 'Compare exchange spreads when you scan', icon: TrendingUp, label: 'MARKETS' },
-                { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3, label: 'RESEARCH' },
-                { key: 'trading-bot' as Tab, title: 'Trading bots', description: hasActiveBotAccess ? 'Your bot tools are available' : 'Check access and available strategies', icon: Bot, label: 'AUTOMATION' },
-                { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search, label: 'SCREENER' },
-                { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and trading bridges', icon: Link2, label: 'ACCOUNTS' },
-                { key: 'wallet' as Tab, title: 'Wallet & activity', description: 'Review balance, deposits, and account activity', icon: Wallet, label: 'FUNDS' },
+                { key: 'opportunities' as Tab, title: 'Market opportunities', description: hasScanned ? `${opportunities.length} opportunities · ${lastUpdated ? `updated ${timeAgo(lastUpdated.toISOString())}` : 'scan complete'}` : 'Compare exchange spreads when you scan', icon: TrendingUp, label: 'Markets' },
+                { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3, label: 'Research' },
+                { key: 'trading-bot' as Tab, title: 'Trading bots', description: hasActiveBotAccess ? 'Your bot tools are available' : 'Check access and available strategies', icon: Bot, label: 'Automation' },
+                { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search, label: 'Screener' },
+                { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and trading bridges', icon: Link2, label: 'Accounts' },
+                { key: 'wallet' as Tab, title: 'Wallet & activity', description: 'Review balance, deposits, and account activity', icon: Wallet, label: 'Funds' },
               ].map(({ key, title, description, icon: Icon, label }) => (
-                <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-28 items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="size-5" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</span><span className="mt-1 block font-semibold text-foreground">{title}</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span></span>
-                  <ArrowRightLeft className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-36 flex-col items-stretch justify-between gap-5 rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-40 sm:p-5">
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="size-4" aria-hidden="true" /></span>
+                  </span>
+                  <span className="flex w-full items-end justify-between gap-2">
+                    <span className="min-w-0"><span className="block font-semibold text-foreground">{title}</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span></span>
+                    <ArrowRightLeft className="mb-0.5 size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                  </span>
                 </button>
               ))}
             </section>

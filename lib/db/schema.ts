@@ -520,3 +520,13 @@ export const exchangeTransferLogs = pgTable('exchange_transfer_logs', {
   createdAt:    timestamp('createdAt').notNull().defaultNow(),
   updatedAt:    timestamp('updatedAt').notNull().defaultNow(),
 })
+
+export const exchangeSignupLinks = pgTable('exchange_signup_links', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  signupUrl: text('signup_url'),
+  isEnabled: boolean('is_enabled').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})

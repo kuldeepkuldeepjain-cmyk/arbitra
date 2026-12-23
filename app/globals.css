@@ -126,6 +126,41 @@ html {
   --sidebar-ring: var(--brand-primary);
 }
 
+.exchange-signup-theme {
+  --exchange-background: #202020;
+  --exchange-surface: #2c2c2c;
+  --exchange-ink: #f5f5f5;
+  --exchange-muted: #c7c7c7;
+  --exchange-accent: #ffc107;
+  background: var(--exchange-background);
+  color: var(--exchange-ink);
+}
+
+.exchange-signup-header {
+  background: var(--exchange-accent);
+  color: var(--brand-strong);
+  border-radius: 0 0 1.5rem 1.5rem;
+}
+
+.exchange-signup-row {
+  display: flex;
+  min-height: 6.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid color-mix(in srgb, var(--exchange-ink) 5%, transparent);
+  border-radius: 1.5rem;
+  background: var(--exchange-surface);
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .exchange-signup-row {
+    min-height: 7.5rem;
+    padding: 1.25rem 1.5rem;
+  }
+}
+
 .landing-hero {
   background: linear-gradient(135deg, var(--background) 0%, color-mix(in srgb, var(--brand-primary) 5%, var(--background)) 100%);
   color: var(--foreground);

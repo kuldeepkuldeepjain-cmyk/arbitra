@@ -289,9 +289,20 @@ html {
 
 @layer utilities {
   [data-trader-dashboard] button:not(:disabled) {
+    -webkit-tap-highlight-color: transparent;
     transition-property: color, background-color, border-color, box-shadow, transform;
     transition-duration: 180ms;
     transition-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+
+  [data-trader-dashboard] button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  [data-trader-dashboard] button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
   }
 
   [data-trader-dashboard] button:not(:disabled):active {

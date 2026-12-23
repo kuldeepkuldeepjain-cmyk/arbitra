@@ -523,120 +523,74 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
       <main className="mx-auto w-full max-w-screen-2xl flex-1 px-3 py-4 sm:px-5 sm:py-6 md:px-6">
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-gradient-to-br from-card via-card to-primary/5 p-4 shadow-lg shadow-primary/5 sm:p-7">
-              <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <section aria-labelledby="trader-welcome-title" className="relative overflow-hidden rounded-3xl border border-hero-line bg-hero-background text-hero-foreground shadow-xl shadow-brand-strong/15">
+              <div className="relative flex flex-col gap-7 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-9">
                 <div className="max-w-2xl">
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
-                    <Activity className="size-3.5" aria-hidden="true" />
-                    Trader workspace
+                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface px-3 py-1.5 text-xs font-semibold tracking-wide text-hero-foreground">
+                    <Activity className="size-3.5 text-brand-primary" aria-hidden="true" />
+                    Trader workspace <span className="text-hero-muted">/</span> {paperOnly ? 'Paper mode' : 'Live terminal'}
                   </div>
-                  <h1 className="text-balance text-xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  <h1 id="trader-welcome-title" className="text-balance text-2xl font-bold tracking-tight sm:text-4xl">
                     Welcome back, {user.name?.trim().split(/\s+/)[0] || 'trader'}.
                   </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    Your trading tools, account status, and market opportunities in one place.
+                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-hero-muted sm:text-base">
+                    Your account, strategies, and market signals—organized for a clearer next move.
                   </p>
+                  <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-hero-muted">
+                    <span className="inline-flex items-center gap-2"><span className={`size-2 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-emerald-400'}`} />{paperOnly ? 'Isolated test environment' : 'Trading environment ready'}</span>
+                    <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11 shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25">
-                    <Search data-icon="inline-start" />
-                    Scan markets
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11 bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90">
+                    <Search data-icon="inline-start" />Scan markets
                   </Button>
-                  <Button variant="outline" onClick={() => setActiveTab('technical-analysis')} className="min-h-11 border-border bg-background">
-                    <BarChart3 data-icon="inline-start" />
-                    Analysis with AI
-                  </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 border-border bg-background">
-                    <PlusCircle data-icon="inline-start" />
-                    Add funds
+                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background">
+                    <PlusCircle data-icon="inline-start" />Add funds
                   </Button>
                 </div>
               </div>
-            </section>
-
-            <section aria-label="Account overview" className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-              <article className="group flex min-h-32 flex-col justify-between rounded-2xl border border-primary/10 bg-card p-4 shadow-sm shadow-primary/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 sm:min-h-36 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-muted-foreground">Available balance</p>
-                  <Wallet className="size-4 text-primary" aria-hidden="true" />
-                </div>
-                <div className="mt-5 flex items-end justify-between gap-3">
-                  <p className="font-mono text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                    {walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setWalletBalanceVisible((visible) => !visible)}
-                    aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'}
-                    className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
+              <div className="grid border-t border-hero-line bg-hero-surface/60 sm:grid-cols-3">
+                <div className="flex items-center gap-3 border-b border-hero-line px-5 py-4 sm:border-b-0 sm:border-r sm:px-7">
+                  <Wallet className="size-4 text-brand-primary" aria-hidden="true" />
+                  <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1 font-mono text-lg font-semibold">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>
+                  <button type="button" onClick={() => setWalletBalanceVisible(visible => !visible)} aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'} className="ml-auto rounded-md p-2 text-hero-muted hover:bg-hero-background hover:text-hero-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
                     {walletBalanceVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                   </button>
                 </div>
-                <button type="button" onClick={() => setActiveTab('wallet')} className="mt-3 flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline">
-                  Open wallet <ArrowRightLeft className="size-3.5" aria-hidden="true" />
-                </button>
-              </article>
-
-              <article className="group flex min-h-32 flex-col justify-between rounded-2xl border border-primary/10 bg-card p-4 shadow-sm shadow-primary/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 sm:min-h-36 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-muted-foreground">Bot access</p>
-                  <Bot className="size-4 text-primary" aria-hidden="true" />
+                <div className="flex items-center gap-3 border-b border-hero-line px-5 py-4 sm:border-b-0 sm:border-r sm:px-7">
+                  <Bot className="size-4 text-brand-primary" aria-hidden="true" />
+                  <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Bot access</p><p className="mt-1 text-base font-semibold">{hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}</p></div>
+                  <button type="button" onClick={() => setActiveTab('activation')} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Manage</button>
                 </div>
-                <div className="mt-5">
-                  <p className="text-xl font-bold text-foreground">
-                    {hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">{hasActiveBotAccess ? 'Your trading bots are available.' : activationStatus?.latestFee?.status === 'pending' ? 'Your activation request is being reviewed.' : activationStatus?.latestFee?.status === 'confirmed' ? 'Your plan has expired. Renew to restore bot access.' : 'Review plans to unlock bot access.'}</p>
+                <div className="flex items-center gap-3 px-5 py-4 sm:px-7">
+                  <TrendingUp className="size-4 text-brand-primary" aria-hidden="true" />
+                  <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Market scan</p><p className="mt-1 text-base font-semibold">{hasScanned ? `${opportunities.length} opportunities` : 'Not started'}</p></div>
+                  <button type="button" onClick={() => setActiveTab('opportunities')} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Open</button>
                 </div>
-                <button type="button" onClick={() => setActiveTab('activation')} className="mt-3 flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline">
-                  View activation <Shield className="size-3.5" aria-hidden="true" />
-                </button>
-              </article>
-
-              <article className="group flex min-h-32 flex-col justify-between rounded-2xl border border-primary/10 bg-card p-4 shadow-sm shadow-primary/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 sm:col-span-2 sm:min-h-36 sm:p-5 md:col-span-1">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-muted-foreground">Market scanner</p>
-                  <TrendingUp className="size-4 text-primary" aria-hidden="true" />
-                </div>
-                <div className="mt-5">
-                  <p className="text-xl font-bold text-foreground">{hasScanned ? `${opportunities.length} opportunities` : 'Ready when you are'}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{hasScanned ? `Last scan ${lastUpdated ? timeAgo(lastUpdated.toISOString()) : 'completed'}` : 'Scans run only when you start them.'}</p>
-                </div>
-                <button type="button" onClick={() => setActiveTab('opportunities')} className="mt-3 flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline">
-                  Open scanner <Search className="size-3.5" aria-hidden="true" />
-                </button>
-              </article>
+              </div>
             </section>
 
-            <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-border bg-card p-4 shadow-md shadow-primary/[0.04] sm:p-6">
-              <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h2 id="quick-actions-title" className="text-lg font-semibold text-foreground">Your workspace</h2>
-                  <p className="text-sm text-muted-foreground">Jump back into the tools you use most.</p>
-                </div>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {[
-                  { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3 },
-                  { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search },
-                  { key: 'opportunities' as Tab, title: 'Market opportunities', description: 'Compare exchange spreads and scan results', icon: TrendingUp },
-                  { key: 'trading-bot' as Tab, title: 'Trading bots', description: 'Manage available automated strategies', icon: Bot },
-                  { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and bridges', icon: Link2 },
-                  { key: 'wallet' as Tab, title: 'Wallet', description: 'Review balance and account activity', icon: Wallet },
-                ].map(({ key, title, description, icon: Icon }) => (
-                  <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-24 items-center gap-3 rounded-xl border border-border bg-gradient-to-br from-background to-primary/[0.035] p-4 text-left shadow-sm shadow-primary/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-foreground">{title}</span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{description}</span>
-                    </span>
-                    <ArrowRightLeft className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
+            <section aria-label="Trading workspace shortcuts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {[
+                { key: 'opportunities' as Tab, title: 'Market opportunities', description: hasScanned ? `${opportunities.length} opportunities · ${lastUpdated ? `updated ${timeAgo(lastUpdated.toISOString())}` : 'scan complete'}` : 'Compare exchange spreads when you scan', icon: TrendingUp, label: 'MARKETS' },
+                { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3, label: 'RESEARCH' },
+                { key: 'trading-bot' as Tab, title: 'Trading bots', description: hasActiveBotAccess ? 'Your bot tools are available' : 'Check access and available strategies', icon: Bot, label: 'AUTOMATION' },
+                { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search, label: 'SCREENER' },
+                { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and trading bridges', icon: Link2, label: 'ACCOUNTS' },
+                { key: 'wallet' as Tab, title: 'Wallet & activity', description: 'Review balance, deposits, and account activity', icon: Wallet, label: 'FUNDS' },
+              ].map(({ key, title, description, icon: Icon, label }) => (
+                <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-28 items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="size-5" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</span><span className="mt-1 block font-semibold text-foreground">{title}</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span></span>
+                  <ArrowRightLeft className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                </button>
+              ))}
+            </section>
+
+            <section aria-labelledby="workspace-guide-title" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="flex items-start gap-3"><span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary"><Activity className="size-4" aria-hidden="true" /></span><div><h2 id="workspace-guide-title" className="text-sm font-semibold text-foreground">A simple trading workflow</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">Scan opportunities, review the details, then choose whether to act. No scans or orders are started automatically.</p></div></div>
+              <Button variant="outline" onClick={() => setActiveTab('trade')} className="min-h-10 shrink-0 border-border bg-background">Open trade tools<ArrowRightLeft data-icon="inline-end" /></Button>
             </section>
           </div>
         )}

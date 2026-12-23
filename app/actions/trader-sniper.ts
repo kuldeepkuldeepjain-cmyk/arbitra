@@ -6,7 +6,6 @@ import { arbitrageBotTrades, arbitrageConfig, exchangeAccounts } from '@/lib/db/
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { fetchPricesViaCcxt } from '@/lib/services/ccxt-fetcher'
-import { detectArbitrageOpportunities } from '@/lib/services/exchanges'
 import { EXCHANGE_TAKER_FEE, NETWORK_TRANSFER_MINS } from '@/lib/arb-bot-utils'
 import { executeBotTrade, getBotTradeAccounts } from '@/app/actions/arbitrage-bot'
 import { randomUUID } from 'node:crypto'
@@ -90,32 +89,69 @@ export async function scanTraderSniperOpportunities(symbols: string[]) {
   if (exchangeIds.length < 2) return []
 
   const prices = await fetchPricesViaCcxt(symbols, {}, { publicOnly: true, exchangeIds })
-  const freshPrices = prices.filter(price => price.source === 'ccxt-public' && Date.now() - price.timestamp <= 15_000)
-  const raw = detectArbitrageOpportunities(freshPrices, 0.1)
+  const now = Date.now()
+  const freshPrices = prices.filter(price =>
+    price.source === 'ccxt-public' &&
+    now - price.timestamp <= 15_000 &&
+    (!price.quoteTimestamp || now - price.quoteTimestamp <= 15_000),
+  )
+  const bySymbol = new Map<string, typeof freshPrices>()
+  for (const price of freshPrices) {
+    const entries = bySymbol.get(price.symbol) ?? []
+    entries.push(price)
+    bySymbol.set(price.symbol, entries)
+  }
 
-  return raw.slice(0, 40).map((opp, index) => {
-    const buyExchange = opp.buyExchange
-    const sellExchange = opp.sellExchange
-    const buyFee = EXCHANGE_TAKER_FEE[buyExchange] ?? 0.2
-    const sellFee = EXCHANGE_TAKER_FEE[sellExchange] ?? 0.2
-    const spread = opp.profitPercentage
-    const estimatedAfterTradeFees = Math.max(0, spread - buyFee - sellFee)
-    return {
-      id: `sniper-${opp.symbol}-${buyExchange}-${sellExchange}-${Date.now()}-${index}`,
-      symbol: opp.symbol,
-      category: CATEGORIES[opp.symbol] ?? 'alt',
-      buyExchange,
-      sellExchange,
-      buyPrice: opp.buyPrice,
-      sellPrice: opp.sellPrice,
-      spread,
-      netProfit: estimatedAfterTradeFees,
-      volume24h: 0,
-      liquidity: 'Medium' as const,
-      risk: spread > 2 ? 'High' as const : spread > 0.8 ? 'Medium' as const : 'Low' as const,
-      detectedAt: new Date().toISOString(),
+  const opportunities = [...bySymbol.entries()].flatMap(([symbol, quotes]) => {
+    const pairs: Array<[typeof quotes[number], typeof quotes[number]]> = []
+    for (let left = 0; left < quotes.length; left += 1) {
+      for (let right = left + 1; right < quotes.length; right += 1) {
+        const a = quotes[left]
+        const b = quotes[right]
+        if (a.exchange === b.exchange) continue
+        pairs.push([a, b], [b, a])
+      }
     }
+    return pairs.flatMap(([buy, sell]) => {
+      const buyPrice = buy.ask ?? buy.price
+      const sellPrice = sell.bid ?? sell.price
+      const spread = ((sellPrice - buyPrice) / buyPrice) * 100
+      if (!Number.isFinite(spread) || spread < 0.1) return []
+
+      const buyFee = EXCHANGE_TAKER_FEE[buy.exchange] ?? 0.2
+      const sellFee = EXCHANGE_TAKER_FEE[sell.exchange] ?? 0.2
+      const tradeFeePct = buyFee + sellFee
+      const netProfit = spread - tradeFeePct
+      const priceBasis = buy.ask != null && sell.bid != null ? 'bid-ask' as const : 'last-price' as const
+      const risk = priceBasis !== 'bid-ask' || spread > 2 || netProfit <= 0
+        ? 'High' as const
+        : netProfit < 0.25 ? 'Medium' as const : 'Low' as const
+      const quoteTimes = [buy.quoteTimestamp, sell.quoteTimestamp].filter((timestamp): timestamp is number => timestamp != null)
+
+      return [{
+        id: `sniper-${symbol}-${buy.exchange}-${sell.exchange}-${now}`,
+        symbol,
+        category: CATEGORIES[symbol] ?? 'alt',
+        buyExchange: buy.exchange,
+        sellExchange: sell.exchange,
+        buyPrice,
+        sellPrice,
+        spread,
+        tradeFeePct,
+        netProfit,
+        volume24h: 0,
+        liquidity: 'Low' as const,
+        priceBasis,
+        quoteAgeSeconds: quoteTimes.length === 2 ? Math.max(0, (now - Math.min(...quoteTimes)) / 1000) : null,
+        risk,
+        detectedAt: new Date(now).toISOString(),
+      }]
+    })
   })
+
+  return opportunities
+    .sort((a, b) => b.netProfit - a.netProfit)
+    .slice(0, 40)
 }
 
 export async function saveTraderSniperConfig(input: Partial<TraderSniperConfig>): Promise<TraderSniperConfig> {

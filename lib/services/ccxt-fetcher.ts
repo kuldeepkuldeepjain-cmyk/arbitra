@@ -36,7 +36,13 @@ export const CCXT_EXCHANGE_MAP: Record<string, string> = {
 }
 
 type CcxtRuntimeExchange = {
-  fetchTicker: (pair: string) => Promise<{ last?: number | string | null; close?: number | string | null; bid?: number | string | null }>
+  fetchTicker: (pair: string) => Promise<{
+    last?: number | string | null
+    close?: number | string | null
+    bid?: number | string | null
+    ask?: number | string | null
+    timestamp?: number | null
+  }>
   close?: () => Promise<void>
 }
 
@@ -47,6 +53,9 @@ export interface CcxtPrice {
   ccxtId:   string   // ccxt exchange id
   symbol:   string   // e.g. "BTC"
   price:    number
+  bid?:     number | null
+  ask?:     number | null
+  quoteTimestamp?: number | null
   source:   'ccxt-auth' | 'ccxt-public' | 'coingecko' | 'rest-fallback'
   timestamp: number
 }
@@ -122,18 +131,28 @@ export async function fetchPricesViaCcxt(
         const pair = toSymbolPair(symbol, ccxtId)
         try {
           const ticker = await exchange.fetchTicker(pair)
-          const rawPrice = ticker.last ?? ticker.close ?? ticker.bid
+          const rawPrice = ticker.last ?? ticker.close ?? ticker.ask ?? ticker.bid
           if (rawPrice == null) return
 
           const parsedPrice = Number(rawPrice)
-          const p = ccxtId === 'upbit' ? parsedPrice * KRW_USD : parsedPrice
-          if (!isFinite(p) || p <= 0) return
+          const conversion = ccxtId === 'upbit' ? KRW_USD : 1
+          const p = parsedPrice * conversion
+          if (!Number.isFinite(p) || p <= 0) return
+
+          const bid = ticker.bid == null ? null : Number(ticker.bid) * conversion
+          const ask = ticker.ask == null ? null : Number(ticker.ask) * conversion
+          const quoteTimestamp = typeof ticker.timestamp === 'number' && Number.isFinite(ticker.timestamp) && ticker.timestamp > 0
+            ? ticker.timestamp
+            : null
 
           results.push({
             exchange: displayName,
             ccxtId,
             symbol,
             price: p,
+            bid: bid != null && Number.isFinite(bid) && bid > 0 ? bid : null,
+            ask: ask != null && Number.isFinite(ask) && ask > 0 ? ask : null,
+            quoteTimestamp,
             source: creds ? 'ccxt-auth' : 'ccxt-public',
             timestamp: Date.now(),
           })

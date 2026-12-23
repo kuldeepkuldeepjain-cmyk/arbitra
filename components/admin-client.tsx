@@ -11,7 +11,7 @@ import {
   CheckCircle2, XCircle, Clock, AlertCircle, Pencil,
   Zap, Shield, BarChart3, RefreshCw, UserPlus, X, Eye, EyeOff, KeyRound,
   TrendingUp, Activity, PauseCircle, StopCircle, DollarSign, Gift, ArrowUpCircle,
-  Sparkles, LogIn, Wifi,
+  Sparkles, LogIn, Wifi, Link2,
 } from 'lucide-react'
 
 import AdminArbitragePanel from '@/components/admin-arbitrage-panel'

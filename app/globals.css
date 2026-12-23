@@ -126,7 +126,42 @@ html {
   --sidebar-ring: var(--brand-primary);
 }
 
+.auth-login-theme {
+  --background: #07101e;
+  --foreground: #f3f7fc;
+  --card: #101b2c;
+  --card-foreground: #f3f7fc;
+  --primary: #62a9e8;
+  --primary-foreground: #07101e;
+  --secondary: #17263b;
+  --secondary-foreground: #e6eef8;
+  --muted: #142235;
+  --muted-foreground: #a8b7c9;
+  --accent: #1c3048;
+  --accent-foreground: #f3f7fc;
+  --destructive: #f87171;
+  --border: rgb(174 198 224 / 18%);
+  --input: rgb(174 198 224 / 24%);
+  --ring: #62a9e8;
+  --brand-primary: #62a9e8;
+  --brand-strong: #07101e;
+  --brand-accent: #62a9e8;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.auth-login-grid {
+  background-image: linear-gradient(rgb(174 198 224 / 4%) 1px, transparent 1px), linear-gradient(90deg, rgb(174 198 224 / 4%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to right, black, transparent 88%);
+}
+
+.auth-login-card {
+  box-shadow: 0 32px 90px -48px rgb(0 0 0 / 92%), 0 0 0 1px rgb(174 198 224 / 7%);
+}
+
 .exchange-signup-theme {
+
   --exchange-background: #202020;
   --exchange-surface: #2c2c2c;
   --exchange-ink: #f5f5f5;

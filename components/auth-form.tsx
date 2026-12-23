@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
-import { RefreshCw, Shield, ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { RefreshCw, Shield, ShieldCheck, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react'
 
 // Server actions are imported dynamically inside event handlers to avoid bundling them on the client
 
@@ -231,9 +231,33 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <main className="min-h-svh bg-background flex items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-sm border-border bg-card p-6 shadow-xl shadow-brand-strong/10">
-        <div className="mb-6">
+    <main className="auth-login-theme relative min-h-svh overflow-hidden px-4 py-6 sm:px-6 sm:py-8">
+      <div aria-hidden="true" className="auth-login-grid pointer-events-none absolute inset-0" />
+      <div className="relative mx-auto grid min-h-[calc(100svh-3rem)] w-full max-w-6xl items-center gap-8 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_440px] lg:gap-20">
+        <section className="hidden flex-col gap-10 lg:flex" aria-label="AlgoBot account access">
+          <div className="flex items-center gap-3">
+            <AlgoBotLogo size="lg" variant="full" />
+            <span className="rounded-full border border-border px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground">SECURE ACCESS</span>
+          </div>
+          <div className="max-w-xl">
+            <p className="mb-4 text-xs font-semibold tracking-[0.22em] text-primary">ALGO BOT · MARKET INTELLIGENCE</p>
+            <h2 className="text-balance text-5xl font-semibold leading-[1.08] tracking-tight text-foreground">Make every session feel deliberate.</h2>
+            <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">A clear entry point to your trading workspace, account tools, and market analysis.</p>
+          </div>
+          <ul className="flex flex-col gap-4 text-sm text-muted-foreground">
+            <li className="flex items-center gap-3"><ShieldCheck className="size-4 text-primary" /> Role-aware access to your workspace</li>
+            <li className="flex items-center gap-3"><ShieldCheck className="size-4 text-primary" /> Protected account sessions</li>
+          </ul>
+          <p className="text-xs tracking-wide text-muted-foreground/75">Your next decision starts with a secure sign-in.</p>
+        </section>
+
+        <section className="mx-auto flex w-full max-w-md flex-col gap-5" aria-label="Sign in">
+          <div className="flex items-center justify-between lg:hidden">
+            <AlgoBotLogo size="md" variant="full" />
+            <span className="flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs font-medium text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" /> Secure access</span>
+          </div>
+          <Card className="auth-login-card w-full border-border bg-card p-6 shadow-xl sm:p-8">
+            <div className="mb-6">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-5 group"
@@ -241,8 +265,8 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
             Back to Home
           </Link>
-          <div className="mb-5">
-            <AlgoBotLogo size="lg" variant="full" />
+          <div className="mb-4 flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-primary">
+            <ShieldCheck className="size-4" /> PRIVATE ACCOUNT ACCESS
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {otpSent ? 'Enter your email code' : isSignUp ? 'Create an account' : 'Welcome back'}
@@ -365,6 +389,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                         onClick={() => setShowPassword((visible) => !visible)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -415,6 +440,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 : isSignUp
               ? 'Send verification code'
               : 'Sign in'}
+            {!loading && !otpSent && !isSignUp && <ArrowRight data-icon="inline-end" aria-hidden="true" />}
           </Button>
         </form>
 
@@ -422,13 +448,15 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
           <Link
             href={isSignUp ? '/sign-in' : '/sign-up'}
-            className="font-medium underline-offset-4 hover:underline"
-            style={{ color: 'var(--brand-accent)' }}
+            className="font-medium text-primary underline-offset-4 hover:underline"
           >
             {isSignUp ? 'Sign in' : 'Sign up'}
           </Link>
         </p>
-      </Card>
+          </Card>
+          <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" /> Your account is protected by secure session controls.</p>
+        </section>
+      </div>
     </main>
   )
 }

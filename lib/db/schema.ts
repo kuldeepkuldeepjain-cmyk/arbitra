@@ -22,6 +22,7 @@ export const user = pgTable('user', {
   tradingExperienceLevel: text('trading_experience_level').default('beginner'),
   // Security tracking
   lastLoginIp: text('last_login_ip'),
+  lastLoginLocation: text('last_login_location'),
   lastLoginAt: timestamp('last_login_at'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),

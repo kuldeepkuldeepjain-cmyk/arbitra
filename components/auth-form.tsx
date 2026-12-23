@@ -194,10 +194,12 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         return
       }
 
-      // Fire-and-forget: record login IP without blocking the redirect
-      const userId = signInData?.user?.id
-      if (userId) {
-        import('@/app/actions/user-session').then(mod => mod.recordUserLogin(userId)).catch(() => {/* non-fatal */})
+      // Record approximate Vercel-provided location without sending the IP elsewhere.
+      try {
+        const { recordUserLogin } = await import('@/app/actions/user-session')
+        await recordUserLogin()
+      } catch {
+        // Login should still complete when location metadata is unavailable.
       }
 
       // Redirect immediately using the role from the signIn response

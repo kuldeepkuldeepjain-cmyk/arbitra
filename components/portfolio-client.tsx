@@ -10,9 +10,11 @@ import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
 import { ArrowLeft, Plus, Trash2, TrendingUp, TrendingDown } from 'lucide-react'
 
-export function PortfolioClient({ user }: { user: any }) {
+type PortfolioPosition = Awaited<ReturnType<typeof getPortfolio>>[number]
+
+export function PortfolioClient({ user }: { user: { id: string; name: string; email: string } }) {
   const router = useRouter()
-  const [portfolio, setPortfolio] = useState<any[]>([])
+  const [portfolio, setPortfolio] = useState<PortfolioPosition[]>([])
   const [loading, setLoading] = useState(true)
   const [showAddForm, setShowAddForm] = useState(false)
   const [formData, setFormData] = useState({
@@ -21,11 +23,7 @@ export function PortfolioClient({ user }: { user: any }) {
     price: '',
   })
 
-  useEffect(() => {
-    loadPortfolio()
-  }, [])
-
-  const loadPortfolio = async () => {
+  async function loadPortfolio() {
     try {
       setLoading(true)
       const data = await getPortfolio()
@@ -36,6 +34,10 @@ export function PortfolioClient({ user }: { user: any }) {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    loadPortfolio()
+  }, [])
 
   const handleAddPosition = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -61,13 +63,13 @@ export function PortfolioClient({ user }: { user: any }) {
   }
 
   const totalValue = portfolio.reduce(
-    (sum: number, pos: any) => sum + parseFloat(pos.currentValue || 0),
+    (sum, position) => sum + parseFloat(position.currentValue || '0'),
     0
   )
   const totalCost = portfolio.reduce(
-    (sum: number, pos: any) =>
+    (sum, position) =>
       sum +
-      parseFloat(pos.quantity || 0) * parseFloat(pos.averageCost || 0),
+      parseFloat(position.quantity || '0') * parseFloat(position.averageCost || '0'),
     0
   )
   const totalGain = totalValue - totalCost

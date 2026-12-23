@@ -82,14 +82,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
     }
   }
 
-  useEffect(() => {
-    // If the server already confirmed activated, or the 7-day grace period
-    // hasn't elapsed yet, skip the async fetch entirely — nothing to show.
-    if (!open || serverIsActivated || inGracePeriod) return
-    load()
-  }, [open, serverIsActivated, inGracePeriod])
-
-  const load = async () => {
+  async function load() {
     setLoading(true)
     try {
       const [data, methods, loadedPlans] = await Promise.all([getActivationStatus(), getActivationPaymentMethods(), getActiveBotActivationPlans()])
@@ -104,6 +97,13 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    // If the server already confirmed activated, or the 7-day grace period
+    // hasn’t elapsed yet, skip the async fetch entirely — nothing to show.
+    if (!open || serverIsActivated || inGracePeriod) return
+    load()
+  }, [open, serverIsActivated, inGracePeriod])
 
   const selectedAmount = Number(plans.find(plan => plan.id === selectedPlanId)?.priceInr ?? (selectedPlanId === 2 ? 50000 : selectedPlanId === 3 ? 85000 : selectedPlanId === 4 ? 125000 : 25000))
   const selectedPaymentMethod = paymentMethods.find((method) => method.method === selectedMethod)

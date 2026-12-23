@@ -93,7 +93,7 @@ export function DashboardClient({ user }: { user: any }) {
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
             {[
               ['Dashboard', '/', Activity], ['Explore', '/opportunities', Search], ['Portfolio', '/portfolio', Wallet],
-              ['Analytics', '/analytics', BarChart3], ['Settings', '/settings', Settings],
+              ['Analytics', '/analytics', BarChart3], ['Exchanges', '/exchange-signup-links', Network], ['Settings', '/settings', Settings],
             ].map(([label, href, Icon]: any) => (
               <button key={href} type="button" onClick={() => router.push(href)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-slate-100 hover:text-foreground">
                 <Icon className="size-4" />{label}
@@ -117,7 +117,7 @@ export function DashboardClient({ user }: { user: any }) {
             <button type="button" onClick={handleLogout} className="hidden size-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground sm:inline-flex" aria-label="Sign out"><LogOut className="size-4" /></button>
           </div>
         </div>
-        {mobileMenuOpen && <nav className="border-t border-border bg-card px-4 py-3 lg:hidden" aria-label="Mobile navigation"><div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{[['Dashboard','/'],['Explore','/opportunities'],['Portfolio','/portfolio'],['Analytics','/analytics'],['Settings','/settings']].map(([label, href]) => <button key={href} type="button" onClick={() => { setMobileMenuOpen(false); router.push(href) }} className="rounded-xl bg-card px-3 py-3 text-left text-sm font-semibold text-foreground">{label}</button>)}</div></nav>}
+        {mobileMenuOpen && <nav className="border-t border-border bg-card px-4 py-3 lg:hidden" aria-label="Mobile navigation"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[['Dashboard','/'],['Explore','/opportunities'],['Portfolio','/portfolio'],['Analytics','/analytics'],['Exchanges','/exchange-signup-links'],['Settings','/settings']].map(([label, href]) => <button key={href} type="button" onClick={() => { setMobileMenuOpen(false); router.push(href) }} className="rounded-xl bg-card px-3 py-3 text-left text-sm font-semibold text-foreground">{label}</button>)}</div></nav>}
       </header>
 
       <main className="mx-auto max-w-[1480px] px-4 py-6 sm:px-6 sm:py-8">

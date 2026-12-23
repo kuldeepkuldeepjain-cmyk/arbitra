@@ -16,6 +16,7 @@ import {
 
 import AdminArbitragePanel from '@/components/admin-arbitrage-panel'
 import AdminAiPanel from '@/components/admin-ai-panel'
+import { AdminExchangeSignupLinks } from '@/components/admin-exchange-signup-links'
 
 // Single stable barrel — one import entry prevents multiple async-loader chunks
 // that go stale across Turbopack rebuilds
@@ -30,7 +31,7 @@ import {
 } from '@/app/actions/admin-actions'
 import { getAllBotActivationPlans, upsertBotActivationPlan, toggleBotActivationPlan } from '@/app/actions/activation-payment-methods'
 
-type Tab = 'users' | 'deposit-addresses' | 'fund-requests' | 'auto-trade' | 'activation-fees' | 'withdrawals' | 'wallets' | 'arbitrage' | 'ai-support'
+type Tab = 'users' | 'deposit-addresses' | 'fund-requests' | 'auto-trade' | 'activation-fees' | 'withdrawals' | 'wallets' | 'arbitrage' | 'ai-support' | 'exchange-signup-links'
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
 
 interface User {
@@ -89,7 +90,7 @@ const STATUS_META = {
   rejected:  { icon: XCircle,      color: 'text-red-700',    bg: 'bg-red-500/10 border-red-500/20',      label: 'Rejected' },
 }
 
-export default function AdminClient() {
+export default function AdminClient({ initialExchangeSignupLinks }: { initialExchangeSignupLinks: { id: number; slug: string; name: string; signupUrl: string | null; isEnabled: boolean; sortOrder: number; updatedAt: Date }[] }) {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<Tab>('users')
 
@@ -607,7 +608,7 @@ export default function AdminClient() {
             </div>
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-green-500/20 bg-green-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-green-700"><span className="h-1.5 w-1.5 rounded-full bg-green-400" />Live</span>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-10">
             {([
               { key: 'users' as Tab, label: 'Users', icon: Users, badge: users.length, tone: 'blue' },
               { key: 'arbitrage' as Tab, label: 'Arbitrage', icon: Activity, badge: 0, tone: 'violet' },
@@ -618,6 +619,7 @@ export default function AdminClient() {
               { key: 'withdrawals' as Tab, label: 'Withdrawals', icon: ArrowUpCircle, badge: withdrawalReqs.filter(w => w.status === 'pending').length, tone: 'red' },
               { key: 'wallets' as Tab, label: 'Wallets', icon: Wallet, badge: traderBalances.length, tone: 'emerald' },
               { key: 'ai-support' as Tab, label: 'AI Assistant', icon: Sparkles, badge: 0, tone: 'pink' },
+              { key: 'exchange-signup-links' as Tab, label: 'Exchange Signup Links', icon: Link2, badge: initialExchangeSignupLinks.length, tone: 'blue' },
             ]).map(tab => (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`group flex min-h-16 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${activeTab === tab.key ? 'border-brand-primary/50 bg-brand-primary/10 text-foreground shadow-sm' : 'border-border bg-background/40 text-muted-foreground hover:border-brand-primary/30 hover:bg-muted/70 hover:text-foreground'}`}>
                 <tab.icon className={`h-4 w-4 shrink-0 ${activeTab === tab.key ? 'text-brand-strong' : 'text-muted-foreground group-hover:text-foreground'}`} />
@@ -630,6 +632,8 @@ export default function AdminClient() {
       </div>
 
       <main className="flex-1 max-w-screen-xl mx-auto px-4 md:px-6 py-6 w-full">
+
+        {activeTab === 'exchange-signup-links' && <AdminExchangeSignupLinks initialLinks={initialExchangeSignupLinks} />}
 
         {/* ── USERS TAB ��─ */}
         {activeTab === 'users' && (

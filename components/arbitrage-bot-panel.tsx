@@ -934,9 +934,12 @@ function SpreadFreshnessBar({ detectedAt }: { detectedAt: string }) {
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
-export function ArbitrageBotPanel() {
+export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
+  initialOpportunity?: Opportunity
+  initialAmountUsd?: number
+} = {}) {
   const [view, setView]               = useState<ViewTab>('setup')
-  const [opps, setOpps]               = useState<Opportunity[]>([])
+  const [opps, setOpps]               = useState<Opportunity[]>(() => initialOpportunity ? [initialOpportunity] : [])
   const { data: tradeData, mutate: refreshTradeData } = useSWR('arbitrage-bot-user-data', async () => {
     const [history, accounts] = await Promise.all([getBotTradeHistory(50), getBotTradeAccounts()])
     return { history, accounts }
@@ -962,13 +965,13 @@ export function ArbitrageBotPanel() {
   }, [])
 
   // Form state
-  const [selectedOpp,    setSelectedOpp]    = useState<Opportunity | null>(null)
+  const [selectedOpp,    setSelectedOpp]    = useState<Opportunity | null>(initialOpportunity ?? null)
   const [manualMode,     setManualMode]     = useState(false)
   const [buyExchange,    setBuyExchange]    = useState('')
   const [sellExchange,   setSellExchange]   = useState('')
   const [symbol,         setSymbol]         = useState('')
   const [network,        setNetwork]        = useState('TRC20')
-  const [amountUsd,      setAmountUsd]      = useState('')
+  const [amountUsd,      setAmountUsd]      = useState(initialAmountUsd ? String(initialAmountUsd) : '')
   const [slippage,       setSlippage]       = useState('0.1')
   const [minProfit,      setMinProfit]      = useState('0.5')
   const [liveBuyPrice,   setLiveBuyPrice]   = useState<number | null>(null)

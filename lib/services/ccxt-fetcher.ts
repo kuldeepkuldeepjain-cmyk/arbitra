@@ -83,19 +83,22 @@ const KRW_USD = 0.00073
 export async function fetchPricesViaCcxt(
   symbols: string[],
   dbKeys: Record<string, { apiKey?: string | null; secret?: string | null; passphrase?: string | null }> = {},
+  options: { publicOnly?: boolean; exchangeIds?: string[] } = {},
 ): Promise<CcxtPrice[]> {
   // Dynamic import — CCXT is large; only load in server context
   const ccxt = await import('ccxt').then(m => m.default ?? m) as unknown as CcxtRuntimeModule
 
   const results: CcxtPrice[] = []
+  const allowedExchangeIds = options.exchangeIds ? new Set(options.exchangeIds) : null
 
   await Promise.all(
     Object.entries(CCXT_EXCHANGE_MAP).map(async ([ccxtId, displayName]) => {
+      if (allowedExchangeIds && !allowedExchangeIds.has(ccxtId)) return
       // Skip exchanges not in CCXT
       if (!(ccxtId in ccxt)) return
 
-      const envCreds = getEnvCredentials(ccxtId)
-      const dbCred  = dbKeys[ccxtId]
+      const envCreds = options.publicOnly ? null : getEnvCredentials(ccxtId)
+      const dbCred  = options.publicOnly ? undefined : dbKeys[ccxtId]
       const creds   = envCreds ?? (
         dbCred?.apiKey && dbCred?.secret
           ? { apiKey: dbCred.apiKey, secret: dbCred.secret, ...(dbCred.passphrase ? { password: dbCred.passphrase } : {}) }

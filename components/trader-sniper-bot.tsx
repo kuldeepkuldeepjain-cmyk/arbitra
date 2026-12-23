@@ -1,0 +1,186 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import useSWR from 'swr'
+import { Activity, AlertTriangle, ArrowUpRight, Bot, Check, Clock3, Loader2, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
+import { getBotTradeAccounts } from '@/app/actions/arbitrage-bot'
+import { getTraderSniperConfig, saveTraderSniperConfig, scanTraderSniperOpportunities, type TraderSniperConfig } from '@/app/actions/trader-sniper'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+
+type Opportunity = Awaited<ReturnType<typeof scanTraderSniperOpportunities>>[number]
+ type Account = Awaited<ReturnType<typeof getBotTradeAccounts>>[number]
+
+const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'ARB', 'SUI', 'AAVE', 'UNI', 'FET', 'SHIB', 'PEPE', 'BONK']
+const NETWORKS = ['TRC20', 'BEP20', 'ERC20', 'SOL', 'Polygon', 'Avalanche', 'BTC', 'XRP', 'ADA']
+const TRANSFER_MINS: Record<string, number> = { TRC20: 3, BEP20: 3, ERC20: 12, SOL: 1, Polygon: 3, Avalanche: 5, BTC: 40, XRP: 1, ADA: 5 }
+
+function isEligible(opp: Opportunity, config: TraderSniperConfig, accounts: Account[]) {
+  const buy = accounts.find(account => account.exchangeLabel.toLowerCase() === opp.buyExchange.toLowerCase())
+  const sell = accounts.find(account => account.exchangeLabel.toLowerCase() === opp.sellExchange.toLowerCase())
+  const network = ({ BTC: 'BTC', ETH: 'ERC20', BNB: 'BEP20', SOL: 'SOL', XRP: 'XRP', ADA: 'ADA', AVAX: 'Avalanche', MATIC: 'Polygon' } as Record<string, string>)[opp.symbol] ?? config.preferredNetworks[0]
+  const estimatedNet = config.tradeAmountUsd * (opp.netProfit / 100)
+  const transferTime = TRANSFER_MINS[network] ?? 5
+  const blockers = [
+    ...(!buy ? [`No tested live account for ${opp.buyExchange}`] : []),
+    ...(!sell ? [`No tested live account for ${opp.sellExchange}`] : []),
+    ...(buy && sell && buy.id === sell.id ? ['Use two separate exchange accounts'] : []),
+    ...(!config.preferredNetworks.includes(network) ? [`${network} is not enabled in your network preferences`] : []),
+    ...(opp.netProfit < config.minNetProfitPct ? [`Signal ${opp.netProfit.toFixed(2)}% is below your minimum`] : []),
+    ...(estimatedNet < config.minNetProfitUsd ? [`Indicative profit $${estimatedNet.toFixed(2)} is below your minimum`] : []),
+    ...(transferTime > config.maxTransferMin ? [`Estimated transfer ${transferTime}m exceeds your limit`] : []),
+  ]
+  return { eligible: blockers.length === 0, blockers, network, estimatedNet, transferTime }
+}
+
+export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunity, amountUsd: number) => void }) {
+  const { data: savedConfig, mutate: refreshConfig } = useSWR('trader-sniper-config', getTraderSniperConfig, { shouldRetryOnError: false })
+  const [configOverride, setConfigOverride] = useState<TraderSniperConfig | null>(null)
+  const config = configOverride ?? savedConfig ?? null
+  const { data: accounts = [] } = useSWR('trader-sniper-accounts', getBotTradeAccounts, { shouldRetryOnError: false })
+  const marketKey = config ? `trader-sniper-market-${config.preferredCoins.join(',')}` : null
+  const { data: opportunities, error: scanError, isValidating: scanning, mutate: refreshOpportunities } = useSWR<Opportunity[]>(marketKey, () => scanTraderSniperOpportunities(config?.preferredCoins ?? []), { revalidateOnFocus: false, shouldRetryOnError: false })
+  const [saving, setSaving] = useState(false)
+  const [scanTime, setScanTime] = useState<Date | null>(null)
+  const [configOpen, setConfigOpen] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const runScan = useCallback(async () => {
+    setMessage(null)
+    const result = await refreshOpportunities()
+    if (result) setScanTime(new Date())
+  }, [refreshOpportunities])
+
+  useEffect(() => {
+    if (!config?.enabled || !config.autoScan) return
+    const timer = setInterval(() => { void runScan() }, config.scanIntervalSeconds * 1000)
+    return () => clearInterval(timer)
+  }, [config?.enabled, config?.autoScan, config?.scanIntervalSeconds, runScan])
+
+  const visibleOpps = useMemo(() => {
+    if (!config || !opportunities) return []
+    return opportunities
+      .filter(opp => config.preferredCoins.includes(opp.symbol))
+      .map(opp => ({ opportunity: opp, checks: isEligible(opp, config, accounts) }))
+      .sort((a, b) => Number(b.checks.eligible) - Number(a.checks.eligible) || b.opportunity.netProfit - a.opportunity.netProfit)
+      .slice(0, 20)
+  }, [config, opportunities, accounts])
+
+  const updateConfig = (patch: Partial<TraderSniperConfig>) => {
+    if (config) setConfigOverride({ ...config, ...patch })
+  }
+
+  const saveConfig = async () => {
+    if (!config) return
+    setSaving(true)
+    setMessage(null)
+    try {
+      const saved = await saveTraderSniperConfig(config)
+      setConfigOverride(saved)
+      await refreshConfig()
+      setMessage('Your personal sniper settings are saved.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!config) return <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading your Sniper Bot settings…</div>
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="overflow-hidden border-primary/20 bg-card">
+        <div className="flex flex-col gap-4 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Zap aria-hidden="true" className="size-5" /></div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-foreground">Sniper Bot</h2>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${config.enabled ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                  {config.enabled ? config.autoScan ? 'Monitoring' : 'Armed · manual scan' : 'Paused'}
+                </span>
+              </div>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">Live opportunity scanning with your thresholds, connected exchange checks, and a one-click handoff to the guarded trade workflow.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setConfigOpen(open => !open)} aria-expanded={configOpen}>
+              <Settings2 data-icon="inline-start" />Settings
+            </Button>
+            <Button onClick={() => void runScan()} disabled={scanning}>
+              {scanning ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <RefreshCw data-icon="inline-start" />}
+              Scan now
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2"><Activity aria-hidden="true" className="size-4 text-primary" />{visibleOpps.length} signals match your filters</span>
+          <span>{scanTime ? `Last scan ${scanTime.toLocaleTimeString()}` : opportunities ? 'Market snapshot loaded' : 'Run a scan to check markets'}</span>
+        </div>
+      </Card>
+
+      <div role="note" className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground">
+        <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+        Scanner spreads are indicative; estimated net subtracts trading fees but excludes network and withdrawal fees. The trade workflow refreshes quotes and requires your explicit confirmation; Sniper Bot never places trades or withdrawals automatically.
+      </div>
+
+      {message && <p role="status" className="text-sm text-primary">{message}</p>}
+      {scanError && <p role="alert" className="rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive">Could not refresh market opportunities. Please scan again.</p>}
+
+      {configOpen && (
+        <Card className="border-border">
+          <div className="flex items-center justify-between gap-3 border-b border-border p-4">
+            <div><h3 className="font-semibold text-foreground">Personal strategy settings</h3><p className="text-xs text-muted-foreground">Saved only to your account.</p></div>
+            <Button variant="outline" size="sm" onClick={() => updateConfig({ enabled: !config.enabled })}>{config.enabled ? 'Pause bot' : 'Arm bot'}</Button>
+          </div>
+          <div className="flex flex-col gap-5 p-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Trade amount (USD)<input type="number" min="50" max="2500" step="25" value={config.tradeAmountUsd} onChange={event => updateConfig({ tradeAmountUsd: Number(event.target.value) })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" /></label>
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Minimum net signal (%)<input type="number" min="0" max="10" step="0.05" value={config.minNetProfitPct} onChange={event => updateConfig({ minNetProfitPct: Number(event.target.value) })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" /></label>
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Minimum indicative profit (USD)<input type="number" min="0" max="500" step="0.5" value={config.minNetProfitUsd} onChange={event => updateConfig({ minNetProfitUsd: Number(event.target.value) })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" /></label>
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Max transfer time (min)<input type="number" min="1" max="120" step="1" value={config.maxTransferMin} onChange={event => updateConfig({ maxTransferMin: Number(event.target.value) })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" /></label>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={config.autoScan} onChange={event => updateConfig({ autoScan: event.target.checked, ...(event.target.checked ? { enabled: true } : {}) })} className="size-4 accent-primary" />Auto-scan while this dashboard is open</label>
+              <select aria-label="Auto-scan interval" value={config.scanIntervalSeconds} onChange={event => updateConfig({ scanIntervalSeconds: Number(event.target.value) as TraderSniperConfig['scanIntervalSeconds'] })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"><option value={15}>Every 15 sec</option><option value={30}>Every 30 sec</option><option value={60}>Every 60 sec</option></select>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Coins to watch</p>
+              <div className="flex flex-wrap gap-2">{COINS.map(coin => <button key={coin} type="button" aria-pressed={config.preferredCoins.includes(coin)} onClick={() => updateConfig({ preferredCoins: config.preferredCoins.includes(coin) ? config.preferredCoins.filter(item => item !== coin) : [...config.preferredCoins, coin] })} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${config.preferredCoins.includes(coin) ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground'}`}>{coin}</button>)}</div>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Preferred transfer networks</p>
+              <div className="flex flex-wrap gap-2">{NETWORKS.map(network => <button key={network} type="button" aria-pressed={config.preferredNetworks.includes(network)} onClick={() => updateConfig({ preferredNetworks: config.preferredNetworks.includes(network) ? config.preferredNetworks.filter(item => item !== network) : [...config.preferredNetworks, network] })} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${config.preferredNetworks.includes(network) ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground'}`}>{network}</button>)}</div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground">Live execution remains manual and independently revalidated.</p>
+              <Button onClick={() => void saveConfig()} disabled={saving}>{saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Check data-icon="inline-start" />}Save settings</Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className="flex flex-col gap-3">
+        {scanning && !opportunities ? <div role="status" className="flex min-h-36 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading market signals…</div> : visibleOpps.length === 0 ? (
+          <Card className="flex min-h-40 flex-col items-center justify-center gap-2 border-dashed p-6 text-center"><Bot aria-hidden="true" className="size-7 text-primary" /><p className="font-semibold text-foreground">No matching signals</p><p className="max-w-md text-sm text-muted-foreground">Scan the market or adjust your coin and profit filters. Connect and test two live exchanges to enable guarded execution.</p></Card>
+        ) : visibleOpps.map(({ opportunity, checks }) => {
+          const score = Math.max(0, Math.min(100, Math.round(opportunity.netProfit * 20)))
+          return (
+            <Card key={opportunity.id} className="border-border p-4 transition-colors hover:border-primary/30 sm:p-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-bold text-foreground">{opportunity.symbol} / USDT</h3><span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{score} signal score</span><span className="text-xs text-muted-foreground">{opportunity.category}</span></div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="text-muted-foreground">Buy <strong className="text-foreground">{opportunity.buyExchange}</strong></span><ArrowUpRight aria-hidden="true" className="size-4 text-primary" /><span className="text-muted-foreground">Sell <strong className="text-foreground">{opportunity.sellExchange}</strong></span></div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Spread <strong className="font-mono text-foreground">{opportunity.spread.toFixed(3)}%</strong></span><span>Indicative net <strong className="font-mono text-foreground">{opportunity.netProfit.toFixed(3)}%</strong></span><span>Size estimate <strong className="font-mono text-foreground">${(config.tradeAmountUsd * opportunity.netProfit / 100).toFixed(2)}</strong></span></div>
+                  <div className="mt-3 flex items-start gap-2 text-xs">{checks.eligible ? <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /> : <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}<span className={checks.eligible ? 'text-primary' : 'text-muted-foreground'}>{checks.eligible ? `Account checks pass · ${checks.network} · ~${checks.transferTime} min` : checks.blockers.join(' · ')}</span></div>
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end"><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 aria-hidden="true" className="size-3.5" />{new Date(opportunity.detectedAt).toLocaleTimeString()}</span><Button disabled={!checks.eligible} onClick={() => onTrade(opportunity, config.tradeAmountUsd)}>Review trade<ArrowUpRight data-icon="inline-end" /></Button></div>
+              </div>
+            </Card>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

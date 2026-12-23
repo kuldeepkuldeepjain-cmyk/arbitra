@@ -208,7 +208,7 @@ export default function AdminClient() {
     setTimeout(() => setToast(null), 3500)
   }
 
-  const loadUsers = async () => {
+  async function loadUsers() {
     try {
       setLoadingUsers(true)
       setUsers((await getAllUsers()) as User[])
@@ -234,7 +234,7 @@ export default function AdminClient() {
     URL.revokeObjectURL(url)
   }
 
-  const loadAddresses = async () => {
+  async function loadAddresses() {
     try {
       setLoadingAddresses(true)
       setAddresses((await getAllDepositAddresses()) as DepositAddress[])
@@ -242,12 +242,12 @@ export default function AdminClient() {
     finally { setLoadingAddresses(false) }
   }
 
-  const loadPaymentMethods = async () => {
+  async function loadPaymentMethods() {
     try { setPaymentMethods((await getAllActivationPaymentMethods()) as ActivationPaymentMethod[]) }
     catch (e) { showToast(e instanceof Error ? e.message : 'Failed to load payment methods', 'error') }
   }
 
-  const loadActivationPlans = async () => {
+  async function loadActivationPlans() {
     try { setActivationPlans((await getAllBotActivationPlans()) as typeof activationPlans) }
     catch (e) { showToast(e instanceof Error ? e.message : 'Failed to load activation plans', 'error') }
   }
@@ -274,7 +274,7 @@ export default function AdminClient() {
     finally { setSavingPaymentMethod(false) }
   }
 
-  const loadFundRequests = async () => {
+  async function loadFundRequests() {
     try {
       setLoadingRequests(true)
       setFundRequests((await getAllFundRequests()) as FundRequest[])
@@ -368,7 +368,7 @@ export default function AdminClient() {
     }))
   }
 
-  const loadAutoTradePlans = async () => {
+  async function loadAutoTradePlans() {
     setLoadingPlans(true)
     setPlansError(null)
     try {
@@ -411,7 +411,7 @@ export default function AdminClient() {
     } finally { setTogglingPlanId(null) }
   }
 
-  const loadActivationFeeReqs = async () => {
+  async function loadActivationFeeReqs() {
     setLoadingFeeReqs(true)
     try {
       const data = await getActivationFeeRequests()
@@ -444,7 +444,7 @@ export default function AdminClient() {
     } finally { setReviewingFeeId(null) }
   }
 
-  const loadTraderBalances = async () => {
+  async function loadTraderBalances() {
     setLoadingBalances(true)
     try {
       const data = await getAllTraderBalances()
@@ -453,7 +453,7 @@ export default function AdminClient() {
     finally { setLoadingBalances(false) }
   }
 
-  const loadWithdrawalReqs = async () => {
+  async function loadWithdrawalReqs() {
     setLoadingWithdrawals(true)
     try {
       const data = await getAllWithdrawals()

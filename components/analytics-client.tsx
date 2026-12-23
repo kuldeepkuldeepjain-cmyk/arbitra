@@ -8,17 +8,16 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ArrowLeft, LogOut, TrendingUp, BarChart3, PieChart } from 'lucide-react'
 
-export function AnalyticsClient({ user }: { user: any }) {
+type Opportunity = Awaited<ReturnType<typeof getArbitrageOpportunities>>[number]
+type PortfolioPosition = Awaited<ReturnType<typeof getPortfolio>>[number]
+
+export function AnalyticsClient({ user }: { user: { id: string; name: string; email: string; role: string } }) {
   const router = useRouter()
-  const [opportunities, setOpportunities] = useState<any[]>([])
-  const [portfolio, setPortfolio] = useState<any[]>([])
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([])
+  const [portfolio, setPortfolio] = useState<PortfolioPosition[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
+  async function loadData() {
     try {
       setLoading(true)
       const [opps, port] = await Promise.all([
@@ -34,6 +33,10 @@ export function AnalyticsClient({ user }: { user: any }) {
     }
   }
 
+  useEffect(() => {
+    loadData()
+  }, [])
+
   const handleLogout = async () => {
     await authClient.signOut()
     router.push('/sign-in')
@@ -42,26 +45,26 @@ export function AnalyticsClient({ user }: { user: any }) {
   // Calculate analytics
   const oppStats = {
     total: opportunities.length,
-    scored: opportunities.filter((o: any) => parseFloat(o.aiScore || 0) > 0).length,
-    avgProfit: opportunities.length > 0 
-      ? opportunities.reduce((sum: number, o: any) => sum + parseFloat(o.profitPercentage || 0), 0) / opportunities.length
+    scored: opportunities.filter((opportunity) => Number(opportunity.aiScore || 0) > 0).length,
+    avgProfit: opportunities.length > 0
+      ? opportunities.reduce((sum, opportunity) => sum + Number(opportunity.profitPercentage || 0), 0) / opportunities.length
       : 0,
     maxProfit: opportunities.length > 0
-      ? Math.max(...opportunities.map((o: any) => parseFloat(o.profitPercentage || 0)))
+      ? Math.max(...opportunities.map((opportunity) => Number(opportunity.profitPercentage || 0)))
       : 0,
     minProfit: opportunities.length > 0
-      ? Math.min(...opportunities.map((o: any) => parseFloat(o.profitPercentage || 0)))
+      ? Math.min(...opportunities.map((opportunity) => Number(opportunity.profitPercentage || 0)))
       : 0,
   }
 
   const portfolioStats = {
     positions: portfolio.length,
-    totalValue: portfolio.reduce((sum: number, p: any) => sum + parseFloat(p.currentValue || 0), 0),
-    totalCost: portfolio.reduce((sum: number, p: any) => sum + (parseFloat(p.quantity || 0) * parseFloat(p.averageCost || 0)), 0),
+    totalValue: portfolio.reduce((sum, position) => sum + Number(position.currentValue || 0), 0),
+    totalCost: portfolio.reduce((sum, position) => sum + (Number(position.quantity || 0) * Number(position.averageCost || 0)), 0),
   }
 
   const symbolStats = new Map<string, { count: number; avgProfit: number; maxProfit: number }>()
-  opportunities.forEach((opp: any) => {
+  opportunities.forEach((opp) => {
     if (!symbolStats.has(opp.symbol)) {
       symbolStats.set(opp.symbol, { count: 0, avgProfit: 0, maxProfit: 0 })
     }
@@ -72,8 +75,8 @@ export function AnalyticsClient({ user }: { user: any }) {
   })
 
   const exchangeStats = new Map<string, { count: number; opportunities: Set<string> }>()
-  opportunities.forEach((opp: any) => {
-    [opp.buyExchange, opp.sellExchange].forEach((ex: string) => {
+  opportunities.forEach((opp) => {
+    [opp.buyExchange, opp.sellExchange].forEach((ex) => {
       if (!exchangeStats.has(ex)) {
         exchangeStats.set(ex, { count: 0, opportunities: new Set() })
       }

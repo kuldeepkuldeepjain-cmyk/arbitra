@@ -151,8 +151,8 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
     if (riskFilter !== 'all') data = data.filter(o => o.risk === riskFilter)
 
     data = [...data].sort((a, b) => {
-      let va: number | string = a[sortKey] as number | string
-      let vb: number | string = b[sortKey] as number | string
+      const va: number | string = a[sortKey] as number | string
+      const vb: number | string = b[sortKey] as number | string
       if (typeof va === 'string' && typeof vb === 'string') {
         return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va)
       }

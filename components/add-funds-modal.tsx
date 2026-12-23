@@ -74,9 +74,7 @@ export function AddFundsModal({ onClose }: { onClose: () => void }) {
   const [loadingHistory, setLoadingHistory] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { loadAddresses() }, [])
-
-  const loadAddresses = async () => {
+  async function loadAddresses() {
     try {
       setLoadingAddresses(true)
       const data = await getDepositAddresses()
@@ -87,6 +85,8 @@ export function AddFundsModal({ onClose }: { onClose: () => void }) {
       setLoadingAddresses(false)
     }
   }
+
+  useEffect(() => { loadAddresses() }, [])
 
   const loadHistory = async () => {
     try {

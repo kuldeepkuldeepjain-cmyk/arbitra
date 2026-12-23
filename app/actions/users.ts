@@ -323,7 +323,7 @@ export async function updateUserProfile(name: string, email?: string) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) throw new Error('Unauthorized')
 
-  const updates: Record<string, any> = { name }
+  const updates: Record<string, string> = { name }
 
   if (email && email !== session.user.email) {
     // Email uniqueness check

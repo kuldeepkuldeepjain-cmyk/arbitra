@@ -128,24 +128,24 @@ html {
 
 body:has([data-trader-dashboard]),
 [data-trader-dashboard] {
-  --brand-primary: #0f7554;
-  --brand-strong: #14231d;
-  --brand-accent: #6f9678;
+  --brand-primary: #62a9e8;
+  --brand-strong: #07101e;
+  --brand-accent: #1c3048;
   --hero-background: var(--brand-strong);
   --hero-surface: color-mix(in srgb, var(--brand-strong) 78%, var(--brand-primary));
-  --hero-foreground: #ffffff;
+  --hero-foreground: #f3f7fc;
   --hero-muted: color-mix(in srgb, var(--hero-foreground) 72%, transparent);
   --hero-accent: var(--brand-primary);
   --hero-line: color-mix(in srgb, var(--hero-foreground) 16%, transparent);
-  --background: #f3f6f3;
+  --background: #f3f6fc;
   --foreground: var(--brand-strong);
   --card: #ffffff;
   --card-foreground: var(--brand-strong);
   --popover: #ffffff;
   --popover-foreground: var(--brand-strong);
   --primary: var(--brand-primary);
-  --primary-foreground: #ffffff;
-  --secondary: color-mix(in srgb, var(--brand-primary) 8%, #ffffff);
+  --primary-foreground: #07101e;
+  --secondary: color-mix(in srgb, var(--brand-primary) 12%, #ffffff);
   --secondary-foreground: var(--brand-strong);
   --muted: color-mix(in srgb, var(--brand-strong) 5%, #ffffff);
   --muted-foreground: color-mix(in srgb, var(--brand-strong) 62%, #ffffff);

@@ -16,7 +16,7 @@ import {
   createPaperSimulatorAccount,
   getTradingEnvironment,
 } from '@/app/actions/exchanges'
-import { getUserLoginIp } from '@/app/actions/user-session'
+import { getUserLoginLocation } from '@/app/actions/user-session'
 import { authClient } from '@/lib/auth-client'
 import { DISABLED_EXCHANGES, SUPPORTED_EXCHANGES } from '@/lib/exchange-constants'
 
@@ -48,7 +48,7 @@ export function ExchangeConnectionManager() {
   const [creatingSimulator, setCreatingSimulator] = useState(false)
   const supportedExchanges: Record<string, { name: string; hasPassphrase: boolean; docsUrl: string }> = SUPPORTED_EXCHANGES
   const [loading, setLoading] = useState(true)
-  const [userIp, setUserIp] = useState<string | null>(null)
+  const [loginLocation, setLoginLocation] = useState<string | null>(null)
   const [loginTimestamp, setLoginTimestamp] = useState<Date | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [testingId, setTestingId] = useState<number | null>(null)
@@ -92,10 +92,10 @@ export function ExchangeConnectionManager() {
     loadAccounts().then(async isPaperOnly => {
       if (isPaperOnly || !session?.user?.id) return
       try {
-        const ipData = await getUserLoginIp(session.user.id)
-        if (ipData) {
-          setUserIp(ipData.ip)
-          setLoginTimestamp(ipData.timestamp)
+        const loginData = await getUserLoginLocation()
+        if (loginData) {
+          setLoginLocation(loginData.location)
+          setLoginTimestamp(loginData.timestamp)
         }
       } catch (err) {
         console.error('Failed to load user IP:', err)
@@ -244,17 +244,14 @@ export function ExchangeConnectionManager() {
             <button type="button" onClick={() => setShowForm(false)} aria-label="Close connection form" className="flex size-10 items-center justify-center rounded-lg text-xl leading-none text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">&times;</button>
           </div>
 
-          {/* Security Info — User IP */}
-          {userIp && (
-            <div className="rounded-xl border border-green-500/30 bg-green-500/5 p-3 flex items-start gap-3">
-              <Shield className="w-4 h-4 text-green-700 mt-0.5 flex-shrink-0" />
-              <div className="text-xs text-green-700">
-                <p className="font-semibold">Secure Connection Detected</p>
-                <p className="text-green-700/80 mt-1">
-                  Your login IP: <span className="font-mono font-bold">{userIp}</span>
-                  {loginTimestamp && (
-                    <> • Last login: {new Date(loginTimestamp).toLocaleString()}</>
-                  )}
+          {loginLocation && (
+            <div className="flex items-start gap-3 rounded-xl border border-brand-primary/20 bg-brand-primary/[0.04] p-3">
+              <Shield className="mt-0.5 size-4 shrink-0 text-brand-strong" />
+              <div className="text-xs text-foreground">
+                <p className="font-semibold">Approximate last sign-in area</p>
+                <p className="mt-1 text-muted-foreground">
+                  {loginLocation}
+                  {loginTimestamp && <> · {new Date(loginTimestamp).toLocaleString()}</>}
                 </p>
               </div>
             </div>

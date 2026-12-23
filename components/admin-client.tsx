@@ -35,7 +35,7 @@ type Network = 'TRC20' | 'BEP20' | 'ERC20'
 
 interface User {
   id: string; name: string | null; email: string; phone: string | null; role: string; isActivated: boolean; createdAt: Date
-  lastLoginAt: Date | string | null; lastLoginIp: string | null
+  lastLoginAt: Date | string | null; lastLoginLocation: string | null
   lastActiveAt: Date | string | null; sessionExpiresAt: Date | string | null; lastUserAgent: string | null
 }
 interface DepositAddress { id: number; network: string; address: string; label: string | null; isActive: boolean; createdAt: Date }
@@ -96,6 +96,8 @@ export default function AdminClient() {
   // Users
   const [users, setUsers] = useState<User[]>([])
   const [loadingUsers, setLoadingUsers] = useState(true)
+  const [userSearch, setUserSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('all')
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
 
@@ -528,6 +530,12 @@ export default function AdminClient() {
   // Summary stats
   const traderCount = users.filter(u => u.role === 'trader' || u.role === 'protrader').length
   const confirmedFunds = fundRequests.filter(r => r.status === 'confirmed').reduce((s, r) => s + parseFloat(r.amount), 0)
+  const normalizedUserSearch = userSearch.trim().toLowerCase()
+  const filteredUsers = users.filter(user => {
+    const matchesRole = roleFilter === 'all' || user.role === roleFilter
+    const searchable = [user.name, user.email, user.phone, user.lastLoginLocation].filter(Boolean).join(' ').toLowerCase()
+    return matchesRole && (!normalizedUserSearch || searchable.includes(normalizedUserSearch))
+  })
 
   return (
     <div className="flex flex-col min-h-screen bg-background font-sans">
@@ -535,12 +543,12 @@ export default function AdminClient() {
       <header className="border-b border-border bg-card/90 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-screen-xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
-              <Shield className="w-5 h-5 text-red-700" />
+            <div className="flex size-9 items-center justify-center rounded-lg border border-brand-primary/25 bg-brand-primary/10">
+              <Shield className="size-5 text-brand-strong" />
             </div>
             <div>
-              <span className="text-foreground font-bold text-lg tracking-tight">Arbitrage IQ</span>
-              <span className="text-muted-foreground text-sm ml-2">Admin Panel</span>
+              <span className="text-foreground font-bold tracking-tight">Arbitrage IQ</span>
+              <span className="ml-2 text-sm text-muted-foreground">Operations</span>
             </div>
           </div>
           <Button
@@ -568,26 +576,26 @@ export default function AdminClient() {
       )}
 
       {/* Summary stats bar */}
-      <div className="border-b border-border bg-card/40">
-        <div className="max-w-screen-xl mx-auto px-4 md:px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <section aria-label="Platform overview" className="border-b border-border bg-background/70">
+        <div className="mx-auto grid max-w-screen-xl grid-cols-2 gap-3 px-4 py-4 sm:grid-cols-4 md:px-6">
           {[
-            { label: 'Total Users', value: users.length, icon: Users, color: 'text-blue-700' },
-            { label: 'Traders', value: traderCount, icon: BarChart3, color: 'text-amber-700' },
-            { label: 'Pending Deposits', value: pendingCount, icon: Clock, color: 'text-yellow-700' },
-            { label: 'Confirmed Funds', value: `₹${confirmedFunds.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`, icon: Zap, color: 'text-green-700' },
-          ].map(({ label, value, icon: Icon, color }) => (
-            <div key={label} className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-muted">
-                <Icon className={`w-4 h-4 ${color}`} />
+            { label: 'Total users', value: users.length, icon: Users },
+            { label: 'Traders', value: traderCount, icon: BarChart3 },
+            { label: 'Pending deposits', value: pendingCount, icon: Clock },
+            { label: 'Confirmed funds', value: `₹${confirmedFunds.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`, icon: Zap },
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 sm:px-4">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-strong">
+                <Icon className="size-4" />
               </div>
-              <div>
-                <p className="text-muted-foreground text-xs">{label}</p>
-                <p className={`text-xl font-bold ${color}`}>{value}</p>
+              <div className="min-w-0">
+                <p className="truncate text-xs text-muted-foreground">{label}</p>
+                <p className="truncate text-lg font-semibold tabular-nums text-foreground">{value}</p>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Operations navigation: all admin areas stay visible and scannable */}
       <div className="border-b border-border bg-card/80">
@@ -611,8 +619,8 @@ export default function AdminClient() {
               { key: 'wallets' as Tab, label: 'Wallets', icon: Wallet, badge: traderBalances.length, tone: 'emerald' },
               { key: 'ai-support' as Tab, label: 'AI Assistant', icon: Sparkles, badge: 0, tone: 'pink' },
             ]).map(tab => (
-              <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`group flex min-h-16 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${activeTab === tab.key ? 'border-red-400/50 bg-red-500/10 text-foreground shadow-lg shadow-red-950/30' : 'border-border bg-background/40 text-muted-foreground hover:border-border hover:bg-muted/70 hover:text-foreground'}`}>
-                <tab.icon className={`h-4 w-4 shrink-0 ${activeTab === tab.key ? 'text-red-700' : 'text-muted-foreground group-hover:text-foreground'}`} />
+              <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`group flex min-h-16 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${activeTab === tab.key ? 'border-brand-primary/50 bg-brand-primary/10 text-foreground shadow-sm' : 'border-border bg-background/40 text-muted-foreground hover:border-brand-primary/30 hover:bg-muted/70 hover:text-foreground'}`}>
+                <tab.icon className={`h-4 w-4 shrink-0 ${activeTab === tab.key ? 'text-brand-strong' : 'text-muted-foreground group-hover:text-foreground'}`} />
                 <span className="min-w-0 flex-1 text-[11px] font-semibold leading-tight">{tab.label}</span>
                 {tab.badge > 0 && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${tab.key === 'fund-requests' || tab.key === 'activation-fees' || tab.key === 'withdrawals' ? 'bg-amber-400 text-foreground' : 'bg-muted text-foreground'}`}>{tab.badge}</span>}
               </button>
@@ -628,14 +636,14 @@ export default function AdminClient() {
           <Card className="bg-card border-border overflow-hidden">
             <div className="px-6 py-4 border-b border-border flex items-center justify-between">
               <h2 className="text-foreground font-bold text-lg flex items-center gap-2">
-                <Users className="w-5 h-5 text-blue-700" />
-                All Users
+                <Users className="size-5 text-brand-strong" />
+                User directory
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button
                   size="sm"
                   onClick={() => setShowCreateProTrader(true)}
-                  className="bg-violet-600 hover:bg-violet-700 text-foreground gap-2 h-8 text-xs font-semibold"
+                  className="h-9 gap-2 bg-brand-primary text-primary-foreground text-xs font-semibold hover:bg-brand-primary/90"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Create Pro Trader
@@ -649,7 +657,7 @@ export default function AdminClient() {
                 <Button
                   size="sm"
                   onClick={() => setShowCreateAdmin(true)}
-                  className="bg-red-600 hover:bg-red-700 text-foreground gap-2 h-8 text-xs font-semibold"
+                  className="h-9 gap-2 bg-brand-primary text-primary-foreground text-xs font-semibold hover:bg-brand-primary/90"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Create Admin
@@ -659,9 +667,36 @@ export default function AdminClient() {
                 </button>
               </div>
             </div>
+            <div className="flex flex-col gap-3 border-b border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-6">
+              <label className="sr-only" htmlFor="admin-user-search">Search users</label>
+              <input
+                id="admin-user-search"
+                type="search"
+                value={userSearch}
+                onChange={event => setUserSearch(event.target.value)}
+                placeholder="Search name, email, phone or location"
+                className="min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-primary/60 focus:ring-2 focus:ring-brand-primary/20 sm:max-w-sm"
+              />
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
+                <label className="sr-only" htmlFor="admin-user-role-filter">Filter users by role</label>
+                <select
+                  id="admin-user-role-filter"
+                  value={roleFilter}
+                  onChange={event => setRoleFilter(event.target.value)}
+                  className="min-h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-brand-primary/60 focus:ring-2 focus:ring-brand-primary/20"
+                >
+                  <option value="all">All roles</option>
+                  <option value="admin">Admins</option>
+                  <option value="protrader">Pro traders</option>
+                  <option value="trader">Traders</option>
+                  <option value="viewer">Viewers</option>
+                </select>
+                <span className="whitespace-nowrap text-xs text-muted-foreground">{filteredUsers.length} of {users.length}</span>
+              </div>
+            </div>
             {loadingUsers ? (
               <div className="p-12 text-center text-muted-foreground">
-                <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-red-700" />
+                <RefreshCw className="mx-auto mb-2 size-6 animate-spin text-brand-strong" />
                 Loading users...
               </div>
             ) : (
@@ -669,13 +704,15 @@ export default function AdminClient() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-background/40">
-                      {['Name', 'Mobile Number', 'Email', 'Role', 'Password', 'Joined', 'Last Login', 'Last Active', 'Status', 'Login IP', 'Actions'].map(h => (
+                      {['Name', 'Mobile Number', 'Email', 'Role', 'Password', 'Joined', 'Last Login', 'Last Active', 'Status', 'Login Area', 'Actions'].map(h => (
                         <th key={h} className="px-5 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {users.map((u, i) => (
+                    {filteredUsers.length === 0 ? (
+                      <tr><td colSpan={11} className="px-5 py-12 text-center text-sm text-muted-foreground">No users match these filters.</td></tr>
+                    ) : filteredUsers.map((u, i) => (
                       <tr key={u.id} className={`border-b border-border/60 hover:bg-muted/30 transition-colors ${i % 2 !== 0 ? 'bg-card/20' : ''}`}>
                         <td className="px-5 py-3.5 text-foreground font-medium" title={`ID: ${u.id}${u.lastUserAgent ? `\nDevice: ${u.lastUserAgent}` : ''}`}>{u.name || '—'}<div className="mt-1 text-[10px] font-normal text-muted-foreground">ID: {u.id.slice(0, 8)}…</div></td>
                         <td className="px-5 py-3.5 text-foreground whitespace-nowrap">{u.phone || <span className="text-muted-foreground italic">Not provided</span>}</td>
@@ -690,7 +727,7 @@ export default function AdminClient() {
                                 value={u.role}
                                 onChange={e => handleRoleChange(u.id, e.target.value as UserRole)}
                                 disabled={updatingUserId === u.id}
-                                className="appearance-none bg-muted border border-border text-foreground text-xs rounded-lg px-2 py-1 pr-6 hover:border-border disabled:opacity-50 cursor-pointer focus:outline-none focus:border-red-500/50"
+                                className="appearance-none bg-muted border border-border text-foreground text-xs rounded-lg px-2 py-1 pr-6 hover:border-border disabled:opacity-50 cursor-pointer focus:outline-none focus:border-brand-primary/50"
                               >
                                 <option value="viewer">Viewer</option>
                                 <option value="trader">Trader</option>
@@ -747,13 +784,13 @@ export default function AdminClient() {
                           ) : <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2 py-1 text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-muted" />Offline</span>}
                         </td>
                         <td className="px-5 py-3.5 text-xs">
-                          {u.lastLoginIp ? (
-                            <div className="flex items-center gap-1.5 text-muted-foreground font-mono whitespace-nowrap">
-                              <Wifi className="w-3.5 h-3.5 text-blue-700" />
-                              {u.lastLoginIp}
+                          {u.lastLoginLocation ? (
+                            <div className="flex items-center gap-1.5 whitespace-nowrap text-foreground" title="Approximate location from Vercel request metadata">
+                              <Wifi className="size-3.5 text-brand-strong" />
+                              {u.lastLoginLocation}
                             </div>
                           ) : (
-                            <span className="text-muted-foreground italic">Unavailable</span>
+                            <span className="text-muted-foreground italic">Not available yet</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5">
@@ -1659,7 +1696,7 @@ export default function AdminClient() {
                 value={withdrawNote}
                 onChange={e => setWithdrawNote(e.target.value)}
                 placeholder="e.g. Invalid wallet address"
-                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-red-500/50 transition-colors"
+                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-brand-primary/50 transition-colors"
               />
             </div>
             <div className="flex gap-3">
@@ -1695,7 +1732,7 @@ export default function AdminClient() {
                 value={rejectNote}
                 onChange={e => setRejectNote(e.target.value)}
                 placeholder="e.g. Transaction not found on chain"
-                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-red-500/50 transition-colors"
+                className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-brand-primary/50 transition-colors"
               />
             </div>
             <div className="flex gap-3">
@@ -2071,7 +2108,7 @@ export default function AdminClient() {
                   onChange={e => setNewAdminName(e.target.value)}
                   required
                   placeholder="e.g. John Smith"
-                  className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-red-500/50 transition-colors"
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-brand-primary/50 transition-colors"
                 />
               </div>
               <div>
@@ -2082,7 +2119,7 @@ export default function AdminClient() {
                   onChange={e => setNewAdminEmail(e.target.value)}
                   required
                   placeholder="admin@example.com"
-                  className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-red-500/50 transition-colors"
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-brand-primary/50 transition-colors"
                 />
               </div>
               <div>
@@ -2095,7 +2132,7 @@ export default function AdminClient() {
                     required
                     minLength={8}
                     placeholder="Minimum 8 characters"
-                    className="w-full bg-background border border-border rounded-lg px-3 py-2.5 pr-10 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-red-500/50 transition-colors"
+                    className="w-full bg-background border border-border rounded-lg px-3 py-2.5 pr-10 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-brand-primary/50 transition-colors"
                   />
                   <button
                     type="button"

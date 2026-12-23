@@ -1,62 +1,67 @@
 'use server'
 
+import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { user } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { headers } from 'next/headers'
 
-/**
- * Get client IP address from headers (works with proxies like Vercel, Cloudflare)
- */
-async function getClientIp(): Promise<string> {
-  const headersList = await headers()
-  return (
-    headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-    headersList.get('x-real-ip') ||
-    headersList.get('cf-connecting-ip') ||
-    '0.0.0.0'
-  )
-}
-
-/**
- * Record user login IP address and timestamp
- * Call this from the auth flow or a post-login server action
- */
-export async function recordUserLogin(userId: string) {
+function readLocationPart(value: string | null): string | null {
+  if (!value) return null
   try {
-    const ipAddress = await getClientIp()
-    const now = new Date()
-
-    await db
-      .update(user)
-      .set({
-        lastLoginIp: ipAddress,
-        lastLoginAt: now,
-        updatedAt: now,
-      })
-      .where(eq(user.id, userId))
-
-    return { success: true, ipAddress }
-  } catch (err) {
-    console.error('[v0] recordUserLogin error:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Failed to record login' }
+    const decoded = decodeURIComponent(value).replace(/[\u0000-\u001f\u007f]/g, '').trim()
+    return decoded.length > 0 && decoded.length <= 100 ? decoded : null
+  } catch {
+    return null
   }
 }
 
-/**
- * Get user's last login IP
- */
-export async function getUserLoginIp(userId: string) {
+function getVercelLoginLocation(requestHeaders: Headers): string | null {
+  const city = readLocationPart(requestHeaders.get('x-vercel-ip-city'))
+  const region = readLocationPart(requestHeaders.get('x-vercel-ip-country-region'))
+  const country = readLocationPart(requestHeaders.get('x-vercel-ip-country'))
+  const location = [city, region, country].filter(Boolean).join(', ')
+  return location || null
+}
+
+export async function recordUserLogin() {
   try {
+    const requestHeaders = await headers()
+    const session = await auth.api.getSession({ headers: requestHeaders })
+    if (!session?.user?.id) return { success: false }
+
+    const location = getVercelLoginLocation(requestHeaders)
+    const now = new Date()
+    await db
+      .update(user)
+      .set({
+        ...(location ? { lastLoginLocation: location } : {}),
+        lastLoginAt: now,
+        updatedAt: now,
+      })
+      .where(eq(user.id, session.user.id))
+
+    return { success: true }
+  } catch (err) {
+    console.error('[v0] recordUserLogin error:', err)
+    return { success: false }
+  }
+}
+
+export async function getUserLoginLocation() {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() })
+    if (!session?.user?.id) return null
+
     const [result] = await db
-      .select({ lastLoginIp: user.lastLoginIp, lastLoginAt: user.lastLoginAt })
+      .select({ location: user.lastLoginLocation, timestamp: user.lastLoginAt })
       .from(user)
-      .where(eq(user.id, userId))
+      .where(eq(user.id, session.user.id))
       .limit(1)
 
-    return result ? { ip: result.lastLoginIp, timestamp: result.lastLoginAt } : null
+    return result ?? null
   } catch (err) {
-    console.error('[v0] getUserLoginIp error:', err)
+    console.error('[v0] getUserLoginLocation error:', err)
     return null
   }
 }

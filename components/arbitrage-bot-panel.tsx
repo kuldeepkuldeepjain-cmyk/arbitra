@@ -1133,7 +1133,22 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
   const coinNetworks     = symbol ? Object.entries(NETWORK_SUPPORTED_COINS).filter(([, coins]) => coins.includes(symbol)).map(([n]) => n) : []
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-5">
+      <header className="overflow-hidden rounded-2xl border border-primary/20 bg-card">
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              <Activity aria-hidden="true" className="size-3.5" /> Trading workspace
+            </div>
+            <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Arbitrage Bot</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">Compare live exchange opportunities, review transfer costs, and manage each trade step with explicit confirmation.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-medium">
+            <span className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-muted-foreground"><Shield aria-hidden="true" className="size-4 text-primary" />{authenticatedCount} tested account{authenticatedCount === 1 ? '' : 's'}</span>
+            <span className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-muted-foreground"><CircleDot aria-hidden="true" className="size-3.5 text-primary" />{topOpps.length} account-matched {topOpps.length === 1 ? 'opportunity' : 'opportunities'}</span>
+          </div>
+        </div>
+      </header>
       {/* Safety checklist modal */}
       {showChecklist && (
         <SafetyChecklist

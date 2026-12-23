@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { Activity, AlertTriangle, ArrowUpRight, Bot, Check, Clock3, Loader2, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Bot, Check, Clock3, Loader2, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
 import { getBotTradeAccounts } from '@/app/actions/arbitrage-bot'
 import { getTraderSniperConfig, saveTraderSniperConfig, scanTraderSniperOpportunities, type TraderSniperConfig } from '@/app/actions/trader-sniper'
 import { Button } from '@/components/ui/button'
@@ -66,6 +66,9 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
       .slice(0, 20)
   }, [config, opportunities, accounts])
 
+  const eligibleCount = visibleOpps.filter(item => item.checks.eligible).length
+  const blockedCount = visibleOpps.length - eligibleCount
+
   const updateConfig = (patch: Partial<TraderSniperConfig>) => {
     if (config) setConfigOverride({ ...config, ...patch })
   }
@@ -91,7 +94,7 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
   return (
     <div className="flex flex-col gap-5">
       <Card className="overflow-hidden border-primary/20 bg-card">
-        <div className="flex flex-col gap-4 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-5 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Zap aria-hidden="true" className="size-5" /></div>
             <div>
@@ -114,9 +117,11 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-2"><Activity aria-hidden="true" className="size-4 text-primary" />{visibleOpps.length} signals match your filters</span>
-          <span>{scanTime ? `Last scan ${scanTime.toLocaleTimeString()}` : opportunities ? 'Market snapshot loaded' : 'Run a scan to check markets'}</span>
+        <div className="grid grid-cols-2 divide-x divide-border border-t border-border sm:grid-cols-4">
+          <div className="flex flex-col gap-1 px-4 py-3 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Matching opportunities</span><span className="font-mono text-lg font-semibold text-foreground">{visibleOpps.length}</span></div>
+          <div className="flex flex-col gap-1 px-4 py-3 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Passed account checks</span><span className="font-mono text-lg font-semibold text-primary">{eligibleCount}</span></div>
+          <div className="flex flex-col gap-1 border-t border-border px-4 py-3 sm:border-t-0 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Needs review</span><span className="font-mono text-lg font-semibold text-foreground">{blockedCount}</span></div>
+          <div className="flex flex-col gap-1 border-t border-border px-4 py-3 sm:border-t-0 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Last scan</span><span className="truncate text-sm font-medium text-foreground">{scanTime ? scanTime.toLocaleTimeString() : opportunities ? 'Snapshot loaded' : 'Not scanned yet'}</span></div>
         </div>
       </Card>
 

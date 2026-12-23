@@ -15,6 +15,20 @@ const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK',
 const NETWORKS = ['TRC20', 'BEP20', 'ERC20', 'SOL', 'Polygon', 'Avalanche', 'BTC', 'XRP', 'ADA']
 const TRANSFER_MINS: Record<string, number> = { TRC20: 3, BEP20: 3, ERC20: 12, SOL: 1, Polygon: 3, Avalanche: 5, BTC: 40, XRP: 1, ADA: 5 }
 
+async function loadTraderSniperConfig() {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      getTraderSniperConfig(),
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Sniper settings request timed out.')), 15_000)
+      }),
+    ])
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId)
+  }
+}
+
 function isEligible(opp: Opportunity, config: TraderSniperConfig, accounts: Account[]) {
   const buy = config.autoBuyEnabled && config.autoBuyBuyAccountId
     ? accounts.find(account => account.id === config.autoBuyBuyAccountId && account.exchangeLabel.toLowerCase() === opp.buyExchange.toLowerCase())
@@ -38,7 +52,7 @@ function isEligible(opp: Opportunity, config: TraderSniperConfig, accounts: Acco
 }
 
 export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunity, amountUsd: number) => void }) {
-  const { data: savedConfig, isLoading: configLoading, isValidating: refreshingConfig, mutate: refreshConfig } = useSWR('trader-sniper-config', getTraderSniperConfig, { shouldRetryOnError: false })
+  const { data: savedConfig, isLoading: configLoading, isValidating: refreshingConfig, mutate: refreshConfig } = useSWR('trader-sniper-config', loadTraderSniperConfig, { shouldRetryOnError: false })
   const [configOverride, setConfigOverride] = useState<TraderSniperConfig | null>(null)
   const config = configOverride ?? savedConfig ?? null
   const autoBuyArmed = Boolean(savedConfig?.enabled && savedConfig.autoScan && savedConfig.autoBuyEnabled && (!configOverride || JSON.stringify(configOverride) === JSON.stringify(savedConfig)))

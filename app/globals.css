@@ -321,7 +321,7 @@ html {
     bottom: -45%;
     left: -55%;
     width: 42%;
-    background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--brand-primary) 18%, transparent), transparent);
+    background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--brand-primary) 12%, transparent), transparent);
     content: '';
     opacity: 0;
     pointer-events: none;
@@ -329,7 +329,7 @@ html {
   }
 
   [data-trader-dashboard] .trader-nav-button[aria-pressed='true'] {
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--primary-foreground) 22%, transparent), 0 10px 22px -10px color-mix(in srgb, var(--brand-primary) 75%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--primary-foreground) 14%, transparent), 0 10px 22px -10px color-mix(in srgb, var(--brand-primary) 55%, transparent);
   }
 
   [data-trader-dashboard] .trader-nav-button[aria-pressed='true']::after {
@@ -339,7 +339,7 @@ html {
     left: 28%;
     height: 2px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--primary-foreground) 78%, transparent);
+    background: color-mix(in srgb, var(--primary-foreground) 68%, transparent);
     content: '';
     animation: trader-nav-indicator-in 220ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
   }
@@ -356,7 +356,7 @@ html {
   }
 
   [data-trader-dashboard] .trader-nav-button[aria-pressed='true']::before {
-    background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--primary-foreground) 22%, transparent), transparent);
+    background: linear-gradient(105deg, transparent, color-mix(in srgb, var(--primary-foreground) 15%, transparent), transparent);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -366,6 +366,7 @@ html {
 
     [data-trader-dashboard] .trader-nav-button:not([aria-pressed='true']):hover {
       transform: translateY(-1px);
+      box-shadow: 0 4px 14px -11px color-mix(in srgb, var(--brand-primary) 32%, transparent);
     }
 
     [data-trader-dashboard] .trader-nav-button:hover::before {

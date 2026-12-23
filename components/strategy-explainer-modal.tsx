@@ -73,7 +73,7 @@ export function StrategyExplainerModal({
               {stats.winRate && (
                 <div className="bg-background/60 border border-border rounded-lg p-2.5 text-center">
                   <p className="text-muted-foreground text-[10px] uppercase tracking-wide">Win Rate</p>
-                  <p className="text-cyan-700 font-bold text-sm">{stats.winRate}</p>
+                  <p className="text-primary font-bold text-sm">{stats.winRate}</p>
                 </div>
               )}
               {stats.risk && (
@@ -126,12 +126,12 @@ export function StrategyExplainerModal({
           {/* Risk management */}
           <section>
             <h3 className="text-foreground font-semibold text-sm flex items-center gap-2 mb-2">
-              <ShieldCheck className="w-4 h-4 text-blue-700" /> Risk Management
+              <ShieldCheck className="w-4 h-4 text-primary" /> Risk Management
             </h3>
             <ul className="space-y-1.5">
               {data.riskManagement.map((rule, i) => (
                 <li key={i} className="text-muted-foreground text-xs leading-relaxed flex gap-2">
-                  <span className="text-blue-700 shrink-0">•</span>
+                  <span className="text-primary shrink-0">•</span>
                   <span>{rule}</span>
                 </li>
               ))}
@@ -158,7 +158,7 @@ export function StrategyExplainerModal({
           {/* Example walkthrough */}
           <section className="bg-background/60 border border-border rounded-xl p-4">
             <h3 className="text-foreground font-semibold text-sm flex items-center gap-2 mb-2">
-              <BookOpen className="w-4 h-4 text-cyan-700" /> Example Walkthrough
+              <BookOpen className="w-4 h-4 text-primary" /> Example Walkthrough
             </h3>
             <p className="text-muted-foreground text-xs leading-relaxed">{data.example}</p>
           </section>

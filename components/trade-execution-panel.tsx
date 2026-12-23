@@ -45,7 +45,7 @@ const TRANSFER_NETWORKS = ['TRC20', 'BEP20 (BSC)', 'ERC20', 'SOL', 'MATIC', 'AVA
 
 const STATUS_STYLE: Record<string, string> = {
   closed:   'text-green-700 bg-green-500/10 border-green-500/20',
-  open:     'text-blue-700 bg-blue-500/10 border-blue-500/20',
+  open:     'text-primary bg-primary/10 border-primary/20',
   pending:  'text-yellow-700 bg-yellow-500/10 border-yellow-500/20',
   canceled: 'text-muted-foreground bg-muted/10 border-border/20',
   failed:   'text-red-700 bg-red-500/10 border-red-500/20',
@@ -173,7 +173,7 @@ export function TradeExecutionPanel() {
   return (
     <div className="space-y-6">
       {paperOnly && (
-        <Card role="status" className="border-blue-500/20 bg-blue-500/5 p-4 text-sm text-blue-100">
+        <Card role="status" className="border-primary/20 bg-primary/5 p-4 text-sm text-primary">
           Paper-only preview: orders are simulated at public market prices. No exchange credentials, live orders, or transfers are used.
         </Card>
       )}
@@ -263,7 +263,7 @@ export function TradeExecutionPanel() {
                     <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                   </div>
                   {selectedAccount && (
-                    <p className={`text-xs mt-1 flex items-center gap-1 ${isLive ? 'text-amber-700' : 'text-blue-700'}`}>
+                    <p className={`text-xs mt-1 flex items-center gap-1 ${isLive ? 'text-amber-700' : 'text-primary'}`}>
                       {isLive ? <Zap className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       {isLive ? 'Live trading — real funds will be used' : 'Read-only account — order will be simulated (paper)'}
                     </p>
@@ -414,7 +414,7 @@ export function TradeExecutionPanel() {
           <div className="space-y-3">
             <h3 className="text-foreground font-semibold text-sm uppercase tracking-wider">How It Works</h3>
             {[
-              { title: 'Paper Trading', desc: 'Read-only accounts simulate orders without placing them on the exchange. Great for testing strategies.', icon: Eye, color: 'text-blue-700' },
+              { title: 'Paper Trading', desc: 'Read-only accounts simulate orders without placing them on the exchange. Great for testing strategies.', icon: Eye, color: 'text-primary' },
               { title: 'Live Trading', desc: 'Live accounts connect via your API key and place real orders on the exchange in real time.', icon: Zap, color: 'text-amber-700' },
               { title: 'Market Order', desc: 'Executes immediately at the current best market price. Fastest but may have slippage.', icon: TrendingUp, color: 'text-green-700' },
               { title: 'Limit Order', desc: 'Executes only when the market reaches your specified price. More control, may not fill immediately.', icon: Clock, color: 'text-purple-700' },

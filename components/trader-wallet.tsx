@@ -31,7 +31,7 @@ const NETWORKS: Network[] = ['TRC20', 'BEP20', 'ERC20']
 const NETWORK_META: Record<Network, { color: string; bg: string; border: string; dot: string }> = {
   TRC20: { color: 'text-red-700',   bg: 'bg-red-500/10',   border: 'border-red-500/25',   dot: 'bg-red-400' },
   BEP20: { color: 'text-amber-700', bg: 'bg-amber-500/10', border: 'border-amber-500/25', dot: 'bg-amber-400' },
-  ERC20: { color: 'text-blue-700',  bg: 'bg-blue-500/10',  border: 'border-blue-500/25',  dot: 'bg-blue-400' },
+  ERC20: { color: 'text-primary',  bg: 'bg-primary/10',  border: 'border-primary/25',  dot: 'bg-primary' },
 }
 
 function NetworkBadge({ network }: { network: string }) {

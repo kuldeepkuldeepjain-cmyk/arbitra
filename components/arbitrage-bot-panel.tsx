@@ -39,11 +39,11 @@ const EMPTY_TRADE_ACCOUNTS: Awaited<ReturnType<typeof getBotTradeAccounts>> = []
 const NETWORKS = [
   { id: 'TRC20',     label: 'TRC20',      sub: 'TRON',       fee: '$1.0',  time: '~3m',  color: 'text-red-700',    bg: 'bg-red-500/10'     },
   { id: 'BEP20',     label: 'BEP20',      sub: 'BSC',        fee: '$0.5',  time: '~3m',  color: 'text-yellow-700', bg: 'bg-yellow-500/10'  },
-  { id: 'ERC20',     label: 'ERC20',      sub: 'Ethereum',   fee: '$8.0',  time: '~12m', color: 'text-blue-700',   bg: 'bg-blue-500/10'    },
+  { id: 'ERC20',     label: 'ERC20',      sub: 'Ethereum',   fee: '$8.0',  time: '~12m', color: 'text-primary',   bg: 'bg-primary/10'    },
   { id: 'SOL',       label: 'SOL',        sub: 'Solana',     fee: '$0.1',  time: '~1m',  color: 'text-purple-700', bg: 'bg-purple-500/10'  },
   { id: 'Polygon',   label: 'Polygon',    sub: 'MATIC',      fee: '$0.2',  time: '~3m',  color: 'text-violet-700', bg: 'bg-violet-500/10'  },
   { id: 'Avalanche', label: 'Avalanche',  sub: 'AVAX',       fee: '$0.5',  time: '~5m',  color: 'text-pink-700',   bg: 'bg-pink-500/10'    },
-  { id: 'XRP',       label: 'XRP',        sub: 'Ledger',     fee: '$0.5',  time: '~1m',  color: 'text-cyan-700',   bg: 'bg-cyan-500/10'    },
+  { id: 'XRP',       label: 'XRP',        sub: 'Ledger',     fee: '$0.5',  time: '~1m',  color: 'text-primary',   bg: 'bg-primary/10'    },
   { id: 'BTC',       label: 'BTC',        sub: 'Bitcoin',    fee: '$5.0',  time: '~40m', color: 'text-orange-700', bg: 'bg-orange-500/10'  },
 ]
 
@@ -755,7 +755,7 @@ function ContractAddressPanel({ symbol, network }: { symbol: string; network: st
       </div>
       {result.isNative && (
         <div className="flex items-center gap-2">
-          <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/25 text-blue-700 font-semibold">NATIVE COIN</span>
+          <span className="text-[10px] px-2 py-0.5 rounded bg-primary/15 border border-primary/25 text-primary font-semibold">NATIVE COIN</span>
           <span className="text-[10px] text-muted-foreground">{symbol} is the base currency on {network} — no contract risk</span>
         </div>
       )}

@@ -130,13 +130,13 @@ function ConfigPreviewCard({ cfg, onApply }: { cfg: AiConfig; onApply: () => voi
         {cfg.symbol && (
           <div>
             <span className="text-muted-foreground">Pair:</span>
-            <span className="text-cyan-700 font-mono ml-2">{cfg.symbol}</span>
+            <span className="text-primary font-mono ml-2">{cfg.symbol}</span>
           </div>
         )}
         {cfg.marketType && (
           <div>
             <span className="text-muted-foreground">Market:</span>
-            <span className={`font-semibold ml-2 ${cfg.marketType === 'futures' ? 'text-orange-700' : 'text-blue-700'}`}>
+            <span className={`font-semibold ml-2 ${cfg.marketType === 'futures' ? 'text-orange-700' : 'text-primary'}`}>
               {cfg.marketType === 'futures' ? 'Futures' : 'Spot'}
             </span>
           </div>

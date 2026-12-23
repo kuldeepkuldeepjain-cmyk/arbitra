@@ -60,7 +60,7 @@ type ReferralData = {
 
 const LEVEL_COLORS: Record<number, { bg: string; text: string; border: string; label: string }> = {
   1: { bg: 'bg-amber-500/10', text: 'text-amber-700', border: 'border-amber-500/20', label: 'Direct' },
-  2: { bg: 'bg-blue-500/10',  text: 'text-blue-700',  border: 'border-blue-500/20',  label: 'Level 2' },
+  2: { bg: 'bg-primary/10',  text: 'text-primary',  border: 'border-primary/20',  label: 'Level 2' },
   3: { bg: 'bg-purple-500/10', text: 'text-purple-700', border: 'border-purple-500/20', label: 'Level 3' },
 }
 
@@ -200,8 +200,8 @@ export function PassiveIncome() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Activation Commissions', value: `$${data.totalEarned.toFixed(2)}`, icon: DollarSign, color: 'text-green-700', bg: 'bg-green-500/10', border: 'border-green-500/20' },
-          { label: 'Income Commissions', value: `$${data.totalIncomeEarned.toFixed(4)}`, icon: TrendingUp, color: 'text-cyan-700', bg: 'bg-cyan-500/10', border: 'border-cyan-500/20' },
-          { label: 'Direct Referrals', value: `${data.l1Count}`, icon: Users, color: 'text-blue-700', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
+          { label: 'Income Commissions', value: `$${data.totalIncomeEarned.toFixed(4)}`, icon: TrendingUp, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/20' },
+          { label: 'Direct Referrals', value: `${data.l1Count}`, icon: Users, color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/20' },
           { label: 'Total Network', value: `${data.l1Count + data.l2Count + data.l3Count}`, icon: Share2, color: 'text-purple-700', bg: 'bg-purple-500/10', border: 'border-purple-500/20' },
         ].map(({ label, value, icon: Icon, color, bg, border }) => (
           <Card key={label} className={`bg-card ${border} border p-4`}>
@@ -254,7 +254,7 @@ export function PassiveIncome() {
         {/* ── Income-Based Commissions (Bot + Auto Trade) ── */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-1 h-4 rounded-full bg-cyan-400" />
+            <div className="w-1 h-4 rounded-full bg-brand-accent" />
             <p className="text-foreground text-xs font-semibold uppercase tracking-wider">Income Commission — Bot & Auto Trade Profits (recurring)</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -406,7 +406,7 @@ export function PassiveIncome() {
       <Card className="bg-card border-border overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h3 className="text-foreground font-bold text-sm flex items-center gap-2">
-            <Bot className="w-4 h-4 text-cyan-700" />
+            <Bot className="w-4 h-4 text-primary" />
             Bot & Auto Trade Income Commissions
           </h3>
           <span className="text-xs text-muted-foreground">{data.incomeCommissions.length} records</span>
@@ -438,7 +438,7 @@ export function PassiveIncome() {
                           <p className="text-muted-foreground text-[10px]">{ic.fromUser?.email}</p>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`flex items-center gap-1 text-xs font-semibold ${ic.sourceType === 'bot' ? 'text-amber-700' : 'text-blue-700'}`}>
+                          <span className={`flex items-center gap-1 text-xs font-semibold ${ic.sourceType === 'bot' ? 'text-amber-700' : 'text-primary'}`}>
                             {ic.sourceType === 'bot'
                               ? <><Bot className="w-3 h-3" />Bot</>
                               : <><TrendingUp className="w-3 h-3" />Auto Trade</>}
@@ -455,7 +455,7 @@ export function PassiveIncome() {
                         <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
                           {parseFloat(ic.commissionPct as string).toFixed(2)}%
                         </td>
-                        <td className="px-4 py-3 text-cyan-700 font-bold font-mono text-xs">
+                        <td className="px-4 py-3 text-primary font-bold font-mono text-xs">
                           ${parseFloat(ic.amount as string).toFixed(6)}
                         </td>
                         <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
@@ -485,7 +485,7 @@ export function PassiveIncome() {
       <Card className="bg-card border-border overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h3 className="text-foreground font-bold text-sm flex items-center gap-2">
-            <Users className="w-4 h-4 text-blue-700" />
+            <Users className="w-4 h-4 text-primary" />
             Direct Referrals (L1)
           </h3>
           <span className="text-xs text-muted-foreground">{data.l1Count} total &middot; {data.l1Activated} activated</span>

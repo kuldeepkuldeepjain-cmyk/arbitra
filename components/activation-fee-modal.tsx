@@ -27,7 +27,7 @@ type PaymentMethod = Awaited<ReturnType<typeof getActivationPaymentMethods>>[num
 const NETWORK_META: Record<string, { color: string; bg: string; border: string; badge: string }> = {
   TRC20: { color: 'text-red-700',    bg: 'bg-red-500/10',    border: 'border-red-500/30',    badge: 'TRON' },
   BEP20: { color: 'text-yellow-700', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', badge: 'BNB Chain' },
-  ERC20: { color: 'text-blue-700',   bg: 'bg-blue-500/10',   border: 'border-blue-500/30',   badge: 'Ethereum' },
+  ERC20: { color: 'text-primary',   bg: 'bg-primary/10',   border: 'border-primary/30',   badge: 'Ethereum' },
 }
 
 

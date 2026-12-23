@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { AlertTriangle, ArrowUpRight, Bot, Check, Clock3, Loader2, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
 import { getBotTradeAccounts } from '@/app/actions/arbitrage-bot'
-import { getTraderSniperConfig, saveTraderSniperConfig, scanTraderSniperOpportunities, type TraderSniperConfig } from '@/app/actions/trader-sniper'
+import { getTraderSniperConfig, runTraderSniperAutoBuy, saveTraderSniperConfig, scanTraderSniperOpportunities, type TraderSniperConfig } from '@/app/actions/trader-sniper'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -16,8 +16,12 @@ const NETWORKS = ['TRC20', 'BEP20', 'ERC20', 'SOL', 'Polygon', 'Avalanche', 'BTC
 const TRANSFER_MINS: Record<string, number> = { TRC20: 3, BEP20: 3, ERC20: 12, SOL: 1, Polygon: 3, Avalanche: 5, BTC: 40, XRP: 1, ADA: 5 }
 
 function isEligible(opp: Opportunity, config: TraderSniperConfig, accounts: Account[]) {
-  const buy = accounts.find(account => account.exchangeLabel.toLowerCase() === opp.buyExchange.toLowerCase())
-  const sell = accounts.find(account => account.exchangeLabel.toLowerCase() === opp.sellExchange.toLowerCase())
+  const buy = config.autoBuyEnabled && config.autoBuyBuyAccountId
+    ? accounts.find(account => account.id === config.autoBuyBuyAccountId && account.exchangeLabel.toLowerCase() === opp.buyExchange.toLowerCase())
+    : accounts.find(account => account.exchangeLabel.toLowerCase() === opp.buyExchange.toLowerCase())
+  const sell = config.autoBuyEnabled && config.autoBuySellAccountId
+    ? accounts.find(account => account.id === config.autoBuySellAccountId && account.exchangeLabel.toLowerCase() === opp.sellExchange.toLowerCase())
+    : accounts.find(account => account.exchangeLabel.toLowerCase() === opp.sellExchange.toLowerCase())
   const network = ({ BTC: 'BTC', ETH: 'ERC20', BNB: 'BEP20', SOL: 'SOL', XRP: 'XRP', ADA: 'ADA', AVAX: 'Avalanche', MATIC: 'Polygon' } as Record<string, string>)[opp.symbol] ?? config.preferredNetworks[0]
   const estimatedNet = config.tradeAmountUsd * (opp.netProfit / 100)
   const transferTime = TRANSFER_MINS[network] ?? 5
@@ -37,6 +41,7 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
   const { data: savedConfig, mutate: refreshConfig } = useSWR('trader-sniper-config', getTraderSniperConfig, { shouldRetryOnError: false })
   const [configOverride, setConfigOverride] = useState<TraderSniperConfig | null>(null)
   const config = configOverride ?? savedConfig ?? null
+  const autoBuyArmed = Boolean(savedConfig?.enabled && savedConfig.autoScan && savedConfig.autoBuyEnabled && (!configOverride || JSON.stringify(configOverride) === JSON.stringify(savedConfig)))
   const { data: accounts = [] } = useSWR('trader-sniper-accounts', getBotTradeAccounts, { shouldRetryOnError: false })
   const marketKey = config ? `trader-sniper-market-${config.preferredCoins.join(',')}` : null
   const { data: opportunities, error: scanError, isValidating: scanning, mutate: refreshOpportunities } = useSWR<Opportunity[]>(marketKey, () => scanTraderSniperOpportunities(config?.preferredCoins ?? []), { revalidateOnFocus: false, shouldRetryOnError: false })
@@ -44,16 +49,31 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
   const [scanTime, setScanTime] = useState<Date | null>(null)
   const [configOpen, setConfigOpen] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const scanInFlight = useRef(false)
 
-  const runScan = useCallback(async () => {
+  const runScan = useCallback(async (allowAutoBuy = false) => {
+    if (scanInFlight.current) return
+    scanInFlight.current = true
     setMessage(null)
-    const result = await refreshOpportunities()
-    if (result) setScanTime(new Date())
-  }, [refreshOpportunities])
+    try {
+      const result = await refreshOpportunities()
+      if (result) {
+        setScanTime(new Date())
+        if (allowAutoBuy && autoBuyArmed) {
+          const trade = await runTraderSniperAutoBuy()
+          if (trade) setMessage(`Live buy ${trade.status === 'awaiting_withdrawal' ? 'filled' : 'needs review'} for ${trade.symbol}. Withdrawals and sells still require your confirmation.`)
+        }
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not complete the Sniper scan.')
+    } finally {
+      scanInFlight.current = false
+    }
+  }, [autoBuyArmed, refreshOpportunities])
 
   useEffect(() => {
     if (!config?.enabled || !config.autoScan) return
-    const timer = setInterval(() => { void runScan() }, config.scanIntervalSeconds * 1000)
+    const timer = setInterval(() => { void runScan(true) }, config.scanIntervalSeconds * 1000)
     return () => clearInterval(timer)
   }, [config?.enabled, config?.autoScan, config?.scanIntervalSeconds, runScan])
 
@@ -104,16 +124,16 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
                   {config.enabled ? config.autoScan ? 'Monitoring' : 'Armed · manual scan' : 'Paused'}
                 </span>
               </div>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">Live opportunity scanning with your thresholds, connected exchange checks, and a one-click handoff to the guarded trade workflow.</p>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">Live opportunity scanning with configurable thresholds and optional automatic live buys, while keeping transfers and sells under your control.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setConfigOpen(open => !open)} aria-expanded={configOpen}>
               <Settings2 data-icon="inline-start" />Settings
             </Button>
-            <Button onClick={() => void runScan()} disabled={scanning}>
+            <Button onClick={() => void runScan(true)} disabled={scanning}>
               {scanning ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <RefreshCw data-icon="inline-start" />}
-              Scan now
+              {autoBuyArmed ? 'Scan & auto-buy' : 'Scan now'}
             </Button>
           </div>
         </div>
@@ -127,7 +147,7 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
 
       <div role="note" className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground">
         <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-        Scanner spreads are indicative; estimated net subtracts trading fees but excludes network and withdrawal fees. The trade workflow refreshes quotes and requires your explicit confirmation; Sniper Bot never places trades or withdrawals automatically.
+        {autoBuyArmed ? 'Automatic live buys are enabled for eligible signals while the Sniper Bot tab is open. Each buy is rechecked server-side; withdrawals and sells always require separate confirmation.' : config.autoBuyEnabled ? 'Automatic live-buy settings are not active until you save them.' : 'Scanner spreads are indicative; estimated net subtracts trading fees but excludes network and withdrawal fees. Manual live orders still require your explicit confirmation.'}
       </div>
 
       {message && <p role="status" className="text-sm text-primary">{message}</p>}
@@ -137,7 +157,7 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
         <Card className="border-border">
           <div className="flex items-center justify-between gap-3 border-b border-border p-4">
             <div><h3 className="font-semibold text-foreground">Personal strategy settings</h3><p className="text-xs text-muted-foreground">Saved only to your account.</p></div>
-            <Button variant="outline" size="sm" onClick={() => updateConfig({ enabled: !config.enabled })}>{config.enabled ? 'Pause bot' : 'Arm bot'}</Button>
+            <Button variant="outline" size="sm" onClick={() => updateConfig({ enabled: !config.enabled, ...(!config.enabled ? {} : { autoBuyEnabled: false }) })}>{config.enabled ? 'Pause bot' : 'Arm bot'}</Button>
           </div>
           <div className="flex flex-col gap-5 p-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -147,8 +167,31 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
               <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Max transfer time (min)<input type="number" min="1" max="120" step="1" value={config.maxTransferMin} onChange={event => updateConfig({ maxTransferMin: Number(event.target.value) })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground" /></label>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={config.autoScan} onChange={event => updateConfig({ autoScan: event.target.checked, ...(event.target.checked ? { enabled: true } : {}) })} className="size-4 accent-primary" />Auto-scan while this dashboard is open</label>
+              <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={config.autoScan} onChange={event => updateConfig({ autoScan: event.target.checked, ...(event.target.checked ? { enabled: true } : { autoBuyEnabled: false }) })} className="size-4 accent-primary" />Auto-scan while the Sniper Bot tab is open</label>
               <select aria-label="Auto-scan interval" value={config.scanIntervalSeconds} onChange={event => updateConfig({ scanIntervalSeconds: Number(event.target.value) as TraderSniperConfig['scanIntervalSeconds'] })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"><option value={15}>Every 15 sec</option><option value={30}>Every 30 sec</option><option value={60}>Every 60 sec</option></select>
+            </div>
+            <div className="flex flex-col gap-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
+              <label className="flex items-start gap-3 text-sm font-medium text-foreground">
+                <input type="checkbox" checked={config.autoBuyEnabled} onChange={event => updateConfig({ autoBuyEnabled: event.target.checked, ...(event.target.checked ? { enabled: true, autoScan: true } : {}) })} className="mt-0.5 size-4 accent-primary" />
+                <span>Automatically submit eligible live buys
+                  <span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">Only buys are automatic. No transfer or sell is submitted automatically. The bot runs only while the Sniper Bot tab is open, auto-scan is enabled, and the selected live accounts remain tested.</span>
+                </span>
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Live buy account
+                  <select value={config.autoBuyBuyAccountId ?? ''} onChange={event => updateConfig({ autoBuyBuyAccountId: event.target.value ? Number(event.target.value) : null })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground">
+                    <option value="">Select a tested live account</option>
+                    {accounts.map(account => <option key={account.id} value={account.id}>{account.exchangeLabel}{account.label ? ` · ${account.label}` : ''}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">Live sell account
+                  <select value={config.autoBuySellAccountId ?? ''} onChange={event => updateConfig({ autoBuySellAccountId: event.target.value ? Number(event.target.value) : null })} className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground">
+                    <option value="">Select a different tested live account</option>
+                    {accounts.filter(account => account.id !== config.autoBuyBuyAccountId).map(account => <option key={account.id} value={account.id}>{account.exchangeLabel}{account.label ? ` · ${account.label}` : ''}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">Each live buy uses the configured amount ($50–$2,500) and existing profit/slippage checks. A pending or unresolved trade stops further auto-buys until you review it.</p>
             </div>
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Coins to watch</p>
@@ -159,7 +202,7 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
               <div className="flex flex-wrap gap-2">{NETWORKS.map(network => <button key={network} type="button" aria-pressed={config.preferredNetworks.includes(network)} onClick={() => updateConfig({ preferredNetworks: config.preferredNetworks.includes(network) ? config.preferredNetworks.filter(item => item !== network) : [...config.preferredNetworks, network] })} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${config.preferredNetworks.includes(network) ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground'}`}>{network}</button>)}</div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground">Live execution remains manual and independently revalidated.</p>
+              <p className="text-xs text-muted-foreground">{config.autoBuyEnabled && !autoBuyArmed ? 'Auto-buy will start only after these settings are saved.' : autoBuyArmed ? 'Automatic live buying is active while the Sniper Bot tab is open.' : 'Live execution remains manual unless automatic buys are explicitly enabled.'}</p>
               <Button onClick={() => void saveConfig()} disabled={saving}>{saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Check data-icon="inline-start" />}Save settings</Button>
             </div>
           </div>

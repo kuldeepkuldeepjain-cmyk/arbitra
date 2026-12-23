@@ -2,16 +2,22 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { arbitrageConfig, exchangeAccounts } from '@/lib/db/schema'
-import { and, desc, eq } from 'drizzle-orm'
+import { arbitrageBotTrades, arbitrageConfig, exchangeAccounts } from '@/lib/db/schema'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { fetchPricesViaCcxt } from '@/lib/services/ccxt-fetcher'
 import { detectArbitrageOpportunities } from '@/lib/services/exchanges'
-import { EXCHANGE_TAKER_FEE } from '@/lib/arb-bot-utils'
+import { EXCHANGE_TAKER_FEE, NETWORK_TRANSFER_MINS } from '@/lib/arb-bot-utils'
+import { executeBotTrade, getBotTradeAccounts } from '@/app/actions/arbitrage-bot'
+import { randomUUID } from 'node:crypto'
+import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 export interface TraderSniperConfig {
   enabled: boolean
   autoScan: boolean
+  autoBuyEnabled: boolean
+  autoBuyBuyAccountId: number | null
+  autoBuySellAccountId: number | null
   scanIntervalSeconds: 15 | 30 | 60
   tradeAmountUsd: number
   minNetProfitPct: number
@@ -24,6 +30,9 @@ export interface TraderSniperConfig {
 const DEFAULT_CONFIG: TraderSniperConfig = {
   enabled: false,
   autoScan: false,
+  autoBuyEnabled: false,
+  autoBuyBuyAccountId: null,
+  autoBuySellAccountId: null,
   scanIntervalSeconds: 30,
   tradeAmountUsd: 250,
   minNetProfitPct: 0.35,
@@ -128,6 +137,20 @@ export async function saveTraderSniperConfig(input: Partial<TraderSniperConfig>)
     if (typeof input.autoScan !== 'boolean') throw new Error('Auto-scan must be true or false.')
     next.autoScan = input.autoScan
   }
+  if ('autoBuyEnabled' in input) {
+    if (typeof input.autoBuyEnabled !== 'boolean') throw new Error('Automatic live buys must be true or false.')
+    next.autoBuyEnabled = input.autoBuyEnabled
+  }
+  if ('autoBuyBuyAccountId' in input) {
+    const accountId = input.autoBuyBuyAccountId
+    if (accountId !== undefined && accountId !== null && (!Number.isSafeInteger(accountId) || accountId <= 0)) throw new Error('Choose a valid live buy account.')
+    next.autoBuyBuyAccountId = accountId ?? null
+  }
+  if ('autoBuySellAccountId' in input) {
+    const accountId = input.autoBuySellAccountId
+    if (accountId !== undefined && accountId !== null && (!Number.isSafeInteger(accountId) || accountId <= 0)) throw new Error('Choose a valid live sell account.')
+    next.autoBuySellAccountId = accountId ?? null
+  }
   if ('scanIntervalSeconds' in input) {
     if (![15, 30, 60].includes(Number(input.scanIntervalSeconds))) throw new Error('Choose a scan interval of 15, 30, or 60 seconds.')
     next.scanIntervalSeconds = Number(input.scanIntervalSeconds) as TraderSniperConfig['scanIntervalSeconds']
@@ -157,6 +180,22 @@ export async function saveTraderSniperConfig(input: Partial<TraderSniperConfig>)
     next.preferredNetworks = [...new Set(input.preferredNetworks)]
   }
 
+  if (next.autoBuyEnabled) {
+    if (!next.enabled || !next.autoScan) throw new Error('Turn on the bot and dashboard auto-scan before enabling automatic live buys.')
+    if (!next.autoBuyBuyAccountId || !next.autoBuySellAccountId || next.autoBuyBuyAccountId === next.autoBuySellAccountId) {
+      throw new Error('Choose two different tested live exchange accounts before enabling automatic live buys.')
+    }
+    const selectedAccounts = await db.select({ id: exchangeAccounts.id, exchange: exchangeAccounts.exchange, tradeMode: exchangeAccounts.tradeMode, testStatus: exchangeAccounts.testStatus })
+      .from(exchangeAccounts)
+      .where(and(eq(exchangeAccounts.userId, userId), eq(exchangeAccounts.isActive, true)))
+    const buyAccount = selectedAccounts.find(account => account.id === next.autoBuyBuyAccountId)
+    const sellAccount = selectedAccounts.find(account => account.id === next.autoBuySellAccountId)
+    if (!buyAccount || !sellAccount || buyAccount.tradeMode !== 'live' || sellAccount.tradeMode !== 'live' || buyAccount.testStatus !== 'ok' || sellAccount.testStatus !== 'ok') {
+      throw new Error('Both selected accounts must be active, tested, and configured for live trading.')
+    }
+    if (buyAccount.exchange === sellAccount.exchange) throw new Error('Choose accounts on two different exchanges.')
+  }
+
   await db.insert(arbitrageConfig).values({
     configKey: userConfigKey(userId),
     configValue: next,
@@ -168,4 +207,73 @@ export async function saveTraderSniperConfig(input: Partial<TraderSniperConfig>)
   })
 
   return next
+}
+
+const AUTO_BUY_NETWORK_BY_COIN: Record<string, string> = {
+  BTC: 'BTC', ETH: 'ERC20', BNB: 'BEP20', SOL: 'SOL', XRP: 'XRP', ADA: 'ADA',
+  AVAX: 'Avalanche', MATIC: 'Polygon',
+}
+
+export async function runTraderSniperAutoBuy() {
+  const config = await getTraderSniperConfig()
+  if (!config.enabled || !config.autoScan || config.autoBuyEnabled !== true) return null
+  if (isPaperOnlyRuntime()) throw new Error('Automatic live buys are unavailable while the project is in paper-only mode.')
+  if (!Number.isSafeInteger(config.autoBuyBuyAccountId) || !Number.isSafeInteger(config.autoBuySellAccountId) || !config.autoBuyBuyAccountId || !config.autoBuySellAccountId || config.autoBuyBuyAccountId === config.autoBuySellAccountId) {
+    throw new Error('Select two tested live accounts in Sniper settings before automatic buying.')
+  }
+
+  const accounts = await getBotTradeAccounts()
+  const buyAccount = accounts.find(account => account.id === config.autoBuyBuyAccountId)
+  const sellAccount = accounts.find(account => account.id === config.autoBuySellAccountId)
+  if (!buyAccount || !sellAccount || buyAccount.exchange === sellAccount.exchange) {
+    throw new Error('The selected live accounts are no longer available. Pause automatic buying and review Sniper settings.')
+  }
+
+  const session = await auth.api.getSession({ headers: await headers() })
+  const userId = session?.user?.id
+  if (!userId) throw new Error('Unauthorized')
+  const unresolved = await db.select({ id: arbitrageBotTrades.id })
+    .from(arbitrageBotTrades)
+    .where(and(
+      eq(arbitrageBotTrades.userId, userId),
+      inArray(arbitrageBotTrades.status, ['buying', 'awaiting_withdrawal', 'withdrawing', 'awaiting_deposit_confirmation', 'selling', 'needs_review']),
+    ))
+    .limit(1)
+  if (unresolved.length > 0) return null
+
+  const [recentTrade] = await db.select({ startedAt: arbitrageBotTrades.startedAt })
+    .from(arbitrageBotTrades)
+    .where(eq(arbitrageBotTrades.userId, userId))
+    .orderBy(desc(arbitrageBotTrades.startedAt))
+    .limit(1)
+  if (recentTrade?.startedAt && Date.now() - recentTrade.startedAt.getTime() < 5 * 60 * 1000) return null
+
+  const opportunities = await scanTraderSniperOpportunities(config.preferredCoins)
+  const candidate = opportunities
+    .filter(opp => opp.buyExchange.toLowerCase() === buyAccount.exchangeLabel.toLowerCase() && opp.sellExchange.toLowerCase() === sellAccount.exchangeLabel.toLowerCase())
+    .filter(opp => opp.netProfit >= config.minNetProfitPct && config.tradeAmountUsd * opp.netProfit / 100 >= config.minNetProfitUsd)
+    .map(opp => ({ opportunity: opp, network: AUTO_BUY_NETWORK_BY_COIN[opp.symbol] ?? config.preferredNetworks[0] }))
+    .filter(item => config.preferredNetworks.includes(item.network) && (NETWORK_TRANSFER_MINS[item.network] ?? 5) <= config.maxTransferMin)
+    .sort((a, b) => b.opportunity.netProfit - a.opportunity.netProfit)[0]
+  if (!candidate) return null
+
+  const { opportunity, network } = candidate
+  return executeBotTrade({
+    symbol: opportunity.symbol,
+    network,
+    buyExchange: opportunity.buyExchange,
+    sellExchange: opportunity.sellExchange,
+    buyAccountId: buyAccount.id,
+    sellAccountId: sellAccount.id,
+    buyPrice: opportunity.buyPrice,
+    sellPrice: opportunity.sellPrice,
+    amount: config.tradeAmountUsd / opportunity.buyPrice,
+    amountUsd: config.tradeAmountUsd,
+    riskLevel: opportunity.risk,
+    riskScore: Math.min(100, Math.max(0, Math.round(opportunity.netProfit * 20))),
+    slippagePct: 0.1,
+    minNetProfitUsd: config.minNetProfitUsd,
+    requestId: randomUUID(),
+    liveOrderConfirmation: true,
+  })
 }

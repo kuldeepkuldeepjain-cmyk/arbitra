@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { arbitrageBotTrades, exchangeAccounts } from '@/lib/db/schema'
 import { headers } from 'next/headers'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { computeProfitBreakdown, checkContractAddress, NETWORK_SUPPORTED_COINS, type BotTradeInput } from '@/lib/arb-bot-utils'
 import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 import { assertExchangeEnabled } from '@/lib/exchange-constants'
@@ -235,25 +235,39 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
     minNetProfitUsd: minProfit.toFixed(4),
     maxSlippagePct: (input.slippagePct ?? 0.1).toFixed(4),
     status: 'buying',
-    statusDetail: 'Submitting the explicitly confirmed live market buy. Withdrawal and selling require separate confirmations.',
+    statusDetail: 'Submitting one live market buy. Withdrawal and selling require separate confirmations.',
     destinationAddr,
     requestId: input.requestId,
     startedAt: new Date(),
   }
-  const [created] = await db.insert(arbitrageBotTrades).values(values).onConflictDoNothing({
-    target: [arbitrageBotTrades.userId, arbitrageBotTrades.requestId],
-  }).returning()
-  if (!created) {
-    const [duplicate] = await db.select().from(arbitrageBotTrades).where(and(
+  const reservation = await db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`)
+    const [sameRequest] = await tx.select().from(arbitrageBotTrades).where(and(
       eq(arbitrageBotTrades.userId, userId),
       eq(arbitrageBotTrades.requestId, input.requestId),
     )).limit(1)
-    if (!duplicate) throw new Error('Could not reserve the trade request. No order was submitted.')
+    if (sameRequest) return { created: false as const, trade: sameRequest }
+
+    const [activeTrade] = await tx.select({ id: arbitrageBotTrades.id }).from(arbitrageBotTrades).where(and(
+      eq(arbitrageBotTrades.userId, userId),
+      inArray(arbitrageBotTrades.status, ['buying', 'awaiting_withdrawal', 'withdrawing', 'awaiting_deposit_confirmation', 'selling', 'needs_review']),
+    )).limit(1)
+    if (activeTrade) throw new Error('An unresolved live trade already exists. Review or complete it before starting another buy.')
+
+    const [trade] = await tx.insert(arbitrageBotTrades).values(values).onConflictDoNothing({
+      target: [arbitrageBotTrades.userId, arbitrageBotTrades.requestId],
+    }).returning()
+    if (!trade) throw new Error('Could not reserve the trade request. No order was submitted.')
+    return { created: true as const, trade }
+  })
+  if (!reservation.created) {
+    const duplicate = reservation.trade
     if (duplicate.symbol !== symbol || duplicate.network !== input.network || duplicate.buyExchange !== input.buyExchange || duplicate.sellExchange !== input.sellExchange || duplicate.buyAccountId !== input.buyAccountId || duplicate.sellAccountId !== input.sellAccountId || Number(duplicate.amountUsd) !== Number(input.amountUsd) || Number(duplicate.minNetProfitUsd) !== Number(input.minNetProfitUsd ?? 0.5) || Number(duplicate.maxSlippagePct) !== Number(input.slippagePct ?? 0.1) || duplicate.riskLevel !== input.riskLevel || duplicate.riskScore !== input.riskScore) {
       throw new Error('This request ID was already used for different trade details. Refresh the form before submitting a new order.')
     }
     return duplicate
   }
+  const created = reservation.trade
 
   try {
     const order = await buyExchange.createMarketBuyOrder(pair, preciseAmount)

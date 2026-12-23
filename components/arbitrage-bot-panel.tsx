@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import {
   ArrowRightLeft, Clock, CheckCircle2, XCircle, AlertTriangle,
   RefreshCw, ChevronDown, ChevronUp, Zap, Shield, TrendingUp,
-  Activity, Info, Loader2, Ban, Copy, Check,
+  Activity, Info, Loader2, Copy, Check,
   Network, DollarSign, Bot, CircleDot,
   AlertCircle, Settings, BarChart3, Timer, Percent, Eye,
   MoveRight, ChevronRight, FileCode2, Hourglass,
@@ -23,7 +23,7 @@ import {
   type BotTradeInput, type SafetyCheck,
   NETWORK_SUPPORTED_COINS,
   checkContractAddress, validateVolume, getTransferTiming, getSpreadFreshness,
-  NETWORK_MIN_CONFIRMATIONS, NETWORK_BLOCK_TIME_SECS, NETWORK_WITHDRAW_FEE_USD,
+  NETWORK_WITHDRAW_FEE_USD,
 } from '@/lib/arb-bot-utils'
 import { getMarketOpportunities } from '@/app/actions/arbitrage'
 import { StatusBadge, RiskChip, CopyButton as CopyBtn } from '@/lib/trader-utils'
@@ -32,6 +32,7 @@ type BotTradeRow = typeof arbitrageBotTrades.$inferSelect
 
 type Opportunity = Awaited<ReturnType<typeof getMarketOpportunities>>[number]
 type ViewTab = 'setup' | 'history' | 'analytics'
+const EMPTY_TRADE_ACCOUNTS: Awaited<ReturnType<typeof getBotTradeAccounts>> = []
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -45,8 +46,6 @@ const NETWORKS = [
   { id: 'XRP',       label: 'XRP',        sub: 'Ledger',     fee: '$0.5',  time: '~1m',  color: 'text-cyan-700',   bg: 'bg-cyan-500/10'    },
   { id: 'BTC',       label: 'BTC',        sub: 'Bitcoin',    fee: '$5.0',  time: '~40m', color: 'text-orange-700', bg: 'bg-orange-500/10'  },
 ]
-
-type TradeAccountOption = Awaited<ReturnType<typeof getBotTradeAccounts>>[number]
 
 const PIPELINE_STEPS = [
   { key: 'pending',                       label: 'Queued',       icon: Clock,          desc: 'Trade is queued' },
@@ -148,7 +147,6 @@ function PipelineTracker({ status }: { status: string }) {
           const Icon = step.icon
           const done    = isCompleted || (idx < stepIndex)
           const active  = !isFailed && idx === stepIndex
-          const pending = isFailed ? false : idx > stepIndex
           return (
             <div key={step.key} className="flex items-center flex-1 min-w-0">
               <div className={`flex items-center justify-center w-7 h-7 rounded-full border shrink-0 transition-all ${
@@ -257,10 +255,13 @@ function LivePriceTicker({ buyExchange, sellExchange, symbol, onPricesUpdate }: 
 
   useEffect(() => {
     if (!buyExchange || !sellExchange || !symbol) return
-    refresh()
-    intervalRef.current = setInterval(refresh, 15000)
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
-  }, [refresh])
+    const initialRefresh = setTimeout(() => { void refresh() }, 0)
+    intervalRef.current = setInterval(() => { void refresh() }, 15000)
+    return () => {
+      clearTimeout(initialRefresh)
+      if (intervalRef.current) clearInterval(intervalRef.current)
+    }
+  }, [buyExchange, sellExchange, symbol, refresh])
 
   if (!buyExchange || !sellExchange || !symbol) return null
 
@@ -286,7 +287,7 @@ function LivePriceTicker({ buyExchange, sellExchange, symbol, onPricesUpdate }: 
           </span>
         )}
       </div>
-      <button onClick={refresh} className="text-muted-foreground hover:text-muted-foreground transition-colors">
+      <button onClick={() => void refresh()} title={lastUpdate ? `Updated ${lastUpdate.toLocaleTimeString()}` : 'Waiting for first quote'} className="text-muted-foreground hover:text-muted-foreground transition-colors">
         <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
       </button>
     </div>
@@ -411,7 +412,6 @@ function TradeRow({ trade, onCancel, onWithdraw, onConfirmDepositAndSell, action
 // ── Analytics View ─────────────────────────────────────────────────────────────
 function AnalyticsView({ history }: { history: BotTradeRow[] }) {
   const completed  = history.filter(t => t.status === 'completed')
-  const failed     = history.filter(t => ['failed', 'cancelled', 'needs_review'].includes(t.status))
   const totalProfit = completed.reduce((s, t) => s + parseFloat(t.netProfitUsd ?? '0'), 0)
   const winRate     = completed.length > 0 ? (completed.filter(t => parseFloat(t.netProfitUsd ?? '0') > 0).length / completed.length) * 100 : 0
   const avgProfit   = completed.length > 0
@@ -903,13 +903,13 @@ function TransferTimerPanel({ network, startedAt }: { network: string; startedAt
 
 // ── Spread Freshness Indicator ─────────────────────────────────────────────────
 function SpreadFreshnessBar({ detectedAt }: { detectedAt: string }) {
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState<number | null>(null)
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 5000)
     return () => clearInterval(i)
   }, [])
 
-  const f = getSpreadFreshness(detectedAt)
+  const f = getSpreadFreshness(detectedAt, now ?? undefined)
   const maxWindow = 15 * 60 // 15 min window
   const pct = Math.max(0, 100 - (f.ageSeconds / maxWindow) * 100)
 
@@ -945,9 +945,9 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
     return { history, accounts }
   }, { revalidateOnFocus: true, shouldRetryOnError: false })
   const history = tradeData?.history ?? []
-  const tradeAccounts = tradeData?.accounts ?? []
-  const [selectedBuyAccountId, setSelectedBuyAccountId] = useState('')
-  const [selectedSellAccountId, setSelectedSellAccountId] = useState('')
+  const tradeAccounts = tradeData?.accounts ?? EMPTY_TRADE_ACCOUNTS
+  const [selectedBuyAccountId, setSelectedBuyAccountId] = useState<string | null>(null)
+  const [selectedSellAccountId, setSelectedSellAccountId] = useState<string | null>(null)
   const [actionTradeId, setActionTradeId] = useState<number | null>(null)
   const executionRequestId = useRef<string | null>(null)
   const executionLock = useRef(false)
@@ -967,15 +967,30 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
   // Form state
   const [selectedOpp,    setSelectedOpp]    = useState<Opportunity | null>(initialOpportunity ?? null)
   const [manualMode,     setManualMode]     = useState(false)
-  const [buyExchange,    setBuyExchange]    = useState('')
-  const [sellExchange,   setSellExchange]   = useState('')
-  const [symbol,         setSymbol]         = useState('')
+  const [buyExchange,    setBuyExchange]    = useState(initialOpportunity?.buyExchange ?? '')
+  const [sellExchange,   setSellExchange]   = useState(initialOpportunity?.sellExchange ?? '')
+  const [symbol,         setSymbol]         = useState(initialOpportunity?.symbol ?? '')
   const [network,        setNetwork]        = useState('TRC20')
   const [amountUsd,      setAmountUsd]      = useState(initialAmountUsd ? String(initialAmountUsd) : '')
   const [slippage,       setSlippage]       = useState('0.1')
   const [minProfit,      setMinProfit]      = useState('0.5')
   const [liveBuyPrice,   setLiveBuyPrice]   = useState<number | null>(null)
   const [liveSellPrice,  setLiveSellPrice]  = useState<number | null>(null)
+
+  const effectiveBuyAccountId = selectedBuyAccountId ?? String(tradeAccounts.find(account => account.exchangeLabel === buyExchange)?.id ?? '')
+  const effectiveSellAccountId = selectedSellAccountId ?? String(tradeAccounts.find(account => account.exchangeLabel === sellExchange)?.id ?? '')
+
+  const handleOpportunitySelect = (opportunity: Opportunity | null) => {
+    setSelectedOpp(opportunity)
+    if (!opportunity) return
+    setBuyExchange(opportunity.buyExchange)
+    setSellExchange(opportunity.sellExchange)
+    setSymbol(opportunity.symbol)
+    const buyAccount = tradeAccounts.find(account => account.exchangeLabel === opportunity.buyExchange)
+    const sellAccount = tradeAccounts.find(account => account.exchangeLabel === opportunity.sellExchange)
+    setSelectedBuyAccountId(buyAccount ? String(buyAccount.id) : null)
+    setSelectedSellAccountId(sellAccount ? String(sellAccount.id) : null)
+  }
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -988,23 +1003,10 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
 
   // No auto-load — user triggers manually to avoid duplicate scanning
 
-  // Auto-fill from selected opportunity
-  useEffect(() => {
-    if (selectedOpp && !manualMode) {
-      setBuyExchange(selectedOpp.buyExchange)
-      setSellExchange(selectedOpp.sellExchange)
-      setSymbol(selectedOpp.symbol)
-      const buyAccount = tradeAccounts.find(account => account.exchangeLabel === selectedOpp.buyExchange)
-      const sellAccount = tradeAccounts.find(account => account.exchangeLabel === selectedOpp.sellExchange)
-      setSelectedBuyAccountId(buyAccount ? String(buyAccount.id) : '')
-      setSelectedSellAccountId(sellAccount ? String(sellAccount.id) : '')
-    }
-  }, [selectedOpp, manualMode, tradeAccounts])
-
   const buildInput = useCallback((): BotTradeInput | null => {
     const amt = parseFloat(amountUsd)
-    const buyAccount = tradeAccounts.find(account => String(account.id) === selectedBuyAccountId && account.exchangeLabel === buyExchange)
-    const sellAccount = tradeAccounts.find(account => String(account.id) === selectedSellAccountId && account.exchangeLabel === sellExchange)
+    const buyAccount = tradeAccounts.find(account => String(account.id) === effectiveBuyAccountId && account.exchangeLabel === buyExchange)
+    const sellAccount = tradeAccounts.find(account => String(account.id) === effectiveSellAccountId && account.exchangeLabel === sellExchange)
     if (!symbol || !buyExchange || !sellExchange || !network || !buyAccount || !sellAccount || isNaN(amt) || amt < 50 || amt > 2500) return null
     const opp       = opps.find(o => o.symbol === symbol && o.buyExchange === buyExchange && o.sellExchange === sellExchange)
     const bp        = liveBuyPrice  ?? opp?.buyPrice  ?? 1
@@ -1018,7 +1020,7 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
       slippagePct:       parseFloat(slippage) || 0.1,
       minNetProfitUsd:   parseFloat(minProfit) || 0.5,
     }
-  }, [symbol, network, buyExchange, sellExchange, amountUsd, slippage, minProfit, liveBuyPrice, liveSellPrice, opps, tradeAccounts, selectedBuyAccountId, selectedSellAccountId])
+  }, [symbol, network, buyExchange, sellExchange, amountUsd, slippage, minProfit, liveBuyPrice, liveSellPrice, opps, tradeAccounts, effectiveBuyAccountId, effectiveSellAccountId])
 
   const handleRunChecks = () => {
     const input = buildInput()
@@ -1225,7 +1227,7 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
                     {topOpps.map(opp => {
                       const isSelected = selectedOpp?.id === opp.id
                       return (
-                        <button key={opp.id} onClick={() => setSelectedOpp(isSelected ? null : opp)}
+                        <button key={opp.id} onClick={() => handleOpportunitySelect(isSelected ? null : opp)}
                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-colors text-left ${
                             isSelected ? 'bg-amber-500/15 border-amber-500/40' : 'bg-muted/50 border-border/50 hover:border-border'
                           }`}
@@ -1286,7 +1288,7 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
                     {buyExchange && (
                       <div className="mt-2">
                         <label htmlFor="buy-live-account" className="text-[10px] text-muted-foreground mb-1 block">Buy Account</label>
-                        <select id="buy-live-account" aria-label="Buy live exchange account" value={selectedBuyAccountId} onChange={e => setSelectedBuyAccountId(e.target.value)}
+                        <select id="buy-live-account" aria-label="Buy live exchange account" value={effectiveBuyAccountId} onChange={e => setSelectedBuyAccountId(e.target.value)}
                           className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50">
                           <option value="">Select account...</option>
                           {tradeAccounts.filter(account => account.exchangeLabel === buyExchange).map(account => <option key={account.id} value={account.id}>{account.label || account.exchangeLabel}</option>)}
@@ -1309,7 +1311,7 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
                     {sellExchange && (
                       <div className="mt-2">
                         <label htmlFor="sell-live-account" className="text-[10px] text-muted-foreground mb-1 block">Sell Account</label>
-                        <select id="sell-live-account" aria-label="Sell live exchange account" value={selectedSellAccountId} onChange={e => setSelectedSellAccountId(e.target.value)}
+                        <select id="sell-live-account" aria-label="Sell live exchange account" value={effectiveSellAccountId} onChange={e => setSelectedSellAccountId(e.target.value)}
                           className="w-full px-3 py-2 bg-muted border border-border text-foreground rounded-lg text-xs focus:outline-none focus:border-amber-500/50">
                           <option value="">Select account...</option>
                           {tradeAccounts.filter(account => account.exchangeLabel === sellExchange).map(account => <option key={account.id} value={account.id}>{account.label || account.exchangeLabel}</option>)}
@@ -1547,7 +1549,7 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
                 opps={opps}
                 lastTrade={lastResult}
                 onSelect={(opp) => {
-                  setSelectedOpp(opp)
+                  handleOpportunitySelect(opp)
                   setManualMode(false)
                   setLastResult(null)
                   setExecutionLog([])

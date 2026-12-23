@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
 type Opportunity = Awaited<ReturnType<typeof scanTraderSniperOpportunities>>[number]
- type Account = Awaited<ReturnType<typeof getBotTradeAccounts>>[number]
+type Account = Awaited<ReturnType<typeof getBotTradeAccounts>>[number]
+type OpportunityFilter = 'all' | 'eligible' | 'review'
+type OpportunitySort = 'net' | 'spread'
 
 const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'ARB', 'SUI', 'AAVE', 'UNI', 'FET', 'SHIB', 'PEPE', 'BONK']
 const NETWORKS = ['TRC20', 'BEP20', 'ERC20', 'SOL', 'Polygon', 'Avalanche', 'BTC', 'XRP', 'ADA']
@@ -63,6 +65,9 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
   const [scanTime, setScanTime] = useState<Date | null>(null)
   const [configOpen, setConfigOpen] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [opportunityFilter, setOpportunityFilter] = useState<OpportunityFilter>('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [opportunitySort, setOpportunitySort] = useState<OpportunitySort>('net')
   const scanInFlight = useRef(false)
 
   const runScan = useCallback(async (allowAutoBuy = false) => {
@@ -97,11 +102,16 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
       .filter(opp => config.preferredCoins.includes(opp.symbol))
       .map(opp => ({ opportunity: opp, checks: isEligible(opp, config, accounts) }))
       .sort((a, b) => Number(b.checks.eligible) - Number(a.checks.eligible) || b.opportunity.netProfit - a.opportunity.netProfit)
-      .slice(0, 20)
+      .slice(0, 40)
   }, [config, opportunities, accounts])
 
   const eligibleCount = visibleOpps.filter(item => item.checks.eligible).length
   const blockedCount = visibleOpps.length - eligibleCount
+  const filteredOpps = useMemo(() => visibleOpps
+    .filter(item => opportunityFilter === 'all' || (opportunityFilter === 'eligible' ? item.checks.eligible : !item.checks.eligible))
+    .filter(item => categoryFilter === 'all' || item.opportunity.category === categoryFilter)
+    .sort((a, b) => opportunitySort === 'net' ? b.opportunity.netProfit - a.opportunity.netProfit : b.opportunity.spread - a.opportunity.spread)
+    .slice(0, 20), [visibleOpps, opportunityFilter, categoryFilter, opportunitySort])
 
   const updateConfig = (patch: Partial<TraderSniperConfig>) => {
     if (config) setConfigOverride({ ...config, ...patch })
@@ -167,7 +177,7 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
         </div>
         <div className="grid grid-cols-2 divide-x divide-border border-t border-border sm:grid-cols-4">
           <div className="flex flex-col gap-1 px-4 py-3 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Matching opportunities</span><span className="font-mono text-lg font-semibold text-foreground">{visibleOpps.length}</span></div>
-          <div className="flex flex-col gap-1 px-4 py-3 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Passed account checks</span><span className="font-mono text-lg font-semibold text-primary">{eligibleCount}</span></div>
+          <div className="flex flex-col gap-1 px-4 py-3 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Ready to review</span><span className="font-mono text-lg font-semibold text-primary">{eligibleCount}</span></div>
           <div className="flex flex-col gap-1 border-t border-border px-4 py-3 sm:border-t-0 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Needs review</span><span className="font-mono text-lg font-semibold text-foreground">{blockedCount}</span></div>
           <div className="flex flex-col gap-1 border-t border-border px-4 py-3 sm:border-t-0 sm:px-5"><span className="text-[11px] font-medium text-muted-foreground">Last scan</span><span className="truncate text-sm font-medium text-foreground">{scanTime ? scanTime.toLocaleTimeString() : opportunities ? 'Snapshot loaded' : 'Not scanned yet'}</span></div>
         </div>
@@ -237,26 +247,46 @@ export function TraderSniperBot({ onTrade }: { onTrade: (opportunity: Opportunit
         </Card>
       )}
 
-      <div className="flex flex-col gap-3">
-        {scanning && !opportunities ? <div role="status" className="flex min-h-36 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading market signals…</div> : visibleOpps.length === 0 ? (
-          <Card className="flex min-h-40 flex-col items-center justify-center gap-2 border-dashed p-6 text-center"><Bot aria-hidden="true" className="size-7 text-primary" /><p className="font-semibold text-foreground">No matching signals</p><p className="max-w-md text-sm text-muted-foreground">Scan the market or adjust your coin and profit filters. Connect and test two live exchanges to enable guarded execution.</p></Card>
-        ) : visibleOpps.map(({ opportunity, checks }) => {
-          const score = Math.max(0, Math.min(100, Math.round(opportunity.netProfit * 20)))
-          return (
+      <section aria-label="Market opportunities" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h3 className="font-semibold text-foreground">Market opportunities</h3><p className="text-xs text-muted-foreground">Ranked by fee-adjusted edge; last-price-only signals are marked higher risk.</p></div>
+          <div className="flex flex-wrap gap-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">Show
+              <select aria-label="Filter opportunities" value={opportunityFilter} onChange={event => setOpportunityFilter(event.target.value as OpportunityFilter)} className="rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-foreground">
+                <option value="all">All signals</option><option value="eligible">Ready to review</option><option value="review">Needs review</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">Category
+              <select aria-label="Filter by category" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-foreground">
+                <option value="all">All categories</option><option value="major">Major</option><option value="alt">Alt</option><option value="defi">DeFi</option><option value="l2">Layer 2</option><option value="ai">AI</option><option value="meme">Meme</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">Rank
+              <select aria-label="Rank opportunities" value={opportunitySort} onChange={event => setOpportunitySort(event.target.value as OpportunitySort)} className="rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-foreground">
+                <option value="net">Net edge</option><option value="spread">Gross spread</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          {scanning && !opportunities ? <div role="status" className="flex min-h-36 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading market signals…</div> : filteredOpps.length === 0 ? (
+            <Card className="flex min-h-40 flex-col items-center justify-center gap-2 border-dashed p-6 text-center"><Bot aria-hidden="true" className="size-7 text-primary" /><p className="font-semibold text-foreground">{visibleOpps.length === 0 ? 'No matching signals' : 'No signals match these filters'}</p><p className="max-w-md text-sm text-muted-foreground">{visibleOpps.length === 0 ? 'Scan the market or adjust your coin and profit filters. Connect and test two live exchanges to enable guarded execution.' : 'Try another category or show all signals.'}</p></Card>
+          ) : filteredOpps.map(({ opportunity, checks }) => (
             <Card key={opportunity.id} className="border-border p-4 transition-colors hover:border-primary/30 sm:p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-bold text-foreground">{opportunity.symbol} / USDT</h3><span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{score} signal score</span><span className="text-xs text-muted-foreground">{opportunity.category}</span></div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="text-muted-foreground">Buy <strong className="text-foreground">{opportunity.buyExchange}</strong></span><ArrowUpRight aria-hidden="true" className="size-4 text-primary" /><span className="text-muted-foreground">Sell <strong className="text-foreground">{opportunity.sellExchange}</strong></span></div>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Spread <strong className="font-mono text-foreground">{opportunity.spread.toFixed(3)}%</strong></span><span>Indicative net <strong className="font-mono text-foreground">{opportunity.netProfit.toFixed(3)}%</strong></span><span>Size estimate <strong className="font-mono text-foreground">${(config.tradeAmountUsd * opportunity.netProfit / 100).toFixed(2)}</strong></span></div>
+                  <div className="flex flex-wrap items-center gap-2"><h4 className="text-base font-bold text-foreground">{opportunity.symbol} / USDT</h4><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${opportunity.risk === 'Low' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{opportunity.risk} risk</span><span className="text-xs text-muted-foreground">{opportunity.category}</span></div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="text-muted-foreground">Buy <strong className="text-foreground">{opportunity.buyExchange}</strong> <span className="font-mono text-foreground">${opportunity.buyPrice.toPrecision(6)}</span></span><ArrowUpRight aria-hidden="true" className="size-4 text-primary" /><span className="text-muted-foreground">Sell <strong className="text-foreground">{opportunity.sellExchange}</strong> <span className="font-mono text-foreground">${opportunity.sellPrice.toPrecision(6)}</span></span></div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Spread <strong className="font-mono text-foreground">{opportunity.spread.toFixed(3)}%</strong></span><span>Taker fees est. <strong className="font-mono text-foreground">{opportunity.tradeFeePct.toFixed(2)}%</strong></span><span>After fees est. <strong className="font-mono text-foreground">{opportunity.netProfit.toFixed(3)}% · ${(config.tradeAmountUsd * opportunity.netProfit / 100).toFixed(2)}</strong></span></div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>{opportunity.priceBasis === 'bid-ask' ? 'Executable bid/ask quotes' : 'Last-price approximation · higher execution risk'}</span><span>{opportunity.quoteAgeSeconds == null ? 'Exchange quote time unavailable' : `Quote age ${opportunity.quoteAgeSeconds.toFixed(1)}s`}</span><span>Trading fees only; excludes withdrawal/network costs</span><span>Order-book depth/volume unavailable; verify before execution</span></div>
                   <div className="mt-3 flex items-start gap-2 text-xs">{checks.eligible ? <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" /> : <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}<span className={checks.eligible ? 'text-primary' : 'text-muted-foreground'}>{checks.eligible ? `Account checks pass · ${checks.network} · ~${checks.transferTime} min` : checks.blockers.join(' · ')}</span></div>
                 </div>
                 <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end"><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Clock3 aria-hidden="true" className="size-3.5" />{new Date(opportunity.detectedAt).toLocaleTimeString()}</span><Button disabled={!checks.eligible} onClick={() => onTrade(opportunity, config.tradeAmountUsd)}>Review trade<ArrowUpRight data-icon="inline-end" /></Button></div>
               </div>
             </Card>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

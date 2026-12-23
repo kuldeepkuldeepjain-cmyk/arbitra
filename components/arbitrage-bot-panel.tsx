@@ -1456,7 +1456,7 @@ export function ArbitrageBotPanel({ initialOpportunity, initialAmountUsd }: {
                   </div>
                   <div className="text-right">
                     <p className="text-green-700 font-bold">+{selectedOpp.netProfit.toFixed(2)}%</p>
-                    <p className="text-[10px] text-muted-foreground">net profit</p>
+                    <p className="text-[10px] text-muted-foreground">after trading fees</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2">

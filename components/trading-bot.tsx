@@ -54,11 +54,11 @@ const OPPORTUNITY_TYPES = [
     id: 'grid',
     name: 'Grid Bot',
     icon: Grid2x2,
-    color: 'text-cyan-700',
-    bg: 'bg-cyan-500/10',
-    border: 'border-cyan-500/20',
+    color: 'text-primary',
+    bg: 'bg-primary/10',
+    border: 'border-primary/20',
     badge: 'Hot',
-    badgeColor: 'bg-cyan-500/20 text-cyan-700 border-cyan-500/30',
+    badgeColor: 'bg-primary/20 text-primary border-primary/30',
     description: 'Place a grid of buy/sell orders across a price range. Profit from sideways markets automatically.',
     features: ['Range-bound profits', 'Buy low sell high grid', 'Works 24/7', 'No prediction needed'],
     risk: 'Low–Med',
@@ -189,11 +189,11 @@ const OPPORTUNITY_TYPES = [
     id: 'meta-trader',
     name: 'MT4/MT5 Forex Bot',
     icon: Cpu,
-    color: 'text-blue-700',
-    bg: 'bg-blue-500/10',
-    border: 'border-blue-500/20',
+    color: 'text-primary',
+    bg: 'bg-primary/10',
+    border: 'border-primary/20',
     badge: 'Bot 3',
-    badgeColor: 'bg-blue-500/20 text-blue-700 border-blue-500/30',
+    badgeColor: 'bg-primary/20 text-primary border-primary/30',
     description: 'Automate MetaTrader 4 & 5 forex, metals and index pairs with 7 proven, battle-tested strategies bridged via EA-compatible signals.',
     features: [
       'MetaTrader 4 & 5 bridges',
@@ -569,7 +569,7 @@ function RiskBadge({ risk }: { risk: string }) {
   const map: Record<string, string> = {
     'Low':       'bg-green-500/10 text-green-700 border-green-500/20',
     'Very Low':  'bg-teal-500/10 text-teal-700 border-teal-500/20',
-    'Low–Med':   'bg-cyan-500/10 text-cyan-700 border-cyan-500/20',
+    'Low–Med':   'bg-primary/10 text-primary border-primary/20',
     'Medium':    'bg-amber-500/10 text-amber-700 border-amber-500/20',
     'Med–High':  'bg-orange-500/10 text-orange-700 border-orange-500/20',
     'Medium–High':'bg-orange-500/10 text-orange-700 border-orange-500/20',
@@ -743,11 +743,11 @@ function GoldSilverBotModal({
                       </div>
                       <div className="bg-card rounded-lg p-1.5 text-center">
                         <p className="text-muted-foreground text-[9px] uppercase">Win Rate</p>
-                        <p className="text-cyan-700 font-bold text-[11px]">{strat.stats.winRate}</p>
+                        <p className="text-primary font-bold text-[11px]">{strat.stats.winRate}</p>
                       </div>
                       <div className="bg-card rounded-lg p-1.5 text-center">
                         <p className="text-muted-foreground text-[9px] uppercase">Risk</p>
-                        <p className={`font-bold text-[11px] ${strat.stats.risk === 'Low' ? 'text-green-700' : strat.stats.risk === 'Medium' ? 'text-amber-700' : 'text-cyan-700'}`}>{strat.stats.risk}</p>
+                        <p className={`font-bold text-[11px] ${strat.stats.risk === 'Low' ? 'text-green-700' : strat.stats.risk === 'Medium' ? 'text-amber-700' : 'text-primary'}`}>{strat.stats.risk}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 p-2 bg-yellow-500/5 border border-yellow-500/15 rounded-lg">
@@ -1011,8 +1011,8 @@ function MetaTraderBotModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
-              <Cpu className="w-5 h-5 text-blue-700" />
+            <div className="p-2 rounded-lg bg-primary/10 border border-primary/20">
+              <Cpu className="w-5 h-5 text-primary" />
             </div>
             <div>
               <h2 className="text-foreground font-bold text-lg">MT4/MT5 Forex Trading Bot</h2>
@@ -1031,7 +1031,7 @@ function MetaTraderBotModal({
           {(['strategies', 'custom'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                tab === t ? 'bg-blue-500/15 border border-blue-500/30 text-blue-700' : 'text-muted-foreground hover:text-foreground'
+                tab === t ? 'bg-primary/15 border border-primary/30 text-primary' : 'text-muted-foreground hover:text-foreground'
               }`}>
               {t === 'strategies' ? 'Choose Strategy' : 'Configure Bot'}
             </button>
@@ -1045,12 +1045,12 @@ function MetaTraderBotModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {META_TRADER_STRATEGIES.map(strat => (
                 <Card key={strat.id}
-                  className={`border cursor-pointer transition-all hover:border-blue-500/40 bg-background/60 overflow-hidden ${
-                    selectedStrategy?.id === strat.id ? 'border-blue-500/50' : 'border-border'
+                  className={`border cursor-pointer transition-all hover:border-primary/40 bg-background/60 overflow-hidden ${
+                    selectedStrategy?.id === strat.id ? 'border-primary/50' : 'border-border'
                   }`}
                   onClick={() => applyStrategy(strat)}
                 >
-                  {strat.popular && <div className="h-0.5 bg-gradient-to-r from-blue-500 to-cyan-400" />}
+                  {strat.popular && <div className="h-0.5 bg-gradient-to-r from-primary to-brand-accent" />}
                   <div className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2.5">
@@ -1060,7 +1060,7 @@ function MetaTraderBotModal({
                         <div>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <p className="text-foreground font-bold text-sm leading-tight">{strat.name}</p>
-                            {strat.popular && <Star className="w-3 h-3 text-blue-700 fill-blue-400 shrink-0" />}
+                            {strat.popular && <Star className="w-3 h-3 text-primary fill-primary shrink-0" />}
                           </div>
                           <p className="text-muted-foreground text-[10px] mt-0.5">{strat.pair} • {strat.platformLabel}</p>
                         </div>
@@ -1077,16 +1077,16 @@ function MetaTraderBotModal({
                       </div>
                       <div className="bg-card rounded-lg p-1.5 text-center">
                         <p className="text-muted-foreground text-[9px] uppercase">Win Rate</p>
-                        <p className="text-cyan-700 font-bold text-[11px]">{strat.stats.winRate}</p>
+                        <p className="text-primary font-bold text-[11px]">{strat.stats.winRate}</p>
                       </div>
                       <div className="bg-card rounded-lg p-1.5 text-center">
                         <p className="text-muted-foreground text-[9px] uppercase">Risk</p>
-                        <p className={`font-bold text-[11px] ${strat.stats.risk === 'Low' ? 'text-green-700' : strat.stats.risk === 'Medium' ? 'text-amber-700' : 'text-cyan-700'}`}>{strat.stats.risk}</p>
+                        <p className={`font-bold text-[11px] ${strat.stats.risk === 'Low' ? 'text-green-700' : strat.stats.risk === 'Medium' ? 'text-amber-700' : 'text-primary'}`}>{strat.stats.risk}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 p-2 bg-blue-500/5 border border-blue-500/15 rounded-lg">
-                      <Star className="w-3 h-3 text-blue-700 shrink-0" />
-                      <p className="text-blue-700/80 text-[10px]">{strat.highlight}</p>
+                    <div className="flex items-center gap-1.5 p-2 bg-primary/5 border border-primary/15 rounded-lg">
+                      <Star className="w-3 h-3 text-primary shrink-0" />
+                      <p className="text-primary/80 text-[10px]">{strat.highlight}</p>
                     </div>
                     <div className="flex flex-wrap gap-1 mt-2.5">
                       {strat.tags.map(tag => (
@@ -1097,7 +1097,7 @@ function MetaTraderBotModal({
                   <div className="px-4 pb-4 flex gap-2">
                     <button
                       onClick={e => { e.stopPropagation(); applyStrategy(strat) }}
-                      className="flex-1 py-2 rounded-lg bg-blue-500/10 border border-blue-500/25 text-blue-700 text-xs font-bold hover:bg-blue-500/20 transition-colors"
+                      className="flex-1 py-2 rounded-lg bg-primary/10 border border-primary/25 text-primary text-xs font-bold hover:bg-primary/20 transition-colors"
                     >
                       Deploy This Strategy
                     </button>
@@ -1120,10 +1120,10 @@ function MetaTraderBotModal({
           <form onSubmit={handleSubmit}>
             <div className="px-6 py-5 space-y-4 max-h-[65vh] overflow-y-auto">
               {selectedStrategy && (
-                <div className="flex items-center gap-3 p-3 bg-blue-500/5 border border-blue-500/20 rounded-xl">
+                <div className="flex items-center gap-3 p-3 bg-primary/5 border border-primary/20 rounded-xl">
                   <span className="text-2xl">{selectedStrategy.icon}</span>
                   <div>
-                    <p className="text-blue-700 font-bold text-sm">{selectedStrategy.name}</p>
+                    <p className="text-primary font-bold text-sm">{selectedStrategy.name}</p>
                     <p className="text-muted-foreground text-xs">{selectedStrategy.strategy} • {selectedStrategy.stats.monthly} est. monthly</p>
                   </div>
                   <button type="button" onClick={() => setSelectedStrategy(null)}
@@ -1137,7 +1137,7 @@ function MetaTraderBotModal({
                 <label className="text-muted-foreground text-xs font-medium mb-1.5 block">Bot Name</label>
                 <input type="text" value={botName} onChange={e => setBotName(e.target.value)}
                   placeholder={`${customPair.split('/')[0]} MT Bot`}
-                  className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-blue-500/50 transition-colors" />
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-primary/50 transition-colors" />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
@@ -1147,7 +1147,7 @@ function MetaTraderBotModal({
                     {FOREX_PAIRS.map(p => (
                       <button key={p.symbol} type="button" onClick={() => setCustomPair(p.symbol)}
                         className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-all text-center ${
-                          customPair === p.symbol ? 'bg-blue-500/20 border-blue-500/40 text-blue-700' : 'border-border text-muted-foreground hover:border-border'
+                          customPair === p.symbol ? 'bg-primary/20 border-primary/40 text-primary' : 'border-border text-muted-foreground hover:border-border'
                         }`}>
                         <span className="block font-bold">{p.base}</span>
                         <span className="block text-muted-foreground text-[10px]">{p.symbol}</span>
@@ -1158,14 +1158,14 @@ function MetaTraderBotModal({
                 <div>
                   <label className="text-muted-foreground text-xs font-medium mb-1.5 block">MetaTrader Platform</label>
                   <select value={platform} onChange={e => { setPlatform(e.target.value); setAccountId(null) }}
-                    className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground text-sm focus:outline-none focus:border-blue-500/50 mb-2">
+                    className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground text-sm focus:outline-none focus:border-primary/50 mb-2">
                     {META_TRADER_PLATFORMS.map(p => (
                       <option key={p} value={p}>{p === 'mt5' ? 'MetaTrader 5 (MT5)' : 'MetaTrader 4 (MT4)'}</option>
                     ))}
                   </select>
                   <label className="text-muted-foreground text-xs font-medium mb-1.5 block">Broker Account</label>
                   <select value={accountId ?? ''} onChange={e => setAccountId(e.target.value ? parseInt(e.target.value) : null)}
-                    className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground text-sm focus:outline-none focus:border-blue-500/50">
+                    className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground text-sm focus:outline-none focus:border-primary/50">
                     <option value="">Simulation (no API)</option>
                     {filteredAccounts.map(a => (
                       <option key={a.id} value={a.id}>{a.label ?? a.exchange}</option>
@@ -1173,9 +1173,9 @@ function MetaTraderBotModal({
                   </select>
                   {filteredAccounts.length === 0 && (
                     <button type="button" onClick={() => setShowConnectWizard(true)}
-                      className="w-full mt-2 flex items-center gap-2 text-left p-2.5 rounded-lg bg-blue-500/5 border border-blue-500/20 hover:bg-blue-500/10 transition-colors">
-                      <Plug className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                      <span className="text-blue-700 text-xs font-semibold">No {platform.toUpperCase()} account connected — connect one now</span>
+                      className="w-full mt-2 flex items-center gap-2 text-left p-2.5 rounded-lg bg-primary/5 border border-primary/20 hover:bg-primary/10 transition-colors">
+                      <Plug className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="text-primary text-xs font-semibold">No {platform.toUpperCase()} account connected — connect one now</span>
                     </button>
                   )}
                 </div>
@@ -1197,12 +1197,12 @@ function MetaTraderBotModal({
                     <div key={field.key}>
                       <label className="text-muted-foreground text-xs font-medium mb-1.5 flex items-center justify-between">
                         {field.label}
-                        <span className="text-blue-700 font-bold">{field.fmt(cfg[field.key as keyof DcaConfig] as number)}</span>
+                        <span className="text-primary font-bold">{field.fmt(cfg[field.key as keyof DcaConfig] as number)}</span>
                       </label>
                       <input type="range" min={field.min} max={field.max} step={field.step}
                         value={cfg[field.key as keyof DcaConfig] as number}
                         onChange={e => setCfg(c => ({ ...c, [field.key]: parseFloat(e.target.value) }))}
-                        className="w-full accent-blue-400" />
+                        className="w-full accent-primary" />
                     </div>
                   ))}
                 </div>
@@ -1212,7 +1212,7 @@ function MetaTraderBotModal({
                     {['1h', '4h', '1d', 'manual'].map(iv => (
                       <button key={iv} type="button" onClick={() => setCfg(c => ({ ...c, interval: iv }))}
                         className={`flex-1 py-2 rounded-lg text-xs font-semibold border transition-all ${
-                          cfg.interval === iv ? 'bg-muted border-blue-500/40 text-blue-700' : 'border-border text-muted-foreground hover:border-border'
+                          cfg.interval === iv ? 'bg-muted border-primary/40 text-primary' : 'border-border text-muted-foreground hover:border-border'
                         }`}>
                         {iv === 'manual' ? 'Manual' : iv}
                       </button>
@@ -1229,7 +1229,7 @@ function MetaTraderBotModal({
                 </div>
                 <div className="text-center border-x border-border">
                   <p className="text-muted-foreground text-xs">Safety Orders</p>
-                  <p className="text-blue-700 font-bold text-lg">{cfg.maxSafetyOrders}</p>
+                  <p className="text-primary font-bold text-lg">{cfg.maxSafetyOrders}</p>
                 </div>
                 <div className="text-center">
                   <p className="text-muted-foreground text-xs">Target Profit/Cycle</p>
@@ -1238,12 +1238,12 @@ function MetaTraderBotModal({
               </div>
 
               {/* Info notice */}
-              <div className="flex items-start gap-2.5 bg-blue-500/5 border border-blue-500/20 rounded-xl px-4 py-3">
-                <Shield className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
-                <p className="text-blue-700/80 text-xs leading-relaxed">
+              <div className="flex items-start gap-2.5 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
+                <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <p className="text-primary/80 text-xs leading-relaxed">
                   MT4/MT5 bots execute via an EA-compatible signal bridge to your broker terminal, since MetaTrader has no
                   public REST API. {filteredAccounts.length === 0 ? (
-                    <>Use the <button type="button" onClick={() => setShowConnectWizard(true)} className="underline font-semibold hover:text-blue-700">step-by-step connect wizard</button> to link your broker account and enable Algo Trading before going live.</>
+                    <>Use the <button type="button" onClick={() => setShowConnectWizard(true)} className="underline font-semibold hover:text-primary">step-by-step connect wizard</button> to link your broker account and enable Algo Trading before going live.</>
                   ) : (
                     <>Make sure your terminal is open and Algo Trading is enabled — bots can&apos;t signal a closed terminal.</>
                   )}
@@ -1263,7 +1263,7 @@ function MetaTraderBotModal({
                 Cancel
               </Button>
               <Button type="submit" disabled={saving || !accountId || !liveAccounts.some(account => account.id === accountId)}
-                className="flex-1 bg-blue-500 hover:bg-blue-400 text-foreground font-bold gap-2 disabled:cursor-not-allowed disabled:opacity-50">
+                className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 disabled:cursor-not-allowed disabled:opacity-50">
                 <Cpu className="w-4 h-4" />
                 {saving ? 'Deploying...' : 'Deploy Live Forex Bot'}
               </Button>
@@ -1378,7 +1378,7 @@ function CreateBotModal({
                   <button key={mt} type="button" onClick={() => setMarketType(mt)}
                     className={`py-2.5 px-4 rounded-lg text-sm font-semibold border transition-all ${
                       marketType === mt
-                        ? mt === 'spot' ? 'bg-blue-600 border-blue-500 text-foreground' : 'bg-orange-600 border-orange-500 text-foreground'
+                        ? mt === 'spot' ? 'bg-primary border-primary text-primary-foreground' : 'bg-orange-600 border-orange-500 text-foreground'
                         : 'border-border text-muted-foreground hover:border-border'
                     }`}>
                     {mt === 'spot' ? 'Spot Trading' : 'Futures Trading'}
@@ -1564,7 +1564,7 @@ function BotCard({ bot, onRefresh, onToast }: {
     }`}>
       {/* Active indicator bar */}
       {bot.status === 'active' && (
-        <div className="h-0.5 bg-gradient-to-r from-green-500 via-cyan-500 to-green-500 animate-pulse" />
+        <div className="h-0.5 bg-gradient-to-r from-green-500 via-primary to-green-500 animate-pulse" />
       )}
 
       {/* Header */}
@@ -1580,7 +1580,7 @@ function BotCard({ bot, onRefresh, onToast }: {
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <span className="text-muted-foreground text-xs font-mono">{bot.symbol}</span>
               <span className={`text-xs px-2 py-0.5 rounded font-bold ${
-                bot.marketType === 'futures' ? 'bg-orange-500/15 text-orange-700' : 'bg-blue-500/15 text-blue-700'
+                bot.marketType === 'futures' ? 'bg-orange-500/15 text-orange-700' : 'bg-primary/15 text-primary'
               }`}>
                 {bot.marketType === 'futures' ? `FUTURES ${cfg.leverage ?? 1}x` : 'SPOT'}
               </span>
@@ -1600,7 +1600,7 @@ function BotCard({ bot, onRefresh, onToast }: {
           <p className="text-foreground font-bold text-sm font-mono">${totalInvested.toFixed(2)}</p>
           {maxInvestment > 0 && (
             <div className="mt-1.5 h-1 bg-muted rounded-full overflow-hidden">
-              <div className="h-full bg-cyan-500 rounded-full transition-all" style={{ width: `${investedPct}%` }} />
+              <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${investedPct}%` }} />
             </div>
           )}
           <p className="text-muted-foreground text-[10px] mt-0.5">{investedPct.toFixed(0)}% of ${maxInvestment} max</p>
@@ -1660,7 +1660,7 @@ function BotCard({ bot, onRefresh, onToast }: {
               <TrendingDown className="w-3 h-3" /> Safety Order
             </Button>
             <Button size="sm" onClick={() => act(() => simulateTakeProfit(bot.id), 'Take-profit executed')} disabled={acting}
-              className="h-8 px-3 text-xs bg-blue-700 hover:bg-blue-600 text-foreground gap-1.5 font-bold">
+              className="h-8 px-3 text-xs bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 font-bold">
               <TrendingUp className="w-3 h-3" /> Take Profit
             </Button>
             <Button size="sm" onClick={() => act(() => stopBot(bot.id, 'pause'), 'Bot paused')} disabled={acting} variant="ghost"
@@ -1709,9 +1709,9 @@ function BotCard({ bot, onRefresh, onToast }: {
                       <td className="px-4 py-2.5">
                         <span className="flex items-center gap-1">
                           {o.orderType === 'buy' ? <ArrowDownCircle className="w-3.5 h-3.5 text-green-700" /> :
-                           o.orderType === 'take_profit' ? <ArrowUpCircle className="w-3.5 h-3.5 text-blue-700" /> :
+                           o.orderType === 'take_profit' ? <ArrowUpCircle className="w-3.5 h-3.5 text-primary" /> :
                            <ArrowUpCircle className="w-3.5 h-3.5 text-red-700" />}
-                          <span className={`font-semibold capitalize ${o.orderType === 'buy' ? 'text-green-700' : o.orderType === 'take_profit' ? 'text-blue-700' : 'text-red-700'}`}>
+                          <span className={`font-semibold capitalize ${o.orderType === 'buy' ? 'text-green-700' : o.orderType === 'take_profit' ? 'text-primary' : 'text-red-700'}`}>
                             {o.orderType.replace('_', ' ')}
                           </span>
                         </span>
@@ -1841,7 +1841,7 @@ function OpportunitiesPanel({ onLaunchBot }: { onLaunchBot: (id: string) => void
                     </Button>
                   ) : opp.id === 'meta-trader' ? (
                     <Button onClick={e => { e.stopPropagation(); onLaunchBot('meta-trader') }}
-                      className="w-full bg-blue-500 hover:bg-blue-400 text-foreground font-bold gap-2 mt-2">
+                      className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 mt-2">
                       <Cpu className="w-4 h-4" /> Launch MT4/MT5 Bot
                     </Button>
                   ) : (
@@ -1924,7 +1924,7 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
                 </div>
                 <div className="bg-muted/60 rounded-lg p-2 text-center">
                   <p className="text-muted-foreground text-[9px] uppercase tracking-wide">Win Rate</p>
-                  <p className="text-cyan-700 font-bold text-xs mt-0.5">{strat.stats.winRate}</p>
+                  <p className="text-primary font-bold text-xs mt-0.5">{strat.stats.winRate}</p>
                 </div>
                 <div className="bg-muted/60 rounded-lg p-2 text-center">
                   <p className="text-muted-foreground text-[9px] uppercase tracking-wide">Risk</p>
@@ -2011,7 +2011,7 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-700">{strat.stats.monthly}</span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-700">{strat.stats.winRate} WR</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary">{strat.stats.winRate} WR</span>
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">{strat.stats.risk}</span>
                   </div>
                   <button
@@ -2033,13 +2033,13 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-foreground font-bold text-base flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-blue-700" />
+              <Cpu className="w-4 h-4 text-primary" />
               MT4/MT5 Forex Strategies
             </h3>
             <p className="text-muted-foreground text-sm mt-1">Choose a proven setup, connect a live MT4/MT5 bridge, then deploy with guided risk controls.</p>
           </div>
           <Button onClick={onLaunchMetaTrader}
-            className="bg-blue-500 hover:bg-blue-400 text-foreground font-bold gap-2 text-sm h-9">
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 text-sm h-9">
             <Plus className="w-3.5 h-3.5" /> Open Bot Builder
           </Button>
         </div>
@@ -2049,8 +2049,8 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
             ['2', 'Connect your bridge', 'Use a verified live MT4/MT5 account with the EA attached.'],
             ['3', 'Deploy live', 'Set capital and protection rules, then send the bot live.'],
           ].map(([step, title, detail]) => (
-            <div key={step} className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3">
-              <div className="mb-2 flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500/15 text-xs font-bold text-blue-700">{step}</span><span className="text-xs font-bold text-foreground">{title}</span></div>
+            <div key={step} className="rounded-xl border border-primary/15 bg-primary/[0.04] p-3">
+              <div className="mb-2 flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">{step}</span><span className="text-xs font-bold text-foreground">{title}</span></div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">{detail}</p>
             </div>
           ))}
@@ -2058,9 +2058,9 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {META_TRADER_STRATEGIES.map(strat => (
             <Card key={strat.id}
-              className="bg-background/60 border-border hover:border-blue-500/30 transition-all overflow-hidden cursor-pointer"
+              className="bg-background/60 border-border hover:border-primary/30 transition-all overflow-hidden cursor-pointer"
               onClick={onLaunchMetaTrader}>
-              {strat.popular && <div className="h-0.5 bg-gradient-to-r from-blue-500 to-cyan-400" />}
+              {strat.popular && <div className="h-0.5 bg-gradient-to-r from-primary to-brand-accent" />}
               <div className="p-4">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center text-sm shrink-0">
@@ -2075,12 +2075,12 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-700">{strat.stats.monthly}</span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-700">{strat.stats.winRate} WR</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary">{strat.stats.winRate} WR</span>
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">{strat.stats.risk}</span>
                   </div>
                   <button
                     onClick={e => { e.stopPropagation(); setExplain({ id: strat.id, name: strat.name, icon: <span>{strat.icon}</span>, stats: strat.stats }) }}
-                    className="p-1 rounded-md text-muted-foreground hover:text-blue-700 hover:bg-muted transition-colors shrink-0"
+                    className="p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition-colors shrink-0"
                     aria-label={`Learn how ${strat.name} works`}
                   >
                     <BookOpen className="w-3.5 h-3.5" />
@@ -2165,7 +2165,7 @@ function OverviewPanel({ bots, onNewBot, onGoTab }: {
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-foreground font-bold text-sm">Active Bots</p>
-            <button onClick={() => onGoTab('bots')} className="text-cyan-700 text-xs hover:underline flex items-center gap-1">
+            <button onClick={() => onGoTab('bots')} className="text-primary text-xs hover:underline flex items-center gap-1">
               View all <ChevronRight className="w-3 h-3" />
             </button>
           </div>
@@ -2197,7 +2197,7 @@ function OverviewPanel({ bots, onNewBot, onGoTab }: {
       {/* Info notice */}
       <Card className="bg-card/50 border-border px-5 py-4">
         <div className="flex items-start gap-3">
-          <Shield className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+          <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
           <div>
             <p className="text-foreground text-sm font-semibold">Connect Exchange API for Live Trading</p>
             <p className="text-muted-foreground text-xs mt-1 leading-relaxed">
@@ -2287,7 +2287,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
         <div className="relative mt-5 grid grid-cols-2 gap-2 border-t border-border/80 pt-4 sm:grid-cols-4">
           <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Bots deployed</p><p className="mt-1 text-lg font-bold text-foreground">{bots.length}</p></div>
           <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Active now</p><p className="mt-1 text-lg font-bold text-emerald-700">{bots.filter(bot => bot.status === 'active').length}</p></div>
-          <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Strategies</p><p className="mt-1 text-lg font-bold text-cyan-700">{OPPORTUNITY_TYPES.length}</p></div>
+          <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Strategies</p><p className="mt-1 text-lg font-bold text-primary">{OPPORTUNITY_TYPES.length}</p></div>
           <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Capital deployed</p><p className="mt-1 text-lg font-bold text-foreground">${bots.reduce((sum, bot) => sum + parseFloat(String(bot.totalInvested || 0)), 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}</p></div>
         </div>
       </section>

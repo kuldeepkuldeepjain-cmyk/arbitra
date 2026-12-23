@@ -228,7 +228,7 @@ export function AutoTradePlatform() {
   const statusColors: Record<string, string> = {
     active: 'bg-green-500/20 text-green-700 border-green-500/30',
     paused: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30',
-    completed: 'bg-blue-500/20 text-blue-700 border-blue-500/30',
+    completed: 'bg-primary/20 text-primary border-primary/30',
   }
 
   const displayLogs = showAllLogs ? logs : logs.slice(0, 7)
@@ -299,8 +299,8 @@ export function AutoTradePlatform() {
           value={`$${principal.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
           sub="Initial investment"
           icon={DollarSign}
-          color="text-blue-700"
-          accent="bg-blue-500/10"
+          color="text-primary"
+          accent="bg-primary/10"
         />
         <StatCard
           label="Total Net Profit"
@@ -323,8 +323,8 @@ export function AutoTradePlatform() {
           value={`+$${dailyNet.toFixed(2)}`}
           sub={`$${dailyGross.toFixed(2)} gross / $${dailyFee.toFixed(2)} fee`}
           icon={Calendar}
-          color="text-cyan-700"
-          accent="bg-cyan-500/10"
+          color="text-primary"
+          accent="bg-primary/10"
         />
       </div>
 

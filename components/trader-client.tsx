@@ -97,7 +97,7 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
 const NETWORK_META: Record<Network, { color: string; bg: string; border: string; chain: string }> = {
   TRC20: { color: 'text-red-700', bg: 'bg-red-500/10', border: 'border-red-500/30', chain: 'TRON Network' },
   BEP20: { color: 'text-yellow-700', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', chain: 'BNB Smart Chain' },
-  ERC20: { color: 'text-blue-700', bg: 'bg-blue-500/10', border: 'border-blue-500/30', chain: 'Ethereum Network' },
+  ERC20: { color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30', chain: 'Ethereum Network' },
 }
 
 const STATUS_META = {
@@ -427,7 +427,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
       </header>
 
       {paperOnly && (
-        <div role="status" className="border-b border-blue-500/20 bg-blue-500/5 px-4 py-2.5 text-sm text-blue-700">
+        <div role="status" className="border-b border-primary/20 bg-primary/5 px-4 py-2.5 text-sm text-primary">
           Paper-only preview: this account and its trades use the isolated test database. No exchange orders or transfers can be sent.
         </div>
       )}

@@ -59,14 +59,14 @@ export function MetaTraderBridgeManager() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-foreground font-bold text-base sm:text-lg flex items-center gap-2">
-            <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-blue-700" />
+            <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
             MetaTrader 4 & 5 Bridge
           </h2>
           <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 hidden sm:block">Connect a broker account to run the MT4/MT5 Forex Bot</p>
         </div>
         <Button
           onClick={() => setShowWizard(true)}
-          className="bg-blue-500 hover:bg-blue-400 text-foreground font-semibold gap-1.5 text-xs sm:text-sm shrink-0 px-3 sm:px-4"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 text-xs sm:text-sm shrink-0 px-3 sm:px-4"
         >
           <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           Connect MT4/MT5
@@ -85,7 +85,7 @@ export function MetaTraderBridgeManager() {
           <WifiOff className="w-12 h-12 text-foreground mx-auto mb-3" />
           <p className="text-muted-foreground font-semibold text-base">No MetaTrader accounts connected</p>
           <p className="text-muted-foreground text-sm mt-1">Connect a broker account to run forex, metals and index strategies with the MT4/MT5 bot.</p>
-          <Button onClick={() => setShowWizard(true)} className="mt-4 bg-blue-500 hover:bg-blue-400 text-foreground font-semibold gap-2">
+          <Button onClick={() => setShowWizard(true)} className="mt-4 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2">
             <Plus className="w-4 h-4" /> Connect MT4/MT5 Account
           </Button>
         </Card>
@@ -100,8 +100,8 @@ export function MetaTraderBridgeManager() {
               <Card key={acc.id} className="bg-card border-border p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center border border-blue-500/20 bg-blue-500/10">
-                      <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-blue-700" />
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center border border-primary/20 bg-primary/10">
+                      <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -110,7 +110,7 @@ export function MetaTraderBridgeManager() {
                           {acc.exchange}
                         </span>
                         <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-semibold border ${
-                          isLive ? 'border-amber-500/30 bg-amber-500/10 text-amber-700' : 'border-blue-500/30 bg-blue-500/10 text-blue-700'
+                          isLive ? 'border-amber-500/30 bg-amber-500/10 text-amber-700' : 'border-primary/30 bg-primary/10 text-primary'
                         }`}>
                           {isLive ? <Zap className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                           {isLive ? 'Live' : 'Monitor Only'}
@@ -185,7 +185,7 @@ export function MetaTraderBridgeManager() {
 
       {/* Guidance note */}
       <div className="flex items-start gap-3 p-3 sm:p-4 rounded-xl bg-muted/50 border border-border">
-        <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-blue-700 flex-shrink-0 mt-0.5" />
+        <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-primary flex-shrink-0 mt-0.5" />
         <div className="min-w-0">
           <p className="text-foreground text-sm font-semibold">How MetaTrader Bridging Works</p>
           <p className="text-muted-foreground text-xs mt-0.5 leading-relaxed">

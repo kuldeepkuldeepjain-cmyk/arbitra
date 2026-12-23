@@ -126,6 +126,59 @@ html {
   --sidebar-ring: var(--brand-primary);
 }
 
+body:has([data-trader-dashboard]),
+[data-trader-dashboard] {
+  --brand-primary: #0f7554;
+  --brand-strong: #14231d;
+  --brand-accent: #6f9678;
+  --hero-background: var(--brand-strong);
+  --hero-surface: color-mix(in srgb, var(--brand-strong) 78%, var(--brand-primary));
+  --hero-foreground: #ffffff;
+  --hero-muted: color-mix(in srgb, var(--hero-foreground) 72%, transparent);
+  --hero-accent: var(--brand-primary);
+  --hero-line: color-mix(in srgb, var(--hero-foreground) 16%, transparent);
+  --background: #f3f6f3;
+  --foreground: var(--brand-strong);
+  --card: #ffffff;
+  --card-foreground: var(--brand-strong);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-strong);
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, var(--brand-primary) 8%, #ffffff);
+  --secondary-foreground: var(--brand-strong);
+  --muted: color-mix(in srgb, var(--brand-strong) 5%, #ffffff);
+  --muted-foreground: color-mix(in srgb, var(--brand-strong) 62%, #ffffff);
+  --accent: color-mix(in srgb, var(--brand-accent) 12%, #ffffff);
+  --accent-foreground: var(--brand-strong);
+  --border: color-mix(in srgb, var(--brand-strong) 14%, transparent);
+  --input: color-mix(in srgb, var(--brand-strong) 20%, transparent);
+  --ring: var(--brand-primary);
+  --chart-1: var(--brand-strong);
+  --chart-2: var(--brand-primary);
+  --chart-3: var(--brand-accent);
+  --chart-4: color-mix(in srgb, var(--brand-primary) 52%, #ffffff);
+  --chart-5: color-mix(in srgb, var(--brand-strong) 16%, #ffffff);
+  --arb-bg: var(--background);
+  --arb-card: var(--card);
+  --arb-cyan: var(--brand-primary);
+  --arb-gold: var(--brand-accent);
+  --arb-signal: var(--brand-primary);
+  --arb-navy: var(--brand-strong);
+  --arb-line: color-mix(in srgb, var(--brand-strong) 14%, transparent);
+  --arb-surface: var(--card);
+  --arb-surface-2: color-mix(in srgb, var(--brand-strong) 4%, var(--background));
+  --arb-ink: var(--brand-strong);
+  --arb-soft-ink: color-mix(in srgb, var(--brand-strong) 62%, #ffffff);
+  --arb-focus: var(--brand-primary);
+}
+
+body:has([data-trader-dashboard]) ::selection,
+[data-trader-dashboard] ::selection {
+  background: color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  color: var(--foreground);
+}
+
 .auth-login-theme {
   --background: #07101e;
   --foreground: #f3f7fc;

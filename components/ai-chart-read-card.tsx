@@ -220,7 +220,7 @@ export function AiChartReadCard({
     }
   }
 
-  const timeframeLabel = timeframe === '1d' ? 'daily' : timeframe
+  const timeframeLabel = timeframe === '1d' ? 'daily' : timeframe === '1w' ? 'weekly' : timeframe
 
   return (
     <Card className="border-border bg-card">
@@ -253,7 +253,7 @@ export function AiChartReadCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground">
-                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe}
+                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe === '1w' ? 'Weekly' : report.timeframe}
                 </span>
                 {report.confluence && (
                   <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', toneChip[report.confluence.tone])}>

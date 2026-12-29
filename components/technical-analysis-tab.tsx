@@ -329,9 +329,11 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         soundEnabled={alerts.soundEnabled}
         notificationsEnabled={alerts.notificationsEnabled}
         latestAlert={alerts.latestAlert}
+        isRepeating={alerts.isRepeating}
         permissionMessage={alerts.permissionMessage}
         onToggleSound={() => void alerts.toggleSound()}
         onToggleNotifications={() => void alerts.toggleNotifications()}
+        onAcknowledgeAlert={alerts.acknowledgeAlert}
       />
 
       {error && (

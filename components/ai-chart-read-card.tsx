@@ -26,6 +26,7 @@ export type AiReport = {
   source: 'ai' | 'live-market-fallback'
   focus: AnalysisFocus
   depth: AnalysisDepth
+  optionsContextIncluded?: boolean
   warning?: string
 }
 
@@ -39,6 +40,7 @@ const ANALYSIS_FOCUSES: { value: AnalysisFocus; label: string; description: stri
 const SECTION_META: Record<string, { icon: LucideIcon; hint: string }> = {
   'Directional read': { icon: Compass, hint: 'Which way the evidence leans' },
   'Signal confluence': { icon: Gauge, hint: 'Where indicators agree and disagree' },
+  'Options positioning': { icon: Layers, hint: 'Open interest, expiry context, and option Greeks' },
   'Trend & momentum': { icon: TrendingUp, hint: 'Direction and strength of the move' },
   'Key levels': { icon: Layers, hint: 'Prices the chart is reacting to' },
   'Conditional scenario': { icon: Crosshair, hint: 'If-then plan, never an order' },
@@ -313,6 +315,7 @@ export function AiChartReadCard({
                 <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-muted-foreground">
                   {ANALYSIS_FOCUSES.find(option => option.value === report.focus)?.label ?? 'Balanced'} · {report.depth === 'quick' ? 'Quick read' : 'Deep analysis'}
                 </span>
+                {report.optionsContextIncluded && <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Live options context</span>}
                 <span className="text-xs text-muted-foreground">
                   {report.source === 'ai' ? 'AI report' : 'Live-candle report'} · {new Date(report.generatedAt).toLocaleString()}
                 </span>

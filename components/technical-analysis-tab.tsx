@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { Activity, AlertTriangle, BarChart3, Loader, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { AiChartReadCard, type AiReport, type AnalysisOptions, type ConfluenceSu
 import { AnalysisVerdictBar } from '@/components/analysis-verdict-bar'
 import { SignalHistoryBacktestPanel } from '@/components/signal-history-backtest-panel'
 import { IndiaOptionChainPanel } from '@/components/india-option-chain-panel'
+import { AnalysisAlertControls, useAnalysisAlerts } from '@/components/analysis-alert-center'
 
 type AnalysisResult = {
   analysis: string
@@ -202,6 +203,22 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
   const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('5m')
   const [optionExpiry, setOptionExpiry] = useState<string | null>(null)
   const selectedChart = useRef({ symbol, timeframe })
+  const alerts = useAnalysisAlerts()
+  const { notify: notifyAlert } = alerts
+  const handleVerdictSignal = useCallback((signal: { symbol: string; timeframe: AnalysisTimeframe; currency: string; direction: 'Bullish' | 'Bearish'; grade: string; entry: number }) => {
+    notifyAlert({
+      id: `confluence:${signal.symbol}:${signal.timeframe}:${signal.direction}:${signal.grade}:${Date.now()}`,
+      title: `${signal.symbol} ${signal.grade} setup`,
+      message: `${signal.direction} confluence setup on ${signal.timeframe}. Conditional entry: ${formatCurrency(signal.entry, signal.currency)}.`,
+    })
+  }, [notifyAlert])
+  const handleOptionSignal = useCallback((signal: { symbol: string; expiry: string; bias: 'Conditional CE bias' | 'Conditional PE bias'; explanation: string }) => {
+    notifyAlert({
+      id: `options:${signal.symbol}:${signal.expiry}:${signal.bias}:${Date.now()}`,
+      title: `${signal.symbol} ${signal.bias}`,
+      message: signal.explanation,
+    })
+  }, [notifyAlert])
 
   useEffect(() => {
     if (selectedChart.current.symbol !== symbol) setOptionExpiry(null)
@@ -243,6 +260,13 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
       }
       if (selectedChart.current.symbol !== requestedSymbol || selectedChart.current.timeframe !== requestedTimeframe) return
       const analysisResult = result as unknown as AnalysisResult
+      if (analysisResult.tradeSignal.direction !== 'No clear setup') {
+        notifyAlert({
+          id: `ai:${requestedSymbol}:${requestedTimeframe}:${analysisResult.generatedAt}`,
+          title: `${requestedSymbol} ${analysisResult.tradeSignal.direction} AI setup`,
+          message: analysisResult.tradeSignal.reason,
+        })
+      }
       setReport({
         text: analysisResult.analysis,
         tradeSignal: analysisResult.tradeSignal,
@@ -301,6 +325,15 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         </div>
       </header>
 
+      <AnalysisAlertControls
+        soundEnabled={alerts.soundEnabled}
+        notificationsEnabled={alerts.notificationsEnabled}
+        latestAlert={alerts.latestAlert}
+        permissionMessage={alerts.permissionMessage}
+        onToggleSound={() => void alerts.toggleSound()}
+        onToggleNotifications={() => void alerts.toggleNotifications()}
+      />
+
       {error && (
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -341,11 +374,11 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
               </div>
             </div>
           </div>
-          <IndiaOptionChainPanel key={symbol} symbol={symbol} onExpiryChange={setOptionExpiry} />
+          <IndiaOptionChainPanel key={symbol} symbol={symbol} onExpiryChange={setOptionExpiry} onSignal={handleOptionSignal} />
         </section>
       )}
 
-      <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} />
+      <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} onSignal={handleVerdictSignal} />
 
       <TechnicalCandlestickChart
         symbol={symbol}

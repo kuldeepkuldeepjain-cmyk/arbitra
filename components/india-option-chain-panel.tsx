@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { Activity, AlertTriangle, Loader, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -39,9 +39,11 @@ function supportedSymbol(value: string): value is UpstoxOptionSymbol {
 export function IndiaOptionChainPanel({
   symbol,
   onExpiryChange,
+  onSignal,
 }: {
   symbol: string
   onExpiryChange: (expiry: string | null) => void
+  onSignal?: (signal: { symbol: string; expiry: string; bias: 'Conditional CE bias' | 'Conditional PE bias'; explanation: string }) => void
 }) {
   const supported = supportedSymbol(symbol)
   const [expirySelection, setExpirySelection] = useState<{ symbol: string; expiry: string } | null>(null)
@@ -63,6 +65,26 @@ export function IndiaOptionChainPanel({
   useEffect(() => {
     onExpiryChange(data?.expiry ?? selectedExpiry)
   }, [data?.expiry, onExpiryChange, selectedExpiry])
+
+  const previousSignal = useRef<{ context: string; bias: string } | null>(null)
+  useEffect(() => {
+    if (!data) return
+    const context = `${symbol}:${data.expiry}`
+    const previous = previousSignal.current
+    previousSignal.current = { context, bias: data.signal.bias }
+    if (
+      previous?.context === context &&
+      previous.bias !== data.signal.bias &&
+      data.signal.bias !== 'No clear setup'
+    ) {
+      onSignal?.({
+        symbol,
+        expiry: data.expiry,
+        bias: data.signal.bias,
+        explanation: data.signal.explanation,
+      })
+    }
+  }, [data, onSignal, symbol])
 
   if (!supported) {
     return (

@@ -1,63 +1,42 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { UserPlus, KeyRound, ScanSearch, ClipboardList, DollarSign, ArrowRightLeft, Bell } from 'lucide-react'
+import { UserPlus, KeyRound, ScanSearch, ClipboardList } from 'lucide-react'
 
 const steps = [
   {
     icon: UserPlus,
     step: '01',
-    title: 'Register',
-    desc: 'Create your free account in under 60 seconds. No credit card required.',
+    title: 'Create an account',
+    desc: 'Set up your account and review the available workspace features.',
     accent: 'var(--brand-primary)',
   },
   {
     icon: KeyRound,
     step: '02',
-    title: 'Connect APIs',
-    desc: 'Link your exchange API keys (read-only) to enable live price streaming.',
+    title: 'Review connections',
+    desc: 'Connect only the supported exchange accounts you need, with permissions you understand.',
     accent: 'var(--brand-primary)',
   },
   {
     icon: ScanSearch,
     step: '03',
-    title: 'Monitor Markets',
-    desc: 'AlgoBot continuously scans prices across all connected exchanges in real time.',
+    title: 'Compare the details',
+    desc: 'Review available quotes alongside fees, liquidity, and transfer considerations.',
     accent: 'var(--brand-primary)',
   },
   {
     icon: ClipboardList,
     step: '04',
-    title: 'Review Opportunities',
-    desc: 'AI-ranked list of opportunities sorted by estimated net spread and risk score.',
-    accent: 'var(--brand-primary)',
-  },
-  {
-    icon: DollarSign,
-    step: '05',
-    title: 'Evaluate Costs',
-    desc: 'Inspect full fee breakdowns: taker fees, withdrawal costs, network gas, and timing.',
-    accent: 'var(--brand-primary)',
-  },
-  {
-    icon: ArrowRightLeft,
-    step: '06',
-    title: 'Execute Yourself',
-    desc: 'AlgoBot provides intelligence — you retain full control and execute on your own terms.',
-    accent: 'var(--brand-primary)',
-  },
-  {
-    icon: Bell,
-    step: '07',
-    title: 'Receive Alerts',
-    desc: 'Get notified via Telegram, WhatsApp, or email the instant a top opportunity appears.',
+    title: 'Verify before acting',
+    desc: 'Recheck current market conditions, account permissions, and order details before confirming any trade.',
     accent: 'var(--brand-primary)',
   },
 ]
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-28 relative overflow-hidden">
+    <section id="how-it-works" className="scroll-mt-20 py-28 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -67,13 +46,13 @@ export function HowItWorks() {
           className="text-center mb-16"
         >
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-primary/30 bg-accent px-3 py-1.5 text-xs font-medium text-brand-strong">
-            Simple 7-Step Process
+            A clear review process
           </div>
           <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4 text-balance">
             How AlgoBot Works
           </h2>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            From registration to receiving your first alert in minutes.
+            A typical flow from account setup to a careful review of a potential trade.
           </p>
         </motion.div>
 

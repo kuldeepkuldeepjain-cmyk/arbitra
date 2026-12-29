@@ -50,7 +50,7 @@ export function AISection() {
   }
 
   return (
-    <section id="ai" aria-labelledby="ai-analysis-title" className="py-20 sm:py-24">
+    <section id="ai" aria-labelledby="ai-analysis-title" className="scroll-mt-20 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-6">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           {/* Left: copy */}

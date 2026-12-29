@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import { CheckCircle2, ShieldCheck, Loader2, Shield, RefreshCw, Eye, EyeOff, Activity, TrendingUp } from 'lucide-react'
+import { CheckCircle2, ShieldCheck, Loader2, Shield, RefreshCw, Eye, EyeOff, Activity } from 'lucide-react'
 import Link from 'next/link'
 import { registerWithCaptcha, saveRegistrationProfile } from '@/app/actions/secure-registration'
 import { authClient } from '@/lib/auth-client'
@@ -179,7 +179,7 @@ export function Registration() {
   }
 
   return (
-    <section id="pricing" className="relative min-h-screen overflow-hidden bg-background py-16 sm:py-20 lg:py-24">
+    <section id="registration" className="relative min-h-screen overflow-hidden bg-background py-16 sm:py-20 lg:py-24">
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8">
         <div className="mx-auto mb-10 flex max-w-xl justify-center lg:mb-12">
           <AlgoBotLogo size="lg" />
@@ -193,21 +193,22 @@ export function Registration() {
           >
             <div className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] text-brand-strong">
               <Activity className="h-4 w-4" />
-              Institutional-grade workspace
+              Market review workspace
             </div>
-            <h2 className="max-w-lg text-5xl font-bold leading-[1.02] tracking-tight text-foreground">Automate your trading. <span className="text-brand-strong">Stay in control.</span></h2>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">Create your account to explore algorithmic trading tools, monitor strategies, and manage your trading workspace.</p>
-            <div className="mt-10 rounded-2xl border border-border bg-card/80 p-5 shadow-[0_0_40px_rgba(39,105,246,0.12)]">
-              <div className="mb-5 flex items-center justify-between">
-                <div><p className="text-xs text-muted-foreground">Strategy monitor</p><p className="mt-1 text-sm font-semibold text-foreground">Momentum Alpha</p></div>
-                <span className="flex items-center gap-1.5 text-xs text-emerald-700"><span className="h-2 w-2 rounded-full bg-[#4ade80]" /> Active</span>
+            <h2 className="max-w-lg text-5xl font-bold leading-[1.02] tracking-tight text-foreground">A clearer view of <span className="text-brand-strong">the trade-offs.</span></h2>
+            <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">Create an account to explore the workspace. Market information and available actions depend on your connections and current conditions.</p>
+            <div className="mt-10 rounded-2xl border border-border bg-card/80 p-5">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <div><p className="text-xs text-muted-foreground">Before a comparison</p><p className="mt-1 text-sm font-semibold text-foreground">Check the full context</p></div>
+                <span className="rounded-full border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">No sample returns</span>
               </div>
-              <div className="flex h-32 items-end gap-2 border-b border-border px-1">
-                {[28, 42, 34, 58, 47, 72, 64, 88, 76, 102, 94, 120].map((height, index) => <span key={index} className="flex-1 rounded-t bg-gradient-to-t from-[#2769f6] to-[#2769f6] opacity-80" style={{ height }} />)}
-              </div>
-              <div className="mt-4 flex items-center justify-between text-xs"><span className="flex items-center gap-2 text-muted-foreground"><TrendingUp className="h-4 w-4 text-brand-strong" /> Live demo data</span><span className="text-emerald-700">+12.48%</span></div>
+              <ul className="flex flex-col gap-3 text-sm text-muted-foreground">
+                <li className="flex items-center justify-between gap-4 border-t border-border pt-3"><span>Quote freshness</span><span className="font-mono text-xs">Verify source</span></li>
+                <li className="flex items-center justify-between gap-4 border-t border-border pt-3"><span>Fees and liquidity</span><span className="font-mono text-xs">Check your account</span></li>
+                <li className="flex items-center justify-between gap-4 border-t border-border pt-3"><span>Order details</span><span className="font-mono text-xs">Review before action</span></li>
+              </ul>
             </div>
-            <div className="mt-5 flex items-center gap-3 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-brand-strong" /> Your account details are encrypted and protected.</div>
+            <div className="mt-5 flex items-center gap-3 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0 text-brand-strong" /> Use the permissions you need and understand. Never share secret API keys with anyone.</div>
           </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 18 }}

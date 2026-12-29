@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { Activity, AlertTriangle, BarChart3, Loader, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,8 @@ import { MarketConfluencePanel } from '@/components/market-confluence-panel'
 import { AiChartReadCard, type AiReport, type AnalysisOptions, type ConfluenceSummary } from '@/components/ai-chart-read-card'
 import { AnalysisVerdictBar } from '@/components/analysis-verdict-bar'
 import { SignalHistoryBacktestPanel } from '@/components/signal-history-backtest-panel'
+import { IndiaOptionChainPanel } from '@/components/india-option-chain-panel'
+import { AnalysisAlertControls, useAnalysisAlerts } from '@/components/analysis-alert-center'
 
 type AnalysisResult = {
   analysis: string
@@ -29,6 +31,7 @@ type AnalysisResult = {
   historySaved?: boolean
   focus: AnalysisOptions['focus']
   depth: AnalysisOptions['depth']
+  optionsContextIncluded?: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -198,9 +201,27 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
   const [generating, setGenerating] = useState(false)
   const [symbol, setSymbol] = useState(marketMode === 'india' ? 'NIFTY50' : 'BTC')
   const [timeframe, setTimeframe] = useState<AnalysisTimeframe>('5m')
+  const [optionExpiry, setOptionExpiry] = useState<string | null>(null)
   const selectedChart = useRef({ symbol, timeframe })
+  const alerts = useAnalysisAlerts()
+  const { notify: notifyAlert } = alerts
+  const handleVerdictSignal = useCallback((signal: { symbol: string; timeframe: AnalysisTimeframe; currency: string; direction: 'Bullish' | 'Bearish'; grade: string; entry: number }) => {
+    notifyAlert({
+      id: `confluence:${signal.symbol}:${signal.timeframe}:${signal.direction}:${signal.grade}:${Date.now()}`,
+      title: `${signal.symbol} ${signal.grade} setup`,
+      message: `${signal.direction} confluence setup on ${signal.timeframe}. Conditional entry: ${formatCurrency(signal.entry, signal.currency)}.`,
+    })
+  }, [notifyAlert])
+  const handleOptionSignal = useCallback((signal: { symbol: string; expiry: string; bias: 'Conditional CE bias' | 'Conditional PE bias'; explanation: string }) => {
+    notifyAlert({
+      id: `options:${signal.symbol}:${signal.expiry}:${signal.bias}:${Date.now()}`,
+      title: `${signal.symbol} ${signal.bias}`,
+      message: signal.explanation,
+    })
+  }, [notifyAlert])
 
   useEffect(() => {
+    if (selectedChart.current.symbol !== symbol) setOptionExpiry(null)
     selectedChart.current = { symbol, timeframe }
   }, [symbol, timeframe])
 
@@ -213,7 +234,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
       const response = await fetch('/api/trader/technical-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symbol: requestedSymbol, timeframe: requestedTimeframe, focus: options.focus, depth: options.depth }),
+        body: JSON.stringify({ symbol: requestedSymbol, timeframe: requestedTimeframe, focus: options.focus, depth: options.depth, optionExpiry: marketMode === 'india' ? optionExpiry : null }),
         signal: AbortSignal.timeout(65_000),
       })
       const result: unknown = await response.json().catch(() => null)
@@ -239,6 +260,13 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
       }
       if (selectedChart.current.symbol !== requestedSymbol || selectedChart.current.timeframe !== requestedTimeframe) return
       const analysisResult = result as unknown as AnalysisResult
+      if (analysisResult.tradeSignal.direction !== 'No clear setup') {
+        notifyAlert({
+          id: `ai:${requestedSymbol}:${requestedTimeframe}:${analysisResult.generatedAt}`,
+          title: `${requestedSymbol} ${analysisResult.tradeSignal.direction} AI setup`,
+          message: analysisResult.tradeSignal.reason,
+        })
+      }
       setReport({
         text: analysisResult.analysis,
         tradeSignal: analysisResult.tradeSignal,
@@ -251,6 +279,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         source: analysisResult.source ?? 'ai',
         focus: analysisResult.focus,
         depth: analysisResult.depth,
+        optionsContextIncluded: analysisResult.optionsContextIncluded === true,
         warning: [
           analysisResult.warning,
           analysisResult.historySaved === false ? 'This report was generated, but its signal could not be saved to your history.' : null,
@@ -283,7 +312,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {marketMode === 'india'
-              ? 'Explore Indian index and NSE share charts with live candle-based indicators and on-demand AI context. Market data availability and delays depend on the provider.'
+              ? 'Explore Indian index and NSE share charts, a live Upstox option chain for key NSE indices, and on-demand AI context. Market data availability and delays depend on the provider.'
               : 'Read live crypto, gold, and silver price action in one workspace: chart structure, signal confluence across timeframes, and key levels. Generate a cautious AI interpretation when you need more context.'}
           </p>
         </div>
@@ -295,6 +324,17 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
           </Button>
         </div>
       </header>
+
+      <AnalysisAlertControls
+        soundEnabled={alerts.soundEnabled}
+        notificationsEnabled={alerts.notificationsEnabled}
+        latestAlert={alerts.latestAlert}
+        isRepeating={alerts.isRepeating}
+        permissionMessage={alerts.permissionMessage}
+        onToggleSound={() => void alerts.toggleSound()}
+        onToggleNotifications={() => void alerts.toggleNotifications()}
+        onAcknowledgeAlert={alerts.acknowledgeAlert}
+      />
 
       {error && (
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive">
@@ -336,13 +376,11 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
               </div>
             </div>
           </div>
-          <p className="rounded-lg border border-border bg-background p-3 text-xs leading-relaxed text-muted-foreground">
-            Index charts are available; NSE index options-chain charts and option Greeks are not supplied by this data source and are intentionally not represented as live data here.
-          </p>
+          <IndiaOptionChainPanel key={symbol} symbol={symbol} onExpiryChange={setOptionExpiry} onSignal={handleOptionSignal} />
         </section>
       )}
 
-      <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} />
+      <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} onSignal={handleVerdictSignal} />
 
       <TechnicalCandlestickChart
         symbol={symbol}

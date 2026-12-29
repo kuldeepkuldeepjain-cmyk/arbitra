@@ -7,27 +7,27 @@ import { Plus, Minus } from 'lucide-react'
 const faqs = [
   {
     q: 'What is crypto arbitrage?',
-    a: 'Crypto arbitrage is the practice of buying a cryptocurrency on one exchange where the price is lower, and selling it on another exchange where the price is higher — profiting from the price difference. This requires accounting for all fees, transfer times, and network costs to determine if an opportunity is genuinely profitable.',
+    a: 'Crypto arbitrage attempts to benefit from price differences between exchanges. Fees, transfer times, liquidity, slippage, and changing market conditions can erase the apparent difference, so a spread alone does not establish that a trade is profitable.',
   },
   {
     q: 'How does this platform work?',
-    a: 'AlgoBot connects to exchange APIs via read-only WebSocket feeds to monitor prices in real time. Our AI engine continuously scans for price discrepancies, calculates estimated fees and transfer costs, assigns a risk score, and ranks opportunities by estimated net spread — giving you a prioritized, actionable list.',
+    a: 'AlgoBot provides a workspace for reviewing market comparisons and trade-related information. Data availability depends on the exchanges and account connections enabled for your account. Always check the source and freshness of information before acting.',
   },
   {
     q: 'Which exchanges are supported?',
-    a: 'We currently support Binance, Coinbase, Kraken, Bybit, Huobi, OKX, Gate.io, Bitfinex, Gemini, Bittrex, and MEXC. We add new exchanges regularly. You can connect as many or as few as you like.',
+    a: 'Available exchanges and account features can change. Check the exchange connection options shown in your account before relying on a particular venue or market.',
   },
   {
     q: 'Does this platform execute trades automatically?',
-    a: 'No. AlgoBot is an intelligence and analytics platform only. We provide you with opportunity data, fee estimates, risk scores, and alerts. You retain full control over whether and how to execute any trade. We never touch your funds.',
+    a: 'Trading and automation options depend on the features enabled for your account. Review the permissions and order details shown in the product before enabling an action. Withdrawals and other sensitive steps should only be completed through their explicit confirmation flows.',
   },
   {
-    q: 'How are fees calculated?',
-    a: 'We factor in taker/maker trading fees on the buy exchange, withdrawal fees, network gas costs (using live gas price oracles), taker fees on the sell exchange, and estimated slippage based on order book depth. The "Est. Net Spread" column shows the opportunity after all these costs.',
+    q: 'How should I think about fees?',
+    a: 'Trading fees, withdrawal costs, network fees, and slippage can all affect a comparison. The actual amount depends on your account, order size, route, and current market conditions; verify those costs with the relevant exchange.',
   },
   {
-    q: 'How accurate is the market data?',
-    a: 'We connect directly to exchange WebSocket feeds with no intermediary aggregators, achieving average latency under 50ms. Prices are streamed in real time and timestamps are shown on every row. That said, by the time you execute a trade, market conditions will have changed — always verify before acting.',
+    q: 'Are displayed comparisons guaranteed to be accurate?',
+    a: 'No. Quotes and liquidity can change, and displayed information may not reflect the price or quantity available when an order is placed. Refresh and verify market data and all order details before acting.',
   },
 ]
 
@@ -35,7 +35,7 @@ export function FAQ() {
   const [open, setOpen] = useState<number | null>(0)
 
   return (
-    <section className="py-28 relative">
+    <section id="faq" className="scroll-mt-20 py-28 relative">
       <div className="absolute inset-x-0 top-0 h-px bg-border" />
 
       <div className="max-w-3xl mx-auto px-6">
@@ -53,7 +53,7 @@ export function FAQ() {
             Got Questions?
           </h2>
           <p className="text-muted-foreground text-lg">
-            Everything you need to know about AlgoBot.
+            Straight answers about market data, costs, and risk.
           </p>
         </motion.div>
 

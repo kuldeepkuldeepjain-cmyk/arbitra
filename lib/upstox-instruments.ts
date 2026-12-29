@@ -9,3 +9,11 @@ export const UPSTOX_INDEX_UNIVERSES = {
 } as const
 
 export type UpstoxIndexUniverse = keyof typeof UPSTOX_INDEX_UNIVERSES
+
+export const UPSTOX_OPTION_UNDERLYINGS = {
+  NIFTY50: UPSTOX_INDEX_UNIVERSES['NIFTY 50'],
+  BANKNIFTY: UPSTOX_INDEX_UNIVERSES['BANK NIFTY'],
+  FINNIFTY: UPSTOX_INDEX_UNIVERSES['NIFTY FINANCIAL SERVICES'],
+} as const
+
+export type UpstoxOptionSymbol = keyof typeof UPSTOX_OPTION_UNDERLYINGS

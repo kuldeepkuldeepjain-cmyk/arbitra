@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import useSWR from 'swr'
 import { ArrowDownRight, ArrowUpRight, Loader } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -37,7 +37,15 @@ function Tile({ label, children, footer }: { label: string; children: React.Reac
   )
 }
 
-export function AnalysisVerdictBar({ symbol, timeframe }: { symbol: string; timeframe: AnalysisTimeframe }) {
+export function AnalysisVerdictBar({
+  symbol,
+  timeframe,
+  onSignal,
+}: {
+  symbol: string
+  timeframe: AnalysisTimeframe
+  onSignal?: (signal: { symbol: string; timeframe: AnalysisTimeframe; currency: string; direction: 'Bullish' | 'Bearish'; grade: string; entry: number }) => void
+}) {
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data, error, isLoading } = useSWR<ChartMarketData>(chartUrl, loadChart, { refreshInterval: 20_000, dedupingInterval: 4000 })
   const { data: alignment } = useSWR(['alignment', symbol] as const, loadAlignment, { refreshInterval: 120_000, dedupingInterval: 30_000 })
@@ -51,6 +59,31 @@ export function AnalysisVerdictBar({ symbol, timeframe }: { symbol: string; time
     () => (confluence ? evaluateSignalQuality({ selected: confluence, frames: alignment?.frames ?? {}, smartMoney }) : null),
     [alignment, confluence, smartMoney],
   )
+  const observedContext = useRef('')
+  const previousSetupKey = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!data || data.symbol !== symbol || data.timeframe !== timeframe || !signalQuality) return
+    const context = `${symbol}:${timeframe}`
+    const actionable = signalQuality.entry !== null && (signalQuality.grade.includes('BUY') || signalQuality.grade.includes('SELL'))
+    const setupKey = actionable ? `${signalQuality.direction}:${signalQuality.grade}` : null
+    if (observedContext.current !== context) {
+      observedContext.current = context
+      previousSetupKey.current = setupKey
+      return
+    }
+    if (setupKey && setupKey !== previousSetupKey.current) {
+      onSignal?.({
+        symbol,
+        timeframe,
+        currency: data.currency,
+        direction: signalQuality.direction as 'Bullish' | 'Bearish',
+        grade: signalQuality.grade,
+        entry: signalQuality.entry as number,
+      })
+    }
+    previousSetupKey.current = setupKey
+  }, [data, onSignal, signalQuality, symbol, timeframe])
 
   const alignmentSummary = useMemo(() => {
     if (!alignment) return null

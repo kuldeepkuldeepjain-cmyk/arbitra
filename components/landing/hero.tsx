@@ -34,7 +34,7 @@ export function Hero() {
           </div>
           <p className="mt-5 flex items-center gap-2 text-xs leading-relaxed text-muted-foreground">
             <ShieldCheck className="size-4 shrink-0 text-brand-primary" aria-hidden="true" />
-            No simulated quotes. Review every trade before execution.
+            No simulated quotes in this preview. Check order details and permissions before taking action.
           </p>
         </div>
 

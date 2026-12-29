@@ -12,7 +12,6 @@ const navLinks = [
   { label: 'How It Works', href: '#how-it-works' },
   { label: 'AI', href: '#ai' },
   { label: 'Trust', href: '#why-us' },
-  { label: 'Pricing', href: '#pricing' },
 ]
 
 export function Navbar() {

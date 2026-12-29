@@ -13,6 +13,8 @@ import {
   getTechnicalAnalysisSnapshot,
   isAnalysisTimeframe,
 } from '@/lib/technical-analysis'
+import { UPSTOX_OPTION_UNDERLYINGS, type UpstoxOptionSymbol } from '@/lib/upstox-instruments'
+import { getUpstoxOptionChain, OptionChainError } from '@/lib/upstox-option-chain'
 
 export const dynamic = 'force-dynamic'
 
@@ -129,7 +131,7 @@ export async function POST(request: Request) {
     const userId = await requireTrader()
     if (userId instanceof NextResponse) return userId
 
-    const body = await request.json().catch(() => null) as { symbol?: unknown; timeframe?: unknown; focus?: unknown; depth?: unknown } | null
+    const body = await request.json().catch(() => null) as { symbol?: unknown; timeframe?: unknown; focus?: unknown; depth?: unknown; optionExpiry?: unknown } | null
     const asset = getAnalysisAsset(body?.symbol)
     if (!asset || !isAnalysisTimeframe(body?.timeframe)) {
       return NextResponse.json({ error: 'Choose a supported symbol and timeframe.' }, { status: 400 })
@@ -143,6 +145,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Choose a supported analysis focus and report detail.' }, { status: 400 })
     }
 
+    const optionExpiry = body?.optionExpiry === undefined || body.optionExpiry === null ? null : body.optionExpiry
+    if (optionExpiry !== null && (typeof optionExpiry !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(optionExpiry))) {
+      return NextResponse.json({ error: 'Choose a valid option expiry.' }, { status: 400 })
+    }
+
+    let optionWarning: string | null = null
+    const optionChainPromise = optionExpiry && Object.hasOwn(UPSTOX_OPTION_UNDERLYINGS, asset.symbol)
+      ? getUpstoxOptionChain(userId, asset.symbol as UpstoxOptionSymbol, optionExpiry).catch(error => {
+          optionWarning = error instanceof OptionChainError
+            ? error.message
+            : 'Live option-chain context could not be loaded for this report.'
+          return null
+        })
+      : Promise.resolve(null)
+
     let market: ChartMarketData
     try {
       market = await getChartMarketData(asset.symbol, body.timeframe)
@@ -154,6 +171,7 @@ export async function POST(request: Request) {
         { status: 503, headers: { 'Retry-After': '30' } },
       )
     }
+    const optionChain = await optionChainPromise
     const candles = market.candles
     const closes = candles.map(candle => candle.close)
     const latest = candles[candles.length - 1]
@@ -207,6 +225,25 @@ export async function POST(request: Request) {
           }
         : null,
       currency: market.currency,
+      optionsPositioning: optionChain ? {
+        provider: 'Upstox',
+        expiry: optionChain.expiry,
+        fetchedAt: optionChain.fetchedAt,
+        underlyingSpot: optionChain.spot,
+        putCallOpenInterestRatio: optionChain.putCallRatio,
+        callOpenInterest: optionChain.totalCallOi,
+        putOpenInterest: optionChain.totalPutOi,
+        callOpenInterestChange: optionChain.callOiChange,
+        putOpenInterestChange: optionChain.putOiChange,
+        callOpenInterestWall: optionChain.callOiWall,
+        putOpenInterestWall: optionChain.putOiWall,
+        estimatedMaxPain: optionChain.maxPain,
+        ruleBasedBias: optionChain.signal,
+        nearAtmStrikes: optionChain.rows.slice(
+          Math.max(0, optionChain.rows.findIndex(row => row.strike === optionChain?.atmStrike) - 3),
+          optionChain.rows.findIndex(row => row.strike === optionChain?.atmStrike) + 4,
+        ).map(row => ({ strike: row.strike, call: row.call, put: row.put })),
+      } : null,
       timeframe: market.timeframe,
       candlesAvailable: candles.length,
       latestCandle: latest,
@@ -230,13 +267,17 @@ export async function POST(request: Request) {
         model: gateway('openai/gpt-5.6-luna'),
         system: [
           'You are a cautious, evidence-led technical analyst. Interpret only the supplied chart candles and server-calculated facts for the selected asset and timeframe.',
-          'Return a medium-detail Markdown report using exactly these headings and this order: ## Directional read, ## Signal confluence, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.',
+          `Return a medium-detail Markdown report using exactly these headings and this order: ## Directional read, ## Signal confluence${optionChain ? ', ## Options positioning' : ''}, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.`,
           depth === 'quick'
             ? 'Aim for 180–260 words total, with concise explanations under each required heading. Avoid repeating evidence and prioritize the most decision-relevant facts.'
             : 'Aim for 400–550 words total, with one short paragraph or two to four concise bullets per section. Avoid repeating evidence and prioritize what is useful for understanding this chart over generic indicator definitions.',
           ANALYSIS_FOCUS_INSTRUCTIONS[focus],
           'Do not assign numeric confidence scores or probabilities for future price movement. Separate supplied chart facts from interpretation, and state when evidence is insufficient.',
           'Under Signal confluence, quote the supplied confluence score and label exactly, name which factors agree and which disagree, and say what the ATR percent and volatility reading imply for position sizing risk in general terms. Do not recompute the score.',
+          ...(optionChain ? [
+            'Under Options positioning, describe only the supplied live option-chain facts: expiry, put/call open-interest ratio, call/put OI and OI changes, OI walls, max-pain estimate, and near-ATM premiums/Greeks when present. State that OI changes do not identify whether buyers or writers initiated positions, and that max pain/OI walls are estimates rather than guaranteed levels.',
+            'Explain the rule-based CE/PE bias using its supplied confirmation and invalidation conditions, not as a buy/sell command, probability, personalized recommendation, or option-premium entry. Do not invent a premium stop, target, or Greeks. Mention the supplied chain timestamp and that quotes may be delayed.',
+          ] : []),
           'For assetClass "Precious metal (COMEX futures)", note that prices are futures quoted per troy ounce and may differ from spot, and that contract rolls can create gaps. Do not cite interest rates, the dollar, inflation, central banks, or any macro catalyst unless it is supplied in the data.',
           'Under Directional read, state the bias and whether evidence is aligned, mixed, or insufficient, then briefly explain the strongest evidence and the main conflicting signal, if any. Under Trend & momentum, interpret SMA20/SMA50, the 5/20-candle returns, RSI14 estimate, and relative volume when available; explain what each materially contributes to this specific read, and distinguish observed facts from interpretation.',
           'Under Key levels, cite the supplied support20 and resistance20, plus only relevant exact SMC swing, sweep, or fair-value-gap levels. Briefly explain why a level matters in the supplied structure. Do not call a level a guarantee or imply it will hold.',
@@ -253,7 +294,9 @@ export async function POST(request: Request) {
       analysis = result.text
     } catch (error) {
       console.error('[technical-analysis] AI generation failed; returning live market analysis:', error)
-      analysis = buildLiveMarketAnalysis(market)
+      analysis = buildLiveMarketAnalysis(market) + (optionChain
+        ? `\n\n## Options positioning\nUpstox chain for ${optionChain.expiry} (fetched ${optionChain.fetchedAt}): put/call OI ratio ${optionChain.putCallRatio?.toFixed(2) ?? 'unavailable'}, estimated max pain ${optionChain.maxPain ?? 'unavailable'}, and rule-based reading: ${optionChain.signal.bias}. ${optionChain.signal.explanation} OI changes do not identify the initiating side; this is descriptive context, not a trade instruction.`
+        : '')
       source = 'live-market-fallback'
     }
 
@@ -308,6 +351,7 @@ export async function POST(request: Request) {
       generatedAt,
       historySaved,
       source,
+      optionsContextIncluded: optionChain !== null,
       focus,
       depth,
       warning: [
@@ -317,6 +361,7 @@ export async function POST(request: Request) {
         source === 'live-market-fallback'
           ? 'AI generation is temporarily unavailable. This report is calculated from the latest fetched chart candles.'
           : null,
+        optionWarning,
       ].filter((message): message is string => Boolean(message)).join(' ') || undefined,
     }, {
       headers: { 'Cache-Control': 'private, no-store' },

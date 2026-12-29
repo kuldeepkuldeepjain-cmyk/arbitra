@@ -1,6 +1,8 @@
 import { generateText, gateway } from 'ai'
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
+import { db } from '@/lib/db'
+import { technicalSignalHistory } from '@/lib/db/schema'
 import { auth } from '@/lib/auth'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import { computeConfluence } from '@/lib/market-confluence'
@@ -14,7 +16,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-async function requireTrader() {
+async function requireTrader(): Promise<string | NextResponse> {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -25,7 +27,7 @@ async function requireTrader() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  return null
+  return session.user.id
 }
 
 function buildLiveMarketAnalysis(market: ChartMarketData) {
@@ -86,8 +88,8 @@ function buildLiveMarketAnalysis(market: ChartMarketData) {
 
 export async function GET(request: Request) {
   try {
-    const accessError = await requireTrader()
-    if (accessError) return accessError
+    const access = await requireTrader()
+    if (typeof access !== 'string') return access
 
     const { searchParams } = new URL(request.url)
     const symbol = searchParams.get('symbol')
@@ -117,8 +119,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const accessError = await requireTrader()
-    if (accessError) return accessError
+    const userId = await requireTrader()
+    if (userId instanceof NextResponse) return userId
 
     const body = await request.json().catch(() => null) as { symbol?: unknown; timeframe?: unknown } | null
     const asset = getAnalysisAsset(body?.symbol)
@@ -256,12 +258,36 @@ export async function POST(request: Request) {
           reason: smartMoney?.setupReason ?? 'Not enough confirmed chart structure to define an entry, stop, or targets.',
         }
 
+    const generatedAt = new Date().toISOString()
+    let historySaved = true
+    try {
+      await db.insert(technicalSignalHistory).values({
+        userId,
+        symbol: market.symbol,
+        timeframe: market.timeframe,
+        direction: tradeSignal.direction,
+        analysisSource: source,
+        entry: tradeSignal.entry === null ? null : String(tradeSignal.entry),
+        entryZone: tradeSignal.entryZone,
+        stopLoss: tradeSignal.stopLoss === null ? null : String(tradeSignal.stopLoss),
+        targets: tradeSignal.targets,
+        reason: tradeSignal.reason,
+        confluenceScore: confluence.sufficient ? confluence.score : null,
+        confluenceLabel: confluence.sufficient ? confluence.label : null,
+        generatedAt: new Date(generatedAt),
+      })
+    } catch (error) {
+      historySaved = false
+      console.error('[technical-analysis] signal history save failed:', error)
+    }
+
     return NextResponse.json({
       analysis,
       market,
       tradeSignal,
       confluence: confluence.sufficient ? { score: confluence.score, label: confluence.label, tone: confluence.tone } : null,
-      generatedAt: new Date().toISOString(),
+      generatedAt,
+      historySaved,
       source,
       warning: [
         market.isStale

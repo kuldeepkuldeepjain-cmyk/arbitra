@@ -16,6 +16,7 @@ import { TechnicalCandlestickChart } from '@/components/technical-candlestick-ch
 import { MarketConfluencePanel } from '@/components/market-confluence-panel'
 import { AiChartReadCard, type AiReport, type ConfluenceSummary } from '@/components/ai-chart-read-card'
 import { AnalysisVerdictBar } from '@/components/analysis-verdict-bar'
+import { SignalHistoryBacktestPanel } from '@/components/signal-history-backtest-panel'
 
 type AnalysisResult = {
   analysis: string
@@ -25,6 +26,7 @@ type AnalysisResult = {
   generatedAt: string
   source?: 'ai' | 'live-market-fallback'
   warning?: string
+  historySaved?: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -243,7 +245,10 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         currency: analysisResult.market.currency,
         latestClose: typeof analysisResult.market.livePrice === 'number' ? analysisResult.market.livePrice : null,
         source: analysisResult.source ?? 'ai',
-        warning: analysisResult.warning,
+        warning: [
+          analysisResult.warning,
+          analysisResult.historySaved === false ? 'This report was generated, but its signal could not be saved to your history.' : null,
+        ].filter((message): message is string => Boolean(message)).join(' ') || undefined,
       })
     } catch (cause) {
       const message = cause instanceof DOMException && cause.name === 'TimeoutError'
@@ -355,6 +360,8 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         error={analysisError}
         onGenerate={() => void generateReport()}
       />
+
+      <SignalHistoryBacktestPanel symbol={symbol} timeframe={timeframe} generatedAt={report?.generatedAt ?? null} />
 
       <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

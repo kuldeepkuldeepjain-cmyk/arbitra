@@ -530,3 +530,24 @@ export const exchangeSignupLinks = pgTable('exchange_signup_links', {
   sortOrder: integer('sort_order').notNull().default(0),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
+
+export const technicalSignalHistory = pgTable('technical_signal_history', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  symbol: text('symbol').notNull(),
+  timeframe: text('timeframe').notNull(),
+  direction: text('direction').notNull(),
+  analysisSource: text('analysisSource').notNull(),
+  entry: decimal('entry', { precision: 30, scale: 12 }),
+  entryZone: jsonb('entryZone').$type<{ lower: number; upper: number } | null>(),
+  stopLoss: decimal('stopLoss', { precision: 30, scale: 12 }),
+  targets: jsonb('targets').$type<[number, number, number] | null>(),
+  reason: text('reason').notNull(),
+  confluenceScore: integer('confluenceScore'),
+  confluenceLabel: text('confluenceLabel'),
+  generatedAt: timestamp('generatedAt').notNull(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+}, (table) => [
+  index('technical_signal_history_user_created_idx').on(table.userId, table.createdAt.desc()),
+  index('technical_signal_history_user_pair_created_idx').on(table.userId, table.symbol, table.timeframe, table.createdAt.desc()),
+])

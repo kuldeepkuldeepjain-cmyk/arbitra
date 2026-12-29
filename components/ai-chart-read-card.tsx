@@ -10,6 +10,10 @@ import { TradeLevelsLadder } from '@/components/trade-levels-ladder'
 
 export type ConfluenceSummary = { score: number; label: string; tone: 'bullish' | 'bearish' | 'mixed' }
 
+export type AnalysisFocus = 'balanced' | 'momentum' | 'levels' | 'risk'
+export type AnalysisDepth = 'quick' | 'deep'
+export type AnalysisOptions = { focus: AnalysisFocus; depth: AnalysisDepth }
+
 export type AiReport = {
   text: string
   tradeSignal: TechnicalTradeSignal
@@ -20,8 +24,17 @@ export type AiReport = {
   currency: string
   latestClose: number | null
   source: 'ai' | 'live-market-fallback'
+  focus: AnalysisFocus
+  depth: AnalysisDepth
   warning?: string
 }
+
+const ANALYSIS_FOCUSES: { value: AnalysisFocus; label: string; description: string }[] = [
+  { value: 'balanced', label: 'Balanced', description: 'A complete read across all supplied evidence' },
+  { value: 'momentum', label: 'Momentum', description: 'Trend, moving averages, RSI, and volume' },
+  { value: 'levels', label: 'Structure', description: 'Support, resistance, and chart structure' },
+  { value: 'risk', label: 'Risk & invalidation', description: 'Volatility, uncertainty, and what breaks the read' },
+]
 
 const SECTION_META: Record<string, { icon: LucideIcon; hint: string }> = {
   'Directional read': { icon: Compass, hint: 'Which way the evidence leans' },
@@ -200,9 +213,11 @@ export function AiChartReadCard({
   report: AiReport | null
   generating: boolean
   error: string | null
-  onGenerate: () => void
+  onGenerate: (options: AnalysisOptions) => void
 }) {
   const [copied, setCopied] = useState(false)
+  const [focus, setFocus] = useState<AnalysisFocus>('balanced')
+  const [depth, setDepth] = useState<AnalysisDepth>('deep')
 
   useEffect(() => {
     if (!copied) return
@@ -220,7 +235,7 @@ export function AiChartReadCard({
     }
   }
 
-  const timeframeLabel = timeframe === '1d' ? 'daily' : timeframe
+  const timeframeLabel = timeframe === '1d' ? 'daily' : timeframe === '1w' ? 'weekly' : timeframe
 
   return (
     <Card className="border-border bg-card">
@@ -231,19 +246,54 @@ export function AiChartReadCard({
             AI chart read
           </CardTitle>
           <CardDescription className="mt-1 leading-relaxed">
-            On-demand interpretation of {symbol} candles, structure, momentum, and key levels on the {timeframeLabel} timeframe.
+            On-demand chart interpretation for {symbol} on the {timeframeLabel} timeframe. Choose a focus and level of detail before generating.
           </CardDescription>
         </div>
-        <Button type="button" onClick={onGenerate} disabled={generating} className="shrink-0">
+        <Button type="button" onClick={() => onGenerate({ focus, depth })} disabled={generating} className="shrink-0">
           {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
           {generating ? 'Analyzing…' : report ? 'Refresh AI read' : 'Generate AI analysis'}
         </Button>
       </CardHeader>
-      <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+      <CardContent className="flex flex-col gap-4 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-background p-3 sm:p-4">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-xs font-semibold text-foreground">Analysis focus</legend>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Analysis focus">
+              {ANALYSIS_FOCUSES.map(option => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  size="sm"
+                  variant={focus === option.value ? 'default' : 'outline'}
+                  aria-pressed={focus === option.value}
+                  disabled={generating}
+                  onClick={() => setFocus(option.value)}
+                  title={option.description}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {ANALYSIS_FOCUSES.find(option => option.value === focus)?.description}
+            </p>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-xs font-semibold text-foreground">Report detail</legend>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Report detail">
+              <Button type="button" size="sm" variant={depth === 'quick' ? 'default' : 'outline'} aria-pressed={depth === 'quick'} disabled={generating} onClick={() => setDepth('quick')}>
+                Quick read
+              </Button>
+              <Button type="button" size="sm" variant={depth === 'deep' ? 'default' : 'outline'} aria-pressed={depth === 'deep'} disabled={generating} onClick={() => setDepth('deep')}>
+                Deep analysis
+              </Button>
+            </div>
+          </fieldset>
+        </div>
         {error && (
           <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
             <span>{error}</span>
-            <Button type="button" variant="outline" size="sm" onClick={onGenerate} disabled={generating}>Try again</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => onGenerate({ focus, depth })} disabled={generating}>Try again</Button>
           </div>
         )}
         {generating ? (
@@ -253,13 +303,16 @@ export function AiChartReadCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground">
-                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe}
+                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe === '1w' ? 'Weekly' : report.timeframe}
                 </span>
                 {report.confluence && (
                   <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', toneChip[report.confluence.tone])}>
                     {report.confluence.label} · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}
                   </span>
                 )}
+                <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-muted-foreground">
+                  {ANALYSIS_FOCUSES.find(option => option.value === report.focus)?.label ?? 'Balanced'} · {report.depth === 'quick' ? 'Quick read' : 'Deep analysis'}
+                </span>
                 <span className="text-xs text-muted-foreground">
                   {report.source === 'ai' ? 'AI report' : 'Live-candle report'} · {new Date(report.generatedAt).toLocaleString()}
                 </span>

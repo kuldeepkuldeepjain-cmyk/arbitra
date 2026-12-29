@@ -1,6 +1,8 @@
 import { generateText, gateway } from 'ai'
 import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
+import { db } from '@/lib/db'
+import { technicalSignalHistory } from '@/lib/db/schema'
 import { auth } from '@/lib/auth'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import { computeConfluence } from '@/lib/market-confluence'
@@ -14,7 +16,14 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-async function requireTrader() {
+const ANALYSIS_FOCUS_INSTRUCTIONS = {
+  balanced: 'Use a balanced lens across all supplied evidence. Prioritize the strongest chart facts and clearly note conflicting signals.',
+  momentum: 'Prioritize trend and momentum: interpret the supplied moving averages, candle returns, RSI estimate, and relative volume. Keep structure and key levels in context, and do not infer momentum from unavailable values.',
+  levels: 'Prioritize supplied support, resistance, swing structure, sweeps, and fair-value gaps. Explain which levels are confirmed by the supplied candles and what observable behavior would weaken that interpretation.',
+  risk: 'Prioritize volatility, uncertainty, invalidation, and what could make the interpretation unreliable. Explain ATR and volatility only from supplied facts; do not invent position sizes, probabilities, or personalized risk advice.',
+} as const
+
+async function requireTrader(): Promise<string | NextResponse> {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -25,7 +34,7 @@ async function requireTrader() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  return null
+  return session.user.id
 }
 
 function buildLiveMarketAnalysis(market: ChartMarketData) {
@@ -86,8 +95,8 @@ function buildLiveMarketAnalysis(market: ChartMarketData) {
 
 export async function GET(request: Request) {
   try {
-    const accessError = await requireTrader()
-    if (accessError) return accessError
+    const access = await requireTrader()
+    if (typeof access !== 'string') return access
 
     const { searchParams } = new URL(request.url)
     const symbol = searchParams.get('symbol')
@@ -117,13 +126,21 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const accessError = await requireTrader()
-    if (accessError) return accessError
+    const userId = await requireTrader()
+    if (userId instanceof NextResponse) return userId
 
-    const body = await request.json().catch(() => null) as { symbol?: unknown; timeframe?: unknown } | null
+    const body = await request.json().catch(() => null) as { symbol?: unknown; timeframe?: unknown; focus?: unknown; depth?: unknown } | null
     const asset = getAnalysisAsset(body?.symbol)
     if (!asset || !isAnalysisTimeframe(body?.timeframe)) {
       return NextResponse.json({ error: 'Choose a supported symbol and timeframe.' }, { status: 400 })
+    }
+    const focus = body?.focus === undefined ? 'balanced' : body.focus
+    const depth = body?.depth === undefined ? 'deep' : body.depth
+    if (
+      (focus !== 'balanced' && focus !== 'momentum' && focus !== 'levels' && focus !== 'risk') ||
+      (depth !== 'quick' && depth !== 'deep')
+    ) {
+      return NextResponse.json({ error: 'Choose a supported analysis focus and report detail.' }, { status: 400 })
     }
 
     let market: ChartMarketData
@@ -214,7 +231,11 @@ export async function POST(request: Request) {
         system: [
           'You are a cautious, evidence-led technical analyst. Interpret only the supplied chart candles and server-calculated facts for the selected asset and timeframe.',
           'Return a medium-detail Markdown report using exactly these headings and this order: ## Directional read, ## Signal confluence, ## Trend & momentum, ## Key levels, ## Conditional scenario, ## What would change the read.',
-          'Aim for 350–500 words total, with one short paragraph or two to four concise bullets per section. Avoid repeating the same evidence in multiple sections; prioritize what is most useful for understanding this chart over generic indicator definitions.',
+          depth === 'quick'
+            ? 'Aim for 180–260 words total, with concise explanations under each required heading. Avoid repeating evidence and prioritize the most decision-relevant facts.'
+            : 'Aim for 400–550 words total, with one short paragraph or two to four concise bullets per section. Avoid repeating evidence and prioritize what is useful for understanding this chart over generic indicator definitions.',
+          ANALYSIS_FOCUS_INSTRUCTIONS[focus],
+          'Do not assign numeric confidence scores or probabilities for future price movement. Separate supplied chart facts from interpretation, and state when evidence is insufficient.',
           'Under Signal confluence, quote the supplied confluence score and label exactly, name which factors agree and which disagree, and say what the ATR percent and volatility reading imply for position sizing risk in general terms. Do not recompute the score.',
           'For assetClass "Precious metal (COMEX futures)", note that prices are futures quoted per troy ounce and may differ from spot, and that contract rolls can create gaps. Do not cite interest rates, the dollar, inflation, central banks, or any macro catalyst unless it is supplied in the data.',
           'Under Directional read, state the bias and whether evidence is aligned, mixed, or insufficient, then briefly explain the strongest evidence and the main conflicting signal, if any. Under Trend & momentum, interpret SMA20/SMA50, the 5/20-candle returns, RSI14 estimate, and relative volume when available; explain what each materially contributes to this specific read, and distinguish observed facts from interpretation.',
@@ -225,7 +246,7 @@ export async function POST(request: Request) {
         ].join(' '),
         prompt: `Write a readable report for this ${market.symbol} ${market.timeframe} chart. Returns are measured in candles of the selected timeframe. Values are verified server-calculated chart facts; candle times are Unix timestamps and candles contain OHLCV. Treat null values as unavailable.\n${JSON.stringify(marketFacts)}`,
         temperature: 0.2,
-        maxOutputTokens: 1200,
+        maxOutputTokens: depth === 'quick' ? 850 : 1500,
         abortSignal: AbortSignal.timeout(45_000),
       })
       if (!result.text.trim()) throw new Error('The analysis service returned an empty report.')
@@ -256,13 +277,39 @@ export async function POST(request: Request) {
           reason: smartMoney?.setupReason ?? 'Not enough confirmed chart structure to define an entry, stop, or targets.',
         }
 
+    const generatedAt = new Date().toISOString()
+    let historySaved = true
+    try {
+      await db.insert(technicalSignalHistory).values({
+        userId,
+        symbol: market.symbol,
+        timeframe: market.timeframe,
+        direction: tradeSignal.direction,
+        analysisSource: source,
+        entry: tradeSignal.entry === null ? null : String(tradeSignal.entry),
+        entryZone: tradeSignal.entryZone,
+        stopLoss: tradeSignal.stopLoss === null ? null : String(tradeSignal.stopLoss),
+        targets: tradeSignal.targets,
+        reason: tradeSignal.reason,
+        confluenceScore: confluence.sufficient ? confluence.score : null,
+        confluenceLabel: confluence.sufficient ? confluence.label : null,
+        generatedAt: new Date(generatedAt),
+      })
+    } catch (error) {
+      historySaved = false
+      console.error('[technical-analysis] signal history save failed:', error)
+    }
+
     return NextResponse.json({
       analysis,
       market,
       tradeSignal,
       confluence: confluence.sufficient ? { score: confluence.score, label: confluence.label, tone: confluence.tone } : null,
-      generatedAt: new Date().toISOString(),
+      generatedAt,
+      historySaved,
       source,
+      focus,
+      depth,
       warning: [
         market.isStale
           ? `The market data provider could not refresh this chart. Showing the last available candles from ${new Date(market.updatedAt).toLocaleString()}.`

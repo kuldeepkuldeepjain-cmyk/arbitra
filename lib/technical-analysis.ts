@@ -34,7 +34,7 @@ export type TechnicalAnalysisSnapshot = {
   assets: TechnicalAsset[]
 }
 
-export type AnalysisTimeframe = '1m' | '5m' | '15m' | '1h' | '4h' | '1d'
+export type AnalysisTimeframe = '1m' | '3m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d' | '1w'
 export type TechnicalTradeSignal = {
   direction: 'Long' | 'Short' | 'No clear setup'
   analysisSource: 'ai' | 'live-market-fallback'
@@ -62,13 +62,16 @@ export type ChartMarketData = {
   isStale?: boolean
 }
 
-const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; label: string }> = {
+const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; label: string; aggregateSeconds?: number }> = {
   '1m': { interval: '1m', range: '5d', label: '1 minute' },
+  '3m': { interval: '1m', range: '5d', label: '3 minutes', aggregateSeconds: 180 },
   '5m': { interval: '5m', range: '5d', label: '5 minutes' },
   '15m': { interval: '15m', range: '1mo', label: '15 minutes' },
+  '30m': { interval: '30m', range: '1mo', label: '30 minutes' },
   '1h': { interval: '60m', range: '1mo', label: '1 hour' },
-  '4h': { interval: '60m', range: '3mo', label: '4 hours' },
+  '4h': { interval: '60m', range: '3mo', label: '4 hours', aggregateSeconds: 14_400 },
   '1d': { interval: '1d', range: '1y', label: 'Daily' },
+  '1w': { interval: '1wk', range: '5y', label: 'Weekly' },
 }
 
 export type AssetCategory = 'crypto' | 'metal' | 'index' | 'equity'
@@ -144,11 +147,14 @@ const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [
 const CACHE_TTL_MS = 60_000
 const CHART_CACHE_TTL_MS: Record<AnalysisTimeframe, number> = {
   '1m': 5_000,
+  '3m': 8_000,
   '5m': 10_000,
   '15m': 30_000,
+  '30m': 45_000,
   '1h': 60_000,
   '4h': 90_000,
   '1d': 180_000,
+  '1w': 300_000,
 }
 const CHART_STALE_TTL_MS = 10 * 60_000
 const CHART_RETRY_DELAY_MS = 30_000
@@ -389,7 +395,9 @@ async function fetchChartMarketData(symbol: string, timeframe: AnalysisTimeframe
     return [{ time, open: open as number, high: high as number, low: low as number, close: close as number, volume: typeof volume === 'number' && Number.isFinite(volume) ? volume : 0 }]
   })
 
-  const normalizedCandles = timeframe === '4h' ? aggregateFourHourCandles(candles) : candles
+  const normalizedCandles = config.aggregateSeconds
+    ? aggregateCandles(candles, config.aggregateSeconds)
+    : candles
   if (normalizedCandles.length < 20) throw new Error(`Not enough ${config.label} candles for ${asset.symbol}`)
 
   const meta = chart.meta
@@ -419,10 +427,10 @@ async function fetchChartMarketData(symbol: string, timeframe: AnalysisTimeframe
   }
 }
 
-function aggregateFourHourCandles(candles: MarketCandle[]): MarketCandle[] {
+function aggregateCandles(candles: MarketCandle[], periodSeconds: number): MarketCandle[] {
   const groups = new Map<number, MarketCandle[]>()
   for (const candle of candles) {
-    const bucket = Math.floor(candle.time / 14_400) * 14_400
+    const bucket = Math.floor(candle.time / periodSeconds) * periodSeconds
     const group = groups.get(bucket) ?? []
     group.push(candle)
     groups.set(bucket, group)

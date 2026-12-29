@@ -6,6 +6,7 @@ import { ArrowDownRight, ArrowUpRight, Loader } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import { computeConfluence, type Confluence, type ConfluenceTone } from '@/lib/market-confluence'
+import { evaluateSignalQuality } from '@/lib/signal-quality'
 import type { AnalysisTimeframe, ChartMarketData } from '@/lib/technical-analysis'
 import { ALIGNMENT_TIMEFRAMES, loadAlignment, loadChart } from '@/components/market-confluence-panel'
 import { formatPrice } from '@/components/trade-levels-ladder'
@@ -41,9 +42,14 @@ export function AnalysisVerdictBar({ symbol, timeframe }: { symbol: string; time
   const { data, error, isLoading } = useSWR<ChartMarketData>(chartUrl, loadChart, { refreshInterval: 20_000, dedupingInterval: 4000 })
   const { data: alignment } = useSWR(['alignment', symbol] as const, loadAlignment, { refreshInterval: 120_000, dedupingInterval: 30_000 })
 
+  const smartMoney = useMemo(() => (data ? analyzeSmartMoney(data.candles) : null), [data])
   const confluence = useMemo(
-    () => (data ? computeConfluence(data.candles, analyzeSmartMoney(data.candles)) : null),
-    [data],
+    () => (data ? computeConfluence(data.candles, smartMoney) : null),
+    [data, smartMoney],
+  )
+  const signalQuality = useMemo(
+    () => (confluence ? evaluateSignalQuality({ selected: confluence, frames: alignment?.frames ?? {}, smartMoney }) : null),
+    [alignment, confluence, smartMoney],
   )
 
   const alignmentSummary = useMemo(() => {
@@ -96,6 +102,11 @@ export function AnalysisVerdictBar({ symbol, timeframe }: { symbol: string; time
     : confluence.tone === 'mixed'
       ? `Signals are mixed on the ${timeframeName(timeframe)} chart, so there is no clear directional edge${agreementText ? `; ${agreementText}` : ''}.`
       : `Signals ${confluence.label.toLowerCase().includes('strong') ? 'strongly ' : ''}lean ${confluence.tone} on the ${timeframeName(timeframe)} chart${agreementText ? `, and ${agreementText}` : ''}.`
+  const gradeTone = signalQuality?.grade.includes('BUY')
+    ? 'text-primary'
+    : signalQuality?.grade.includes('SELL')
+      ? 'text-destructive'
+      : 'text-muted-foreground'
 
   return (
     <section aria-label={`${data.name} summary`} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
@@ -103,6 +114,74 @@ export function AnalysisVerdictBar({ symbol, timeframe }: { symbol: string; time
         <p className="text-xs font-semibold uppercase tracking-wide text-primary">At a glance · {data.name}</p>
         <p className="text-pretty text-base font-semibold leading-snug text-foreground sm:text-lg">{verdict}</p>
       </div>
+
+      {signalQuality && (
+        <section aria-label="Multi-timeframe signal quality" className="flex flex-col gap-4 rounded-xl border border-border bg-background p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Confluence assessment · {signalQuality.direction}</p>
+              <h2 className={cn('mt-1 text-2xl font-bold tracking-tight', gradeTone)}>{signalQuality.grade}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Setup quality {signalQuality.score}/100 · confluence rating only, not a validated probability of profit.
+              </p>
+            </div>
+            <div className="w-full sm:max-w-56">
+              <div className="mb-1.5 flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Weighted factor score</span>
+                <span className="font-mono font-semibold text-foreground">{signalQuality.score}</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted" role="meter" aria-label="Signal confluence quality" aria-valuemin={0} aria-valuemax={100} aria-valuenow={signalQuality.score}>
+                <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${signalQuality.score}%` }} />
+              </div>
+              <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
+                {signalQuality.alignedTimeframes}/{signalQuality.availableTimeframes} available frames align
+                {signalQuality.conflictingTimeframes ? ` · ${signalQuality.conflictingTimeframes} conflict` : ''}
+              </p>
+            </div>
+          </div>
+
+          {signalQuality.reasons.length > 0 && (
+            <ul aria-label="Signal reasoning" className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-3">
+              {signalQuality.reasons.slice(0, 4).map((reason, index) => (
+                <li key={`signal-reason-${index}`} className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
+                  <span aria-hidden="true" className="mt-1.5 size-1 shrink-0 rounded-full bg-primary" />
+                  <span>{reason}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {signalQuality.entry !== null && signalQuality.stopLoss !== null && signalQuality.targets ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              <Tile label="Conditional entry"><p className="font-mono text-sm font-semibold text-foreground">{formatPrice(signalQuality.entry, data.currency)}</p></Tile>
+              <Tile label="Invalidation / stop"><p className="font-mono text-sm font-semibold text-destructive">{formatPrice(signalQuality.stopLoss, data.currency)}</p></Tile>
+              {signalQuality.targets.map((target, index) => (
+                <Tile key={`quality-target-${index + 1}`} label={`Target ${index + 1}`}><p className="font-mono text-sm font-semibold text-foreground">{formatPrice(target, data.currency)}</p></Tile>
+              ))}
+              {signalQuality.riskReward !== null && <Tile label="R:R to T1"><p className="font-mono text-sm font-semibold text-foreground">{signalQuality.riskReward.toFixed(2)}:1</p></Tile>}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-border bg-card p-3 text-sm leading-relaxed text-muted-foreground">
+              No actionable setup is shown: the engine requires a defined structure-based entry, stop, targets, and confirmed higher-timeframe confluence.
+            </p>
+          )}
+
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {signalQuality.factors.map(item => (
+              <div key={item.key} className="rounded-lg border border-border bg-card p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-foreground">{item.label}</p>
+                  <span className="font-mono text-xs font-semibold text-muted-foreground">{item.points}/{item.weight}</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Source: {data.source} · quote {new Date(data.marketTime * 1000).toLocaleString()}. The latest candle may still be forming; treat this read as provisional. This feed is OHLCV-only: order-book volume profile, true volume delta/CVD, open interest, funding rates, options Greeks, and validated backtests are unavailable and are not inferred.
+          </p>
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Tile

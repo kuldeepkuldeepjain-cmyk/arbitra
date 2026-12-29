@@ -14,8 +14,9 @@ import {
 import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset, TechnicalTradeSignal } from '@/lib/technical-analysis'
 import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
 import { MarketConfluencePanel } from '@/components/market-confluence-panel'
-import { AiChartReadCard, type AiReport, type ConfluenceSummary } from '@/components/ai-chart-read-card'
+import { AiChartReadCard, type AiReport, type AnalysisOptions, type ConfluenceSummary } from '@/components/ai-chart-read-card'
 import { AnalysisVerdictBar } from '@/components/analysis-verdict-bar'
+import { SignalHistoryBacktestPanel } from '@/components/signal-history-backtest-panel'
 
 type AnalysisResult = {
   analysis: string
@@ -25,6 +26,9 @@ type AnalysisResult = {
   generatedAt: string
   source?: 'ai' | 'live-market-fallback'
   warning?: string
+  historySaved?: boolean
+  focus: AnalysisOptions['focus']
+  depth: AnalysisOptions['depth']
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -200,7 +204,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
     selectedChart.current = { symbol, timeframe }
   }, [symbol, timeframe])
 
-  async function generateReport() {
+  async function generateReport(options: AnalysisOptions) {
     const requestedSymbol = symbol
     const requestedTimeframe = timeframe
     setGenerating(true)
@@ -209,7 +213,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
       const response = await fetch('/api/trader/technical-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symbol: requestedSymbol, timeframe: requestedTimeframe }),
+        body: JSON.stringify({ symbol: requestedSymbol, timeframe: requestedTimeframe, focus: options.focus, depth: options.depth }),
         signal: AbortSignal.timeout(65_000),
       })
       const result: unknown = await response.json().catch(() => null)
@@ -227,7 +231,9 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         typeof result.market.timeframe !== 'string' ||
         typeof result.market.currency !== 'string' ||
         !isRecord(result.tradeSignal) ||
-        typeof result.generatedAt !== 'string'
+        typeof result.generatedAt !== 'string' ||
+        result.focus !== options.focus ||
+        result.depth !== options.depth
       ) {
         throw new Error('The analysis service returned an incomplete report. Please try again.')
       }
@@ -243,7 +249,12 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         currency: analysisResult.market.currency,
         latestClose: typeof analysisResult.market.livePrice === 'number' ? analysisResult.market.livePrice : null,
         source: analysisResult.source ?? 'ai',
-        warning: analysisResult.warning,
+        focus: analysisResult.focus,
+        depth: analysisResult.depth,
+        warning: [
+          analysisResult.warning,
+          analysisResult.historySaved === false ? 'This report was generated, but its signal could not be saved to your history.' : null,
+        ].filter((message): message is string => Boolean(message)).join(' ') || undefined,
       })
     } catch (cause) {
       const message = cause instanceof DOMException && cause.name === 'TimeoutError'
@@ -353,8 +364,10 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
         report={report}
         generating={generating}
         error={analysisError}
-        onGenerate={() => void generateReport()}
+        onGenerate={options => void generateReport(options)}
       />
+
+      <SignalHistoryBacktestPanel symbol={symbol} timeframe={timeframe} generatedAt={report?.generatedAt ?? null} />
 
       <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

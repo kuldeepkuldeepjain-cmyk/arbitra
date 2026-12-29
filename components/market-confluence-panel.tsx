@@ -11,10 +11,15 @@ import { computeConfluence, type Confluence, type ConfluenceTone } from '@/lib/m
 import type { AnalysisTimeframe, ChartMarketData } from '@/lib/technical-analysis'
 
 export const ALIGNMENT_TIMEFRAMES: { value: AnalysisTimeframe; label: string }[] = [
+  { value: '1m', label: '1m' },
+  { value: '3m', label: '3m' },
+  { value: '5m', label: '5m' },
   { value: '15m', label: '15m' },
+  { value: '30m', label: '30m' },
   { value: '1h', label: '1h' },
   { value: '4h', label: '4h' },
   { value: '1d', label: 'Daily' },
+  { value: '1w', label: 'Weekly' },
 ]
 
 export async function loadChart(url: string): Promise<ChartMarketData> {

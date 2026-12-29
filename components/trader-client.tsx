@@ -24,6 +24,7 @@ import { ActivationFeeModal } from '@/components/activation-fee-modal'
 import { TraderActivationPage } from '@/components/trader-activation-page'
 import { TraderAiArbitrageModal } from '@/components/trader-ai-modal'
 import { MarketTicker } from '@/components/market-ticker'
+import { TraderOverviewSignals } from '@/components/trader-overview-signals'
 import { formatPrice, formatVolume, timeAgo, CopyButton } from '@/lib/trader-utils'
 
 // Lazy load non-critical tabs for faster initial load
@@ -218,6 +219,11 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
     setActiveTab(tab)
     if (tab === 'funds') void loadFunds()
   }, [loadFunds])
+
+  const startMarketScan = useCallback(() => {
+    setActiveTab('opportunities')
+    void loadOpportunities()
+  }, [loadOpportunities])
 
   const handleSort = useCallback((key: SortKey) => {
     setSortKey(prev => {
@@ -537,12 +543,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     Your account, strategies, and market signals—organized for a clearer next move.
                   </p>
                   <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-hero-muted">
-                    <span className="inline-flex items-center gap-2"><span className={`size-2 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-emerald-400'}`} />{paperOnly ? 'Isolated test environment' : 'Trading environment ready'}</span>
+                    <span className="inline-flex items-center gap-2"><span className={`size-2 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-emerald-400'}`} />{paperOnly ? 'Isolated paper environment' : 'Manual live-trading workspace'}</span>
                     <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
                   </div>
                 </div>
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                  <Button onClick={() => setActiveTab('opportunities')} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90">
+                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
                   <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background">
@@ -571,11 +577,20 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </div>
             </section>
 
+            <TraderOverviewSignals
+              opportunities={opportunities}
+              hasScanned={hasScanned}
+              isLoading={loadingOpps || refreshing}
+              lastUpdated={lastUpdated}
+              onScan={startMarketScan}
+              onOpenMarkets={() => setActiveTab('opportunities')}
+            />
+
             <section aria-label="Trading workspace shortcuts" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3">
               {[
                 { key: 'opportunities' as Tab, title: 'Market opportunities', description: hasScanned ? `${opportunities.length} opportunities · ${lastUpdated ? `updated ${timeAgo(lastUpdated.toISOString())}` : 'scan complete'}` : 'Compare exchange spreads when you scan', icon: TrendingUp, label: 'Markets' },
                 { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3, label: 'Research' },
-                { key: 'trading-bot' as Tab, title: 'Trading bots', description: hasActiveBotAccess ? 'Your bot tools are available' : 'Check access and available strategies', icon: Bot, label: 'Automation' },
+                { key: (hasActiveBotAccess ? 'trading-bot' : 'activation') as Tab, title: hasActiveBotAccess ? 'Trading bots' : 'Bot access', description: hasActiveBotAccess ? 'Your bot tools are available' : 'Review activation and access options', icon: Bot, label: 'Automation' },
                 { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search, label: 'Screener' },
                 { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and trading bridges', icon: Link2, label: 'Accounts' },
                 { key: 'wallet' as Tab, title: 'Wallet & activity', description: 'Review balance, deposits, and account activity', icon: Wallet, label: 'Funds' },

@@ -232,7 +232,7 @@ export function NSELiveScreeningPanel() {
                       <Activity className="size-4 text-primary" aria-hidden="true" />
                       <h3 id="intraday-ideas-title" className="text-sm font-semibold text-foreground">Intraday momentum watch</h3>
                     </div>
-                    <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">On-demand scan of today&apos;s NSE gainers and liquid names. Candidates need fresh 5-minute candles, aligned EMAs, price above VWAP, at least 0.25% 15-minute momentum, and 1.25× relative volume.</p>
+                    <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">On-demand scan of today&apos;s NSE gainers and liquid names. Candidates need fresh 5-minute candles, aligned EMAs, price above VWAP, at least 0.15% 15-minute momentum, and 1.25× relative volume.</p>
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={() => void scanIntradaySetups()} disabled={isScanningIntraday}>
                     <RefreshCw className={isScanningIntraday ? 'animate-spin' : ''} data-icon="inline-start" aria-hidden="true" />

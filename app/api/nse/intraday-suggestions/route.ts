@@ -110,7 +110,7 @@ function evaluateSetup(stock: ScreenedStock, instrumentKey: string, candles: Can
   const relativeVolume20 = averageVolume20 > 0 ? signalCandle.volume / averageVolume20 : 0
   if (
     ema9 === null || ema20 === null || ema9 <= ema20 || signalCandle.close <= ema9 || price <= vwap ||
-    momentumPercent < 0.25 || relativeVolume20 < 1.25
+    momentumPercent < 0.15 || relativeVolume20 < 1.25
   ) return null
 
   const recent = completedCandles.slice(-15)

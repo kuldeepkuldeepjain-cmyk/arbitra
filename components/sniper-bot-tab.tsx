@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import useSWR from 'swr'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -96,36 +97,26 @@ function TransferWizard({ opp, tradeAmount, onClose, onSuccess }: TransferWizard
   const [step, setStep] = useState(1)
   const [network, setNetwork] = useState(opp.suggestedNetwork)
   const [amount, setAmount] = useState(String(tradeAmount))
-  const [toAddress, setToAddress] = useState('')
-  const [memo, setMemo] = useState('')
-  const [fetchingAddr, setFetchingAddr] = useState(false)
-  const [addrError, setAddrError] = useState<string | null>(null)
+  const [toAddressOverride, setToAddressOverride] = useState<string | null>(null)
+  const [memoOverride, setMemoOverride] = useState<string | null>(null)
   const [executing, setExecuting] = useState(false)
   const [execResult, setExecResult] = useState<{ success: boolean; message: string; txId?: string } | null>(null)
   const [copied, setCopied] = useState(false)
-
-  const fetchAddress = useCallback(async () => {
-    setFetchingAddr(true)
-    setAddrError(null)
-    try {
+  const { data: addressData, isLoading: fetchingAddr, error: addressFetchError, mutate: refreshDepositAddress } = useSWR(
+    step === 2 ? ['sniper-deposit-address', opp.sellExchange, opp.symbol, network] as const : null,
+    async ([, exchange, symbol, selectedNetwork]) => {
       const { getDepositAddress } = await loadActions()
-      const res = await getDepositAddress(opp.sellExchange, opp.symbol, network)
-      if (res.address) {
-        setToAddress(res.address)
-        if (res.memo) setMemo(res.memo)
-      } else {
-        setAddrError(res.error ?? 'Could not fetch deposit address')
-      }
-    } catch (e) {
-      setAddrError(e instanceof Error ? e.message : 'Failed to fetch address')
-    } finally {
-      setFetchingAddr(false)
-    }
-  }, [opp.sellExchange, opp.symbol, network])
-
-  useEffect(() => {
-    if (step === 2 && !toAddress) fetchAddress()
-  }, [step, toAddress, fetchAddress])
+      const result = await getDepositAddress(exchange, symbol, selectedNetwork)
+      if (!result.address) throw new Error(result.error ?? 'Could not fetch deposit address')
+      return { address: result.address, memo: result.memo ?? '' }
+    },
+    { revalidateOnFocus: false },
+  )
+  const toAddress = toAddressOverride ?? addressData?.address ?? ''
+  const memo = memoOverride ?? addressData?.memo ?? ''
+  const addrError = addressFetchError instanceof Error
+    ? addressFetchError.message
+    : addressFetchError ? 'Failed to fetch address' : null
 
   const handleExecute = async () => {
     setExecuting(true)
@@ -250,7 +241,7 @@ function TransferWizard({ opp, tradeAmount, onClose, onSuccess }: TransferWizard
                     {['TRC20', 'BEP20', 'ERC20', 'SOL', 'NATIVE'].map(n => (
                       <button
                         key={n}
-                        onClick={() => { setNetwork(n); setToAddress('') }}
+                        onClick={() => { setNetwork(n); setToAddressOverride(null); setMemoOverride(null) }}
                         className={`px-2 py-1 rounded text-xs font-medium transition-colors
                           ${network === n ? 'bg-cyan-600 text-foreground' : 'bg-muted text-muted-foreground hover:bg-muted'}`}
                       >{n}</button>
@@ -268,7 +259,7 @@ function TransferWizard({ opp, tradeAmount, onClose, onSuccess }: TransferWizard
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs text-muted-foreground">Destination Address ({opp.sellExchange})</label>
-                    <button onClick={fetchAddress} className="text-xs text-cyan-700 hover:text-cyan-700 flex items-center gap-1">
+                    <button onClick={() => refreshDepositAddress()} className="text-xs text-cyan-700 hover:text-cyan-700 flex items-center gap-1">
                       {fetchingAddr ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
                       Auto-fetch
                     </button>
@@ -276,7 +267,7 @@ function TransferWizard({ opp, tradeAmount, onClose, onSuccess }: TransferWizard
                   {addrError && <p className="text-xs text-red-700 mb-1">{addrError}</p>}
                   <input
                     value={toAddress}
-                    onChange={e => setToAddress(e.target.value)}
+                    onChange={e => setToAddressOverride(e.target.value)}
                     placeholder="Paste address or auto-fetch above"
                     className="w-full bg-muted border border-border rounded px-3 py-2 text-sm text-foreground font-mono text-xs"
                   />
@@ -285,7 +276,7 @@ function TransferWizard({ opp, tradeAmount, onClose, onSuccess }: TransferWizard
                   <label className="text-xs text-muted-foreground mb-1 block">Memo / Tag (optional)</label>
                   <input
                     value={memo}
-                    onChange={e => setMemo(e.target.value)}
+                    onChange={e => setMemoOverride(e.target.value)}
                     className="w-full bg-muted border border-border rounded px-3 py-2 text-sm text-foreground"
                   />
                 </div>

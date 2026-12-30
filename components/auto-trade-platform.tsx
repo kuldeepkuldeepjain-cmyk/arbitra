@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
 import { getMyAutoTradePlan } from '@/app/actions/auto-trade'
+import { authClient } from '@/lib/auth-client'
 import { Card } from '@/components/ui/card'
 import {
   TrendingUp, Zap, DollarSign, Calendar, RefreshCw,
@@ -135,31 +137,21 @@ function MonthlyProjection({ principal, netPct }: { principal: number; netPct: n
 
 // ── Main component ─────────────────────────────────────────────────────────────
 export function AutoTradePlatform() {
-  const [data, setData] = useState<{ plan: Plan; logs: Log[] } | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: session } = authClient.useSession()
+  const userId = session?.user.id
+  const { data, isLoading: planLoading, mutate: mutatePlan } = useSWR<{ plan: Plan; logs: Log[] } | null>(
+    userId ? ['auto-trade-plan', userId] : null,
+    () => getMyAutoTradePlan(),
+  )
+  const loading = !session || planLoading
+  const { data: todayDate } = useSWR<Date>(
+    'auto-trade-client-date',
+    async () => new Date(),
+    { revalidateOnFocus: false },
+  )
+  const todayStr = todayDate?.toISOString().split('T')[0] ?? ''
   const [showAllLogs, setShowAllLogs] = useState(false)
   const [activeSection, setActiveSection] = useState<'overview' | 'daily' | 'projection'>('overview')
-  // Stable "today" value set client-side only to avoid SSR/client hydration mismatch
-  const [todayStr, setTodayStr] = useState<string>('')
-  const [todayDate, setTodayDate] = useState<Date | null>(null)
-
-  useEffect(() => {
-    const now = new Date()
-    setTodayStr(now.toISOString().split('T')[0])
-    setTodayDate(now)
-  }, [])
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const result = await getMyAutoTradePlan()
-      setData(result as { plan: Plan; logs: Log[] } | null)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { load() }, [load])
 
   // ── No plan state ──────────────────────────────────────────────────────────
   if (!loading && !data) {
@@ -391,7 +383,7 @@ export function AutoTradePlatform() {
             </h3>
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground text-xs">{logs.length} trading days</span>
-              <button onClick={load} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+              <button onClick={() => mutatePlan()} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
                 <RefreshCw className="w-4 h-4" />
               </button>
             </div>

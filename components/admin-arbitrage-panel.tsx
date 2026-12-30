@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, memo } from 'react'
+import { useState, useCallback } from 'react'
+import useSWR from 'swr'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type {
@@ -83,6 +84,8 @@ function calcNetProfit(
 // ── Sub-tabs ───────────────────────────────────────────────────────────────
 type SubTab = 'live-scan' | 'sniper-bot' | 'exchange-connections' | 'balances' | 'ai-strategy' | 'transfer' | 'transfer-routes' | 'bot-engine' | 'analytics' | 'settings'
 
+const EMPTY_EXCHANGE_API_KEYS: ExchangeApiKey[] = []
+
 const SUB_TABS: { key: SubTab; label: string; icon: React.ElementType }[] = [
   { key: 'live-scan',            label: 'Live Scan',       icon: Activity },
   { key: 'sniper-bot',           label: 'Sniper Bot',      icon: Zap },
@@ -114,10 +117,16 @@ export default function AdminArbitragePanel() {
   // ── Trader + Exchange Selection ───────────────────────────────────────────
   type TraderExchangeAcc = { id: number; exchange: string; label: string | null; tradeMode: string; testStatus: string | null }
   type TraderEntry = { userId: string; name: string | null; email: string; exchanges: TraderExchangeAcc[] }
-  const [traders, setTraders] = useState<TraderEntry[]>([])
-  const [loadingTraders, setLoadingTraders] = useState(false)
-  const [selectedTraderId, setSelectedTraderId] = useState<string>('')
-  const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null)
+  const { data: traderData, isLoading: loadingTraders, mutate: mutateTraders } = useSWR(
+    'admin-traders-with-exchanges',
+    () => adminGetTradersWithExchanges(),
+  )
+  const traders: TraderEntry[] = traderData ?? []
+  const [selectedTraderIdOverride, setSelectedTraderId] = useState('')
+  const selectedTraderId = selectedTraderIdOverride || traders[0]?.userId || ''
+  const [selectedAccountIdOverride, setSelectedAccountId] = useState<number | null>(null)
+  const selectedTrader = traders.find(t => t.userId === selectedTraderId) ?? null
+  const selectedAccountId = selectedAccountIdOverride ?? selectedTrader?.exchanges[0]?.id ?? null
   const [testingAccountId, setTestingAccountId] = useState<number | null>(null)
   const [accountTestResult, setAccountTestResult] = useState<{ ok: boolean; message: string; balances?: Record<string, number> } | null>(null)
   const [traderBalances, setTraderBalances] = useState<Record<string, number>>({})
@@ -134,8 +143,16 @@ export default function AdminArbitragePanel() {
   const [selectedSymbols, setSelectedSymbols] = useState<string[]>(['BTC', 'ETH', 'USDT', 'SOL', 'BNB', 'XRP'])
 
   // Exchange API key state
-  const [apiKeys, setApiKeys] = useState<ExchangeApiKey[]>([])
-  const [loadingKeys, setLoadingKeys] = useState(false)
+  const shouldLoadApiKeys = ['live-scan', 'exchange-connections', 'balances', 'transfer'].includes(subTab)
+  const { data: apiKeyData, isLoading: loadingKeys, mutate: mutateApiKeys } = useSWR(
+    shouldLoadApiKeys ? 'admin-exchange-api-keys' : null,
+    async () => {
+      const { getExchangeApiKeys } = await loadActions()
+      return getExchangeApiKeys()
+    },
+  )
+  const apiKeys = apiKeyData ?? EMPTY_EXCHANGE_API_KEYS
+  const loadApiKeys = () => mutateApiKeys()
   const [editingExchange, setEditingExchange] = useState<string | null>(null)
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; latencyMs: number; message: string }>>({})
   const [testingExchange, setTestingExchange] = useState<string | null>(null)
@@ -147,8 +164,20 @@ export default function AdminArbitragePanel() {
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({})
 
   // Balances state
-  const [allBalances, setAllBalances] = useState<Record<string, ExchangeBalance[]>>({})
-  const [loadingAllBalances, setLoadingAllBalances] = useState(false)
+  const enabledExchangeNames = apiKeys.filter(key => key.isEnabled).map(key => key.exchange).sort()
+  const { data: allBalancesData, isValidating: loadingAllBalances, mutate: mutateAllBalances } = useSWR(
+    subTab === 'balances' ? ['admin-exchange-balances', enabledExchangeNames.join('|')] as const : null,
+    async () => {
+      const { getExchangeBalances } = await loadActions()
+      const results = await Promise.all(enabledExchangeNames.map(async exchange => {
+        try { return [exchange, await getExchangeBalances(exchange)] as const }
+        catch { return [exchange, []] as const }
+      }))
+      return Object.fromEntries(results) as Record<string, ExchangeBalance[]>
+    },
+  )
+  const allBalances = allBalancesData ?? {}
+  const loadAllExchangeBalances = () => mutateAllBalances()
 
   // Transfer state
   const [txFromEx, setTxFromEx] = useState('')
@@ -158,12 +187,17 @@ export default function AdminArbitragePanel() {
   const [txAmount, setTxAmount] = useState('')
   const [txAddress, setTxAddress] = useState('')
   const [txMemo, setTxMemo] = useState('')
-  const [txBalances, setTxBalances] = useState<ExchangeBalance[]>([])
-  const [loadingBalances, setLoadingBalances] = useState(false)
   const [txSubmitting, setTxSubmitting] = useState(false)
   const [txResult, setTxResult] = useState<TransferResult | null>(null)
-  const [txHistory, setTxHistory] = useState<Record<string, unknown>[]>([])
-  const [loadingHistory, setLoadingHistory] = useState(false)
+  const { data: txHistoryData, isValidating: loadingHistory, mutate: mutateTxHistory } = useSWR(
+    subTab === 'transfer' ? 'admin-transfer-history' : null,
+    async () => {
+      const { getTransferHistory } = await loadActions()
+      return await getTransferHistory(30) as unknown as Record<string, unknown>[]
+    },
+  )
+  const txHistory = txHistoryData ?? []
+  const loadHistory = () => mutateTxHistory()
 
   // Transfer routes state
   const [trFrom, setTrFrom] = useState('')
@@ -174,15 +208,36 @@ export default function AdminArbitragePanel() {
 
   // AI strategy state
   const [aiContext, setAiContext] = useState('')
-  const [aiStrategy, setAiStrategy] = useState<AiArbitrageStrategy | null>(null)
+  const { data: savedAiStrategy } = useSWR(
+    subTab === 'ai-strategy' ? 'admin-saved-ai-strategy' : null,
+    async () => {
+      const { getSavedAiStrategy } = await loadActions()
+      return getSavedAiStrategy()
+    },
+  )
+  const [aiStrategyOverride, setAiStrategyOverride] = useState<AiArbitrageStrategy | null>(null)
+  const aiStrategy = aiStrategyOverride ?? savedAiStrategy ?? null
   const [generatingAi, setGeneratingAi] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
 
   // Bot engine state
-  const [botConfig, setBotConfig] = useState<BotConfig | null>(null)
-  const [loadingBotConfig, setLoadingBotConfig] = useState(false)
+  const { data: remoteBotConfig, isValidating: loadingBotConfig, mutate: mutateBotConfig } = useSWR(
+    subTab === 'bot-engine' ? 'admin-bot-config' : null,
+    async () => {
+      const { getBotConfig } = await loadActions()
+      return getBotConfig()
+    },
+  )
+  const [botConfigOverride, setBotConfigOverride] = useState<BotConfig | null>(null)
+  const botConfig = botConfigOverride ?? remoteBotConfig ?? null
+  const [botRunningOverride, setBotRunningOverride] = useState<boolean | null>(null)
+  const botRunning = botRunningOverride ?? botConfig?.isRunning ?? false
+  const loadBotConfig = () => {
+    setBotConfigOverride(null)
+    setBotRunningOverride(null)
+    return mutateBotConfig()
+  }
   const [savingBotConfig, setSavingBotConfig] = useState(false)
-  const [botRunning, setBotRunning] = useState(false)
   const [botLog, setBotLog] = useState<string[]>([])
   const [executingTrade, setExecutingTrade] = useState(false)
   const [execResult, setExecResult] = useState<{ success: boolean; message: string } | null>(null)
@@ -192,18 +247,17 @@ export default function AdminArbitragePanel() {
   const [netBreakdown, setNetBreakdown] = useState<NetProfitBreakdown | null>(null)
 
   // Analytics state
-  const [analytics, setAnalytics] = useState<BotAnalytics | null>(null)
-  const [loadingAnalytics, setLoadingAnalytics] = useState(false)
+  const { data: analyticsData, isValidating: loadingAnalytics, mutate: mutateAnalytics } = useSWR(
+    subTab === 'analytics' ? 'admin-bot-analytics' : null,
+    async () => {
+      const { getBotAnalytics } = await loadActions()
+      return getBotAnalytics()
+    },
+  )
+  const analytics: BotAnalytics | null = analyticsData ?? null
+  const loadAnalytics = () => mutateAnalytics()
 
   // ── Data loaders ────────────────────────────────────────────────────────
-
-  async function loadApiKeys() {
-    setLoadingKeys(true)
-    try {
-      const { getExchangeApiKeys } = await loadActions()
-      setApiKeys(await getExchangeApiKeys())
-    } finally { setLoadingKeys(false) }
-  }
 
   const runScan = useCallback(async () => {
     setScanError(null)
@@ -219,73 +273,6 @@ export default function AdminArbitragePanel() {
       setScanError(e instanceof Error ? e.message : 'Scan failed')
     } finally { setScanning(false) }
   }, [selectedSymbols])
-
-  async function loadAllExchangeBalances() {
-    setLoadingAllBalances(true)
-    try {
-      const { getExchangeBalances } = await loadActions()
-      const result: Record<string, ExchangeBalance[]> = {}
-      for (const ex of apiKeys.filter(k => k.isEnabled)) {
-        try { result[ex.exchange] = await getExchangeBalances(ex.exchange) }
-        catch { result[ex.exchange] = [] }
-      }
-      setAllBalances(result)
-    } finally { setLoadingAllBalances(false) }
-  }
-
-  async function loadBalances() {
-    if (!txFromEx) return
-    setLoadingBalances(true)
-    try {
-      const { getExchangeBalances } = await loadActions()
-      setTxBalances(await getExchangeBalances(txFromEx))
-    } catch { setTxBalances([]) }
-    finally { setLoadingBalances(false) }
-  }
-
-  async function loadHistory() {
-    setLoadingHistory(true)
-    try {
-      const { getTransferHistory } = await loadActions()
-      setTxHistory(await getTransferHistory(30) as unknown as Record<string, unknown>[])
-    } catch { setTxHistory([]) }
-    finally { setLoadingHistory(false) }
-  }
-
-  async function loadBotConfig() {
-    setLoadingBotConfig(true)
-    try {
-      const { getBotConfig } = await loadActions()
-      const cfg = await getBotConfig()
-      setBotConfig(cfg)
-      setBotRunning(cfg.isRunning)
-    } catch { /* ignore */ }
-    finally { setLoadingBotConfig(false) }
-  }
-
-  async function loadAnalytics() {
-    setLoadingAnalytics(true)
-    try {
-      const { getBotAnalytics } = await loadActions()
-      setAnalytics(await getBotAnalytics())
-    } catch { /* ignore */ }
-    finally { setLoadingAnalytics(false) }
-  }
-
-  // ── Tab-driven loading ───────────────────────────────────────────────────
-  useEffect(() => {
-    if (subTab === 'exchange-connections' || subTab === 'live-scan') loadApiKeys()
-    if (subTab === 'balances') { loadApiKeys().then(() => loadAllExchangeBalances()) }
-    if (subTab === 'transfer') { loadApiKeys(); loadHistory() }
-    if (subTab === 'bot-engine') loadBotConfig()
-    if (subTab === 'analytics') loadAnalytics()
-    if (subTab === 'ai-strategy') {
-      loadActions().then(mod => mod.getSavedAiStrategy()).then(s => { if (s) setAiStrategy(s) }).catch(() => {})
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subTab])
-
-  useEffect(() => { if (txFromEx) loadBalances() }, [txFromEx])
 
   // ── Handlers ─────────────────────────────────────────────────────────────
 
@@ -311,7 +298,7 @@ export default function AdminArbitragePanel() {
   async function handleToggleEnabled(exchange: string, current: boolean) {
     const { toggleExchangeEnabled } = await loadActions()
     await toggleExchangeEnabled(exchange, !current)
-    setApiKeys(prev => prev.map(k => k.exchange === exchange ? { ...k, isEnabled: !current } : k))
+    await mutateApiKeys()
   }
 
   async function handleSaveApiKey() {
@@ -347,7 +334,7 @@ export default function AdminArbitragePanel() {
     setGeneratingAi(true); setAiError(null)
     try {
       const { generateAiArbitrageStrategy } = await loadActions()
-      setAiStrategy(await generateAiArbitrageStrategy(aiContext || undefined))
+      setAiStrategyOverride(await generateAiArbitrageStrategy(aiContext || undefined))
     } catch (e) {
       setAiError(e instanceof Error ? e.message : 'Generation failed')
     } finally { setGeneratingAi(false) }
@@ -378,7 +365,7 @@ export default function AdminArbitragePanel() {
 
   async function handleSaveBotConfig(partial: Partial<BotConfig>) {
     if (!botConfig) return
-    setBotConfig(prev => prev ? { ...prev, ...partial } : prev)
+    setBotConfigOverride(prev => prev ? { ...prev, ...partial } : prev)
     setSavingBotConfig(true)
     try {
       const { saveBotConfig } = await loadActions()
@@ -390,7 +377,7 @@ export default function AdminArbitragePanel() {
   async function handleToggleBot() {
     if (!botConfig) return
     const next = !botRunning
-    setBotRunning(next)
+    setBotRunningOverride(next)
     setBotLog(prev => [...prev, `[${new Date().toLocaleTimeString()}] Bot ${next ? 'started' : 'stopped'}`])
     await handleSaveBotConfig({ isRunning: next })
   }
@@ -423,37 +410,7 @@ export default function AdminArbitragePanel() {
   }
 
   // ── Render helpers ───────────────────────────────────────────────────────
-  const enabledKeys = useMemo(() => apiKeys.filter(k => k.isEnabled), [apiKeys])
-
-  // Load all traders with their exchange accounts
-  const loadTraders = useCallback(async () => {
-    setLoadingTraders(true)
-    try {
-      const data = await adminGetTradersWithExchanges()
-      setTraders(data as TraderEntry[])
-      if (data.length > 0 && !selectedTraderId) {
-        setSelectedTraderId(data[0].userId)
-        if (data[0].exchanges.length > 0) setSelectedAccountId(data[0].exchanges[0].id)
-      }
-    } catch { /* no traders yet */ }
-    finally { setLoadingTraders(false) }
-  }, [selectedTraderId])
-
-  useEffect(() => { loadTraders() }, [])
-
-  // When trader changes, auto-select their first exchange
-  useEffect(() => {
-    const trader = traders.find(t => t.userId === selectedTraderId)
-    if (trader && trader.exchanges.length > 0) {
-      setSelectedAccountId(trader.exchanges[0].id)
-      setAccountTestResult(null)
-      setTraderBalances({})
-    } else {
-      setSelectedAccountId(null)
-    }
-  }, [selectedTraderId, traders])
-
-  const selectedTrader = traders.find(t => t.userId === selectedTraderId) ?? null
+  const loadTraders = () => mutateTraders()
   const selectedAccount = selectedTrader?.exchanges.find(e => e.id === selectedAccountId) ?? null
 
   async function handleTestAccount() {
@@ -1271,7 +1228,7 @@ export default function AdminArbitragePanel() {
                       <input
                         type="number"
                         value={(botConfig as unknown as Record<string, number>)[field]}
-                        onChange={e => setBotConfig(c => c ? { ...c, [field]: parseFloat(e.target.value) || 0 } : c)}
+                        onChange={e => setBotConfigOverride(c => c ? { ...c, [field]: parseFloat(e.target.value) || 0 } : c)}
                         className="w-full bg-card border border-border rounded px-3 py-1.5 text-sm text-foreground"
                       />
                     </div>
@@ -1283,7 +1240,7 @@ export default function AdminArbitragePanel() {
                     {(['monitor', 'semi-auto', 'full-auto'] as const).map(m => (
                       <button
                         key={m}
-                        onClick={() => setBotConfig(c => c ? { ...c, executionMode: m } : c)}
+                        onClick={() => setBotConfigOverride(c => c ? { ...c, executionMode: m } : c)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors capitalize
                           ${botConfig.executionMode === m ? 'bg-cyan-600 text-foreground' : 'bg-muted text-muted-foreground hover:bg-muted'}`}
                       >{m}</button>
@@ -1374,7 +1331,7 @@ export default function AdminArbitragePanel() {
                     <input
                       type="number"
                       value={(botConfig as unknown as Record<string, number>)[field]}
-                      onChange={e => setBotConfig(c => c ? { ...c, [field]: parseFloat(e.target.value) || 0 } : c)}
+                      onChange={e => setBotConfigOverride(c => c ? { ...c, [field]: parseFloat(e.target.value) || 0 } : c)}
                       className="w-full bg-card border border-border rounded px-3 py-1.5 text-sm text-foreground"
                     />
                   </div>
@@ -1392,7 +1349,7 @@ export default function AdminArbitragePanel() {
                     <input
                       type="checkbox"
                       checked={(botConfig as unknown as Record<string, boolean>)[field]}
-                      onChange={e => setBotConfig(c => c ? { ...c, [field]: e.target.checked } : c)}
+                      onChange={e => setBotConfigOverride(c => c ? { ...c, [field]: e.target.checked } : c)}
                       className="accent-cyan-500 w-4 h-4"
                     />
                     <span className="text-sm text-foreground">{label}</span>

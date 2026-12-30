@@ -310,6 +310,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
     <div data-trader-dashboard className="flex min-h-screen flex-col bg-background font-sans text-foreground">
       {/* Activation Fee Modal */}
               <ActivationFeeModal
+                userId={user.id}
                 serverIsActivated={hasActiveBotAccess}
                 createdAt={createdAt}
                 open={activeTab === 'activation'}
@@ -625,7 +626,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 {activeTab === 'wallet' && (
             <Suspense fallback={<TabLoader />}><TraderWallet /></Suspense>
           )}
-          {activeTab === 'activation' && <TraderActivationPage isActivated={hasActiveBotAccess} />}
+          {activeTab === 'activation' && <TraderActivationPage userId={user.id} isActivated={hasActiveBotAccess} />}
 
         {/* ── TAB: AUTO TRADE ── */}
         {activeTab === 'auto-trade' && (

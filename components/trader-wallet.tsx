@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
+import { authClient } from '@/lib/auth-client'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -74,9 +76,18 @@ function SectionHeader({ title, icon: Icon, iconColor }: { title: string; icon: 
 }
 
 export function TraderWallet() {
-  const [summary, setSummary] = useState<WalletSummary | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [addresses, setAddresses] = useState<DepositAddress[]>([])
+  const { data: session } = authClient.useSession()
+  const userId = session?.user.id
+  const { data: walletData, isLoading, mutate } = useSWR(
+    userId ? ['trader-wallet', userId] : null,
+    async () => {
+      const [summary, addresses] = await Promise.all([getWalletSummary(), getDepositAddresses()])
+      return { summary, addresses: addresses as DepositAddress[] }
+    },
+  )
+  const summary: WalletSummary | null = walletData?.summary ?? null
+  const addresses = walletData?.addresses ?? []
+  const loading = !session || isLoading
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [activePanel, setActivePanel] = useState<ActivePanel>(null)
@@ -105,19 +116,6 @@ export function TraderWallet() {
     setTimeout(() => setToast(null), 4500)
   }
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [s, addrs] = await Promise.all([getWalletSummary(), getDepositAddresses()])
-      setSummary(s)
-      setAddresses(addrs as DepositAddress[])
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load wallet', 'error')
-    } finally { setLoading(false) }
-  }, [])
-
-  useEffect(() => { load() }, [])
-
   const copyToClipboard = async (text: string, key: string) => {
     await copyUtil(text)
     setCopied(key)
@@ -132,7 +130,7 @@ export function TraderWallet() {
     try {
       setSubmittingDep(true)
       await submitFundRequest(depNetwork, parseFloat(depAmount), depTxHash || undefined)
-      await load()
+      await mutate()
       setDepAmount(''); setDepTxHash(''); setActivePanel(null)
       showToast('Deposit request submitted. Admin will confirm shortly.')
     } catch (err) {
@@ -146,7 +144,7 @@ export function TraderWallet() {
     try {
       setSubmittingWith(true)
       await requestWithdrawal(parseFloat(withAmount), withNetwork, withAddress, withTxHash.trim())
-      await load()
+      await mutate()
       setWithAmount(''); setWithAddress(''); setWithTxHash(''); setActivePanel(null)
       showToast('Withdrawal request submitted. Admin will process within 24 hours.')
     } catch (err) {
@@ -157,7 +155,7 @@ export function TraderWallet() {
   const handleCancelWithdrawal = async (id: number) => {
     try {
       await cancelWithdrawal(id)
-      await load()
+      await mutate()
       showToast('Withdrawal cancelled.')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to cancel', 'error')
@@ -170,7 +168,7 @@ export function TraderWallet() {
     try {
       setSubmittingShift(true)
       await selfFundAutoTrade(amt)
-      await load()
+      await mutate()
       setShiftAmount(''); setActivePanel(null)
       showToast(`USDT ${amt.toFixed(2)} shifted to Auto-Trade successfully!`)
     } catch (err) {
@@ -231,7 +229,7 @@ export function TraderWallet() {
               </div>
             </div>
             <button
-              onClick={load}
+              onClick={() => mutate()}
               aria-label="Refresh wallet"
               disabled={loading}
               className="p-2.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait"

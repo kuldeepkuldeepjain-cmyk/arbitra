@@ -1,45 +1,21 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { fetchAllAuditLogs } from '@/app/actions/audit'
 import { ArrowLeft, Filter } from 'lucide-react'
 
-interface AuditLog {
-  id: number
-  userId: string
-  action: string
-  resource: string
-  resourceId: number | null
-  details: Record<string, any> | null
-  ipAddress: string | null
-  userAgent: string | null
-  createdAt: Date | null
-}
-
 export default function AuditLogsClient() {
   const router = useRouter()
-  const [logs, setLogs] = useState<AuditLog[]>([])
-  const [loading, setLoading] = useState(true)
   const [filterAction, setFilterAction] = useState<string>('')
-
-  useEffect(() => {
-    loadLogs()
-  }, [])
-
-  const loadLogs = async () => {
-    try {
-      setLoading(true)
-      const data = await fetchAllAuditLogs(200)
-      setLogs(data)
-    } catch (error) {
-      console.error('Failed to load audit logs:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const { data, isLoading: loading, error, mutate } = useSWR(
+    'admin-audit-logs',
+    () => fetchAllAuditLogs(200),
+  )
+  const logs = data ?? []
 
   const filteredLogs = logs.filter((log) =>
     filterAction ? log.action.includes(filterAction) : true
@@ -102,6 +78,11 @@ export default function AuditLogsClient() {
       <Card className="bg-muted/50 backdrop-blur border-border/50 overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-muted-foreground">Loading audit logs...</div>
+        ) : error ? (
+          <div className="flex flex-col items-center gap-3 p-8 text-center text-muted-foreground" role="alert">
+            <p>Audit logs could not be loaded.</p>
+            <Button variant="outline" onClick={() => mutate()}>Try again</Button>
+          </div>
         ) : filteredLogs.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground">No audit logs found</div>
         ) : (

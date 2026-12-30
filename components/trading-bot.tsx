@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import useSWR from 'swr'
+import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -1526,10 +1528,14 @@ function CreateBotModal({
 function BotCard({ bot, onRefresh, onToast }: {
   bot: Bot; onRefresh: () => void; onToast: (msg: string, type?: 'success' | 'error') => void
 }) {
-  const [orders, setOrders] = useState<Order[]>([])
   const [showOrders, setShowOrders] = useState(false)
-  const [loadingOrders, setLoadingOrders] = useState(false)
   const [acting, setActing] = useState(false)
+  const { data: orderData, isLoading: loadingOrders } = useSWR<Order[]>(
+    showOrders ? ['bot-orders', bot.id] : null,
+    () => getBotOrders(bot.id),
+    { revalidateOnFocus: false },
+  )
+  const orders = orderData ?? []
 
   const cfg = bot.config as DcaConfig
   const avgPrice = parseFloat(String(bot.avgBuyPrice))
@@ -1541,21 +1547,12 @@ function BotCard({ bot, onRefresh, onToast }: {
   const maxInvestment = cfg.baseOrderSize + cfg.safetyOrderSize * cfg.maxSafetyOrders
   const investedPct = maxInvestment > 0 ? Math.min((totalInvested / maxInvestment) * 100, 100) : 0
 
-  async function loadOrders() {
-    setLoadingOrders(true)
-    try { const data = await getBotOrders(bot.id); setOrders(data) }
-    catch { /* ignore */ }
-    finally { setLoadingOrders(false) }
-  }
-
   async function act(fn: () => Promise<unknown>, successMsg: string) {
     setActing(true)
     try { await fn(); onRefresh(); onToast(successMsg) }
     catch (err) { onToast(err instanceof Error ? err.message : 'Action failed', 'error') }
     finally { setActing(false) }
   }
-
-  useEffect(() => { if (showOrders) loadOrders() }, [showOrders])
 
   return (
     <Card className={`border overflow-hidden transition-all ${
@@ -2215,9 +2212,19 @@ function OverviewPanel({ bots, onNewBot, onGoTab }: {
 // ─── Main Component ────────────────────────────────────────��───────────────────────
 
 export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
-  const [bots, setBots] = useState<Bot[]>([])
-  const [accounts, setAccounts] = useState<ExchangeAccount[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: session } = authClient.useSession()
+  const userId = session?.user.id
+  const { data: tradingData, isLoading: dataLoading, mutate } = useSWR(
+    userId ? ['trading-bot-data', userId] : null,
+    async () => {
+      const [bots, accounts] = await Promise.all([getMyBots(), getMyExchangeAccountsForBot()])
+      return { bots, accounts }
+    },
+  )
+  const bots: Bot[] = tradingData?.bots ?? []
+  const accounts: ExchangeAccount[] = tradingData?.accounts ?? []
+  const loading = !session || dataLoading
+  const refreshData = useCallback(() => { void mutate() }, [mutate])
   const [mainTab, setMainTab] = useState<MainTab>('bots')
   const [showCreate, setShowCreate] = useState(false)
   const [showGoldSilver, setShowGoldSilver] = useState(false)
@@ -2229,17 +2236,6 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type })
   }, [])
-
-  const load = useCallback(async () => {
-    try {
-      const [botsData, acctData] = await Promise.all([getMyBots(), getMyExchangeAccountsForBot()])
-      setBots(botsData)
-      setAccounts(acctData)
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
-  }, [])
-
-  useEffect(() => { load() }, [load])
 
   function handleLaunchTemplate(cfg: Partial<DcaConfig & { name?: string; symbol?: string; marketType?: 'spot' | 'futures' }>) {
     setAiPrefillConfig(cfg)
@@ -2315,7 +2311,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
           })}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={load} className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors">
+          <button onClick={refreshData} className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button onClick={() => setShowAiAdvisor(true)}
@@ -2358,7 +2354,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
                 </Card>
               ) : (
                 bots.map(bot => (
-                  <BotCard key={bot.id} bot={bot} onRefresh={load} onToast={showToast} />
+                  <BotCard key={bot.id} bot={bot} onRefresh={refreshData} onToast={showToast} />
                 ))
               )}
             </div>
@@ -2381,7 +2377,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
           accounts={accounts}
           prefillConfig={aiPrefillConfig}
           onClose={() => { setShowCreate(false); setAiPrefillConfig(null) }}
-          onCreate={load}
+          onCreate={refreshData}
         />
       )}
 
@@ -2390,7 +2386,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
         <GoldSilverBotModal
           accounts={accounts}
           onClose={() => setShowGoldSilver(false)}
-          onCreate={load}
+          onCreate={refreshData}
         />
       )}
 
@@ -2399,7 +2395,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
         <MetaTraderBotModal
           accounts={accounts}
           onClose={() => setShowMetaTrader(false)}
-          onCreate={load}
+          onCreate={refreshData}
         />
       )}
 

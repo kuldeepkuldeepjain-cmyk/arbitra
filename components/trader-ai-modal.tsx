@@ -60,13 +60,19 @@ function MarkdownText({ text }: { text: string }) {
       {lines.map((line, i) => {
         if (!line.trim()) return <div key={i} className="h-2" />
         const isBullet = line.trim().startsWith('•') || line.trim().startsWith('-') || line.trim().startsWith('*  ')
-        const content = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+        const content = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, partIndex) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return <strong key={partIndex}>{part.slice(2, -2)}</strong>
+          }
+          if (part.startsWith('*') && part.endsWith('*')) {
+            return <em key={partIndex}>{part.slice(1, -1)}</em>
+          }
+          return part
+        })
         return (
-          <p
-            key={i}
-            className={`text-sm leading-relaxed ${isBullet ? 'pl-3 border-l border-border' : ''}`}
-            dangerouslySetInnerHTML={{ __html: content }}
-          />
+          <p key={i} className={`text-sm leading-relaxed ${isBullet ? 'pl-3 border-l border-border' : ''}`}>
+            {content}
+          </p>
         )
       })}
     </div>
@@ -78,10 +84,10 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [connected, setConnected] = useState(true)
-  const [showQuickStart, setShowQuickStart] = useState(true)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const showQuickStart = messages.length === 0
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -92,9 +98,8 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 100)
-      if (messages.length === 0) setShowQuickStart(true)
     }
-  }, [open, messages.length])
+  }, [open])
 
   // Close on Escape
   useEffect(() => {
@@ -112,7 +117,6 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
     setMessages(prev => [...prev, userMsg])
     setInput('')
     setStreaming(true)
-    setShowQuickStart(false)
 
     // Optimistic assistant bubble
     setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '', streaming: true }])
@@ -204,7 +208,6 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
 
   const clearChat = () => {
     setMessages([])
-    setShowQuickStart(true)
   }
 
   if (!open) return null

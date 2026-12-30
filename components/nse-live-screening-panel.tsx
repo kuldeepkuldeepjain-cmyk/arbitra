@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Activity, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
+import { Activity, AlertTriangle, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NSEStockResearch } from '@/components/nse-stock-research'
 
@@ -99,6 +99,18 @@ function ScreeningList({ title, items, variant }: { title: string; items: Screen
 type RankingGroup = 'gainers' | 'losers' | 'mostActiveValue' | 'mostActiveVolume'
 type MarketRow = ScreenedStock & { groups: string[]; rankKeys: RankingGroup[] }
 type SortField = 'percentChange' | 'change' | 'volume' | 'value'
+type IntradayIdea = {
+  symbol: string
+  entry: number
+  stopLoss: number
+  target: number
+  riskPercent: number
+  dayChangePercent: number | null
+  momentumPercent: number
+  vwap: number
+  latestCandleAt: string
+}
+type IntradayScan = { ideas: IntradayIdea[]; scannedAt: string; scannedCount: number }
 
 export function NSELiveScreeningPanel() {
   const { data, error, isLoading, isValidating, mutate } = useSWR<NSEScreening>(
@@ -116,6 +128,32 @@ export function NSELiveScreeningPanel() {
   const [minimumVolume, setMinimumVolume] = useState('')
   const [minimumTurnover, setMinimumTurnover] = useState('')
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
+  const [intradayScan, setIntradayScan] = useState<IntradayScan | null>(null)
+  const [intradayError, setIntradayError] = useState<string | null>(null)
+  const [isScanningIntraday, setIsScanningIntraday] = useState(false)
+
+  async function scanIntradaySetups() {
+    setIsScanningIntraday(true)
+    setIntradayError(null)
+    setIntradayScan(null)
+    try {
+      const response = await fetch('/api/nse/intraday-suggestions', { method: 'POST', cache: 'no-store' })
+      const payload: unknown = await response.json().catch(() => null)
+      if (!response.ok) {
+        const record = typeof payload === 'object' && payload !== null ? payload as Record<string, unknown> : null
+        throw new Error(typeof record?.error === 'string' ? record.error : 'The intraday scan is temporarily unavailable.')
+      }
+      const record = typeof payload === 'object' && payload !== null ? payload as Record<string, unknown> : null
+      if (!record || !Array.isArray(record.ideas) || typeof record.scannedAt !== 'string' || typeof record.scannedCount !== 'number') {
+        throw new Error('The intraday scan returned an invalid response.')
+      }
+      setIntradayScan(payload as IntradayScan)
+    } catch (error) {
+      setIntradayError(error instanceof Error ? error.message : 'The intraday scan is temporarily unavailable.')
+    } finally {
+      setIsScanningIntraday(false)
+    }
+  }
 
   const lists = data ? [
     { title: 'Top gainers', items: data.gainers, variant: 'positive' as const },
@@ -186,6 +224,53 @@ export function NSELiveScreeningPanel() {
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {lists.map((list) => <ScreeningList key={list.title} {...list} />)}
               </div>
+              <section aria-labelledby="intraday-ideas-title" className="flex flex-col gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3 sm:p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Activity className="size-4 text-primary" aria-hidden="true" />
+                      <h3 id="intraday-ideas-title" className="text-sm font-semibold text-foreground">Intraday momentum watch</h3>
+                    </div>
+                    <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">On-demand scan of today&apos;s NSE gainers and liquid names. Candidates need fresh 5-minute candles, rising EMA alignment, price above VWAP, and bounded risk.</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void scanIntradaySetups()} disabled={isScanningIntraday}>
+                    <RefreshCw className={isScanningIntraday ? 'animate-spin' : ''} data-icon="inline-start" aria-hidden="true" />
+                    {isScanningIntraday ? 'Scanning…' : intradayScan ? 'Refresh scan' : 'Scan intraday setups'}
+                  </Button>
+                </div>
+                {intradayError && (
+                  <div role="alert" className="flex gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>{intradayError}{intradayError.toLowerCase().includes('connect upstox') || intradayError.toLowerCase().includes('reconnect upstox') ? ' Connect or reconnect Upstox in the dashboard, then retry.' : ''}</span>
+                  </div>
+                )}
+                {isScanningIntraday && <p role="status" className="text-xs text-muted-foreground">Checking fresh intraday candles and calculating risk levels…</p>}
+                {intradayScan && intradayScan.ideas.length > 0 && (
+                  <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    {intradayScan.ideas.map(idea => (
+                      <li key={idea.symbol} className="rounded-md border border-border bg-card p-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-foreground">{idea.symbol}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">Long watch · day {idea.dayChangePercent === null ? '—' : `+${formatNumber(idea.dayChangePercent)}%`}</p>
+                          </div>
+                          <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">2R plan</span>
+                        </div>
+                        <dl className="mt-3 grid grid-cols-3 gap-2">
+                          <div><dt className="text-xs text-muted-foreground">Entry</dt><dd className="mt-0.5 font-mono text-xs font-medium text-foreground">₹{formatNumber(idea.entry)}</dd></div>
+                          <div><dt className="text-xs text-muted-foreground">Stop</dt><dd className="mt-0.5 font-mono text-xs font-medium text-destructive">₹{formatNumber(idea.stopLoss)}</dd></div>
+                          <div><dt className="text-xs text-muted-foreground">Target</dt><dd className="mt-0.5 font-mono text-xs font-medium text-primary">₹{formatNumber(idea.target)}</dd></div>
+                        </dl>
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">5m momentum +{formatNumber(idea.momentumPercent)}% · {formatNumber(idea.riskPercent)}% modeled risk to stop · above VWAP</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {intradayScan && intradayScan.ideas.length === 0 && !isScanningIntraday && (
+                  <p role="status" className="rounded-md border border-dashed border-border bg-card/50 px-3 py-4 text-center text-sm text-muted-foreground">No fresh candidates met the scan rules. Nothing is suggested when intraday data is stale or the trend and risk checks do not align.</p>
+                )}
+                {intradayScan && <p className="text-xs leading-relaxed text-muted-foreground">Scanned {intradayScan.scannedCount} names · {new Date(intradayScan.scannedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST. Stop uses the lower of the recent 30-minute low or 0.8× 5-minute ATR; target is 2R. Levels are estimates, not guaranteed execution prices or personalized financial advice.</p>}
+              </section>
               <section aria-labelledby="advanced-screener-title" className="flex flex-col gap-3 rounded-lg border border-border bg-background p-3 sm:p-4">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                   <div>

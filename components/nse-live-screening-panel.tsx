@@ -57,6 +57,12 @@ function formatNumber(value: number | null, digits = 2) {
   return value.toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 }
 
+function parseThreshold(value: string): number | null {
+  if (!value.trim()) return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 function ScreeningList({ title, items, variant }: { title: string; items: ScreenedStock[]; variant: 'positive' | 'negative' | 'neutral' }) {
   const changeTone = variant === 'positive' ? 'text-primary' : variant === 'negative' ? 'text-destructive' : 'text-foreground'
   const Icon = variant === 'positive' ? TrendingUp : variant === 'negative' ? TrendingDown : Activity
@@ -104,6 +110,11 @@ export function NSELiveScreeningPanel() {
   const [group, setGroup] = useState<'all' | RankingGroup>('all')
   const [sortField, setSortField] = useState<SortField>('percentChange')
   const [minimumMove, setMinimumMove] = useState('')
+  const [maximumMove, setMaximumMove] = useState('')
+  const [minimumPrice, setMinimumPrice] = useState('')
+  const [maximumPrice, setMaximumPrice] = useState('')
+  const [minimumVolume, setMinimumVolume] = useState('')
+  const [minimumTurnover, setMinimumTurnover] = useState('')
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
 
   const lists = data ? [
@@ -132,11 +143,21 @@ export function NSELiveScreeningPanel() {
     }
   }
 
-  const minimumMoveValue = minimumMove.trim() ? Number(minimumMove) : null
+  const minimumMoveValue = parseThreshold(minimumMove)
+  const maximumMoveValue = parseThreshold(maximumMove)
+  const minimumPriceValue = parseThreshold(minimumPrice)
+  const maximumPriceValue = parseThreshold(maximumPrice)
+  const minimumVolumeValue = parseThreshold(minimumVolume)
+  const minimumTurnoverValue = parseThreshold(minimumTurnover)
   const filteredStocks = Array.from(rowsBySymbol.values())
     .filter(stock => group === 'all' || stock.rankKeys.includes(group))
     .filter(stock => stock.symbol.toLowerCase().includes(query.trim().toLowerCase()))
     .filter(stock => minimumMoveValue === null || (stock.percentChange !== null && stock.percentChange >= minimumMoveValue))
+    .filter(stock => maximumMoveValue === null || (stock.percentChange !== null && stock.percentChange <= maximumMoveValue))
+    .filter(stock => minimumPriceValue === null || (stock.lastPrice !== null && stock.lastPrice >= minimumPriceValue))
+    .filter(stock => maximumPriceValue === null || (stock.lastPrice !== null && stock.lastPrice <= maximumPriceValue))
+    .filter(stock => minimumVolumeValue === null || (stock.volume !== null && stock.volume >= minimumVolumeValue))
+    .filter(stock => minimumTurnoverValue === null || (stock.value !== null && stock.value >= minimumTurnoverValue))
     .sort((left, right) => (right[sortField] ?? Number.NEGATIVE_INFINITY) - (left[sortField] ?? Number.NEGATIVE_INFINITY))
 
   return (
@@ -171,7 +192,27 @@ export function NSELiveScreeningPanel() {
                     <h3 id="advanced-screener-title" className="text-sm font-semibold text-foreground">Advanced market screen</h3>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Filter and sort today’s live-ranked names; choose a stock to load historical technicals and company fundamentals.</p>
                   </div>
-                  <span className="text-xs text-muted-foreground">{filteredStocks.length} matches</span>
+                  <div className="flex items-center gap-3">
+                    <span aria-live="polite" className="text-xs text-muted-foreground">{filteredStocks.length} matches</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setQuery('')
+                        setGroup('all')
+                        setSortField('percentChange')
+                        setMinimumMove('')
+                        setMaximumMove('')
+                        setMinimumPrice('')
+                        setMaximumPrice('')
+                        setMinimumVolume('')
+                        setMinimumTurnover('')
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -203,6 +244,34 @@ export function NSELiveScreeningPanel() {
                     <input type="number" step="0.1" value={minimumMove} onChange={event => setMinimumMove(event.target.value)} placeholder="No minimum" className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                   </label>
                 </div>
+
+                <details open className="rounded-md border border-border bg-card/50 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    Price, movement, and liquidity filters
+                  </summary>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                      Maximum day change (%)
+                      <input type="number" step="0.1" value={maximumMove} onChange={event => setMaximumMove(event.target.value)} placeholder="No maximum" className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                      Minimum price (₹)
+                      <input type="number" min="0" step="any" value={minimumPrice} onChange={event => setMinimumPrice(event.target.value)} placeholder="No minimum" className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                      Maximum price (₹)
+                      <input type="number" min="0" step="any" value={maximumPrice} onChange={event => setMaximumPrice(event.target.value)} placeholder="No maximum" className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                      Minimum volume (shares)
+                      <input type="number" min="0" step="1" value={minimumVolume} onChange={event => setMinimumVolume(event.target.value)} placeholder="No minimum" className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                      Minimum turnover (₹)
+                      <input type="number" min="0" step="any" value={minimumTurnover} onChange={event => setMinimumTurnover(event.target.value)} placeholder="No minimum" className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </label>
+                  </div>
+                </details>
 
                 <div className="overflow-x-auto rounded-md border border-border">
                   <table className="w-full min-w-[680px] text-left text-sm">

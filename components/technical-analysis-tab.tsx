@@ -12,9 +12,9 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import type { AnalysisTimeframe, ChartMarketData, TechnicalAnalysisSnapshot, TechnicalAsset, TechnicalTradeSignal } from '@/lib/technical-analysis'
-import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
 import { MarketConfluencePanel } from '@/components/market-confluence-panel'
-import { AiChartReadCard, type AiReport, type AnalysisOptions, type ConfluenceSummary } from '@/components/ai-chart-read-card'
+import { AiTechnicalAnalysisWorkspace } from '@/components/ai-technical-analysis-workspace'
+import { type AiReport, type AnalysisOptions, type ConfluenceSummary } from '@/components/ai-chart-read-card'
 import { AnalysisVerdictBar } from '@/components/analysis-verdict-bar'
 import { SignalHistoryBacktestPanel } from '@/components/signal-history-backtest-panel'
 import { IndiaOptionChainPanel } from '@/components/india-option-chain-panel'
@@ -300,7 +300,7 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
   const marketError = error instanceof Error ? error.message : 'Unable to load market data.'
 
   return (
-    <section aria-labelledby="technical-analysis-title" className="flex flex-col gap-5 sm:gap-6">
+    <section aria-labelledby="technical-analysis-title" className="analysis-terminal flex flex-col gap-4 rounded-2xl p-3 font-sans tabular-nums sm:gap-5 sm:p-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -308,12 +308,12 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
             {marketMode === 'india' ? 'NSE · BSE market intelligence' : 'Crypto and metals intelligence'}
           </div>
           <h1 id="technical-analysis-title" className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {marketMode === 'india' ? 'Indian Market Analysis' : 'Analysis with AI'}
+            {marketMode === 'india' ? 'Indian Market Analysis' : 'AI Technical Analysis'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {marketMode === 'india'
               ? 'Explore Indian index and NSE share charts, a live Upstox option chain for key NSE indices, and on-demand AI context. Market data availability and delays depend on the provider.'
-              : 'Read live crypto, gold, and silver price action in one workspace: chart structure, signal confluence across timeframes, and key levels. Generate a cautious AI interpretation when you need more context.'}
+              : 'Configure a focused synthesis, inspect live chart structure, and compare signal alignment across timeframes. Quotes may be delayed or incomplete.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -347,65 +347,49 @@ export function TechnicalAnalysisTab({ marketMode = 'global' }: { marketMode?: '
       )}
 
       {marketMode === 'india' && (
-        <section aria-label="Indian market instruments" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Index & share watchlist</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Select an instrument to load its chart and generate an AI report. This curated list is not a real-time ranking or recommendation.</p>
-          </div>
-          <div className="flex flex-col gap-3">
+        <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
+          <summary className="cursor-pointer text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Indian index & share watchlist <span className="ml-1 text-xs font-normal text-muted-foreground">· NSE / BSE</span></summary>
+          <div className="mt-4 flex flex-col gap-4">
             <div>
               <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Indices</p>
               <div className="flex flex-wrap gap-2">
                 {[
-                  ['NIFTY50', 'NIFTY 50'], ['BANKNIFTY', 'BANK NIFTY'],
-                  ['FINNIFTY', 'NIFTY Financial Services'], ['SENSEX', 'SENSEX'],
+                  ['NIFTY50', 'NIFTY 50'], ['BANKNIFTY', 'BANK NIFTY'], ['FINNIFTY', 'NIFTY Financial Services'], ['SENSEX', 'SENSEX'],
+                  ['RELIANCE', 'Reliance'], ['HDFCBANK', 'HDFC Bank'], ['ICICIBANK', 'ICICI Bank'], ['INFY', 'Infosys'], ['TCS', 'TCS'], ['BHARTIARTL', 'Bharti Airtel'], ['SBIN', 'SBI'], ['LT', 'L&T'],
                 ].map(([value, label]) => (
                   <Button key={value} type="button" size="sm" variant={symbol === value ? 'default' : 'outline'} onClick={() => { setSymbol(value); setReport(null); setAnalysisError(null) }}>{label}</Button>
                 ))}
               </div>
             </div>
-            <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">NSE shares to analyze</p>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  ['RELIANCE', 'Reliance'], ['HDFCBANK', 'HDFC Bank'], ['ICICIBANK', 'ICICI Bank'],
-                  ['INFY', 'Infosys'], ['TCS', 'TCS'], ['BHARTIARTL', 'Bharti Airtel'], ['SBIN', 'SBI'], ['LT', 'L&T'],
-                ].map(([value, label]) => (
-                  <Button key={value} type="button" size="sm" variant={symbol === value ? 'default' : 'outline'} onClick={() => { setSymbol(value); setReport(null); setAnalysisError(null) }}>{label}</Button>
-                ))}
-              </div>
-            </div>
+            <IndiaOptionChainPanel key={symbol} symbol={symbol} onExpiryChange={setOptionExpiry} onSignal={handleOptionSignal} />
           </div>
-          <IndiaOptionChainPanel key={symbol} symbol={symbol} onExpiryChange={setOptionExpiry} onSignal={handleOptionSignal} />
-        </section>
+        </details>
       )}
 
-      <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} onSignal={handleVerdictSignal} />
-
-      <TechnicalCandlestickChart
+      <AiTechnicalAnalysisWorkspace
         symbol={symbol}
         timeframe={timeframe}
-        onSymbolChange={nextSymbol => { setSymbol(nextSymbol); setReport(null); setAnalysisError(null) }}
-        onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
-        signal={report && report.symbol === symbol && report.timeframe === timeframe ? report.tradeSignal : null}
-      />
-
-      <MarketConfluencePanel
-        symbol={symbol}
-        timeframe={timeframe}
-        onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
-      />
-
-      <AiChartReadCard
-        symbol={symbol}
-        timeframe={timeframe}
+        snapshot={data}
         report={report}
         generating={generating}
         error={analysisError}
+        onSymbolChange={nextSymbol => { setSymbol(nextSymbol); setReport(null); setAnalysisError(null) }}
+        onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
         onGenerate={options => void generateReport(options)}
       />
 
-      <SignalHistoryBacktestPanel symbol={symbol} timeframe={timeframe} generatedAt={report?.generatedAt ?? null} />
+      <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
+        <summary className="cursor-pointer text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Signal tools & history <span className="ml-1 text-xs font-normal text-muted-foreground">· detailed confluence</span></summary>
+        <div className="mt-4 flex flex-col gap-4">
+          <AnalysisVerdictBar symbol={symbol} timeframe={timeframe} onSignal={handleVerdictSignal} />
+          <MarketConfluencePanel
+            symbol={symbol}
+            timeframe={timeframe}
+            onTimeframeChange={nextTimeframe => { setTimeframe(nextTimeframe); setReport(null); setAnalysisError(null) }}
+          />
+          <SignalHistoryBacktestPanel symbol={symbol} timeframe={timeframe} generatedAt={report?.generatedAt ?? null} />
+        </div>
+      </details>
 
       <details className="rounded-xl border border-border bg-card px-4 py-3 sm:px-5">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

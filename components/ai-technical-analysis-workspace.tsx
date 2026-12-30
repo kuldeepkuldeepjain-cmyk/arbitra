@@ -253,8 +253,8 @@ export function AiTechnicalAnalysisWorkspace({
           />
         </section>
 
-        <aside aria-label="AI market insights" className="flex flex-col gap-3 xl:col-span-2 2xl:col-span-1">
-          <section className="rounded-xl border border-border bg-card p-4">
+          <aside aria-label="AI market insights" className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:flex 2xl:flex-col xl:col-span-2 2xl:col-span-1">
+            <section className="rounded-xl border border-border bg-card p-4 md:col-span-2 2xl:col-span-1">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Technical sentiment</p>

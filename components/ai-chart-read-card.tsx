@@ -95,47 +95,44 @@ function renderInlineMarkdown(text: string) {
 function ReportText({ text }: { text: string }) {
   const sections = parseReport(text)
   return (
-    <div className="grid gap-3 text-sm leading-relaxed md:grid-cols-2">
+    <div className="grid gap-2 text-sm leading-relaxed sm:grid-cols-2">
       {sections.map((section, sectionIndex) => {
         const meta = section.title ? SECTION_META[section.title] : undefined
         const Icon = meta?.icon
         const highlighted = section.title === 'Conditional scenario'
+        const content = (
+          <div className="flex flex-col gap-1.5 px-3 pb-3 text-[13px] leading-relaxed text-muted-foreground">
+            {section.lines.map((line, index) => {
+              if (line.startsWith('- ') || line.startsWith('* ')) {
+                return (
+                  <p key={index} className="flex gap-2">
+                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-primary" />
+                    <span>{renderInlineMarkdown(line.slice(2))}</span>
+                  </p>
+                )
+              }
+              return <p key={index}>{renderInlineMarkdown(line)}</p>
+            })}
+          </div>
+        )
+        const className = cn(
+          'min-w-0 rounded-lg border bg-card',
+          highlighted ? 'border-primary/30' : 'border-border',
+          sectionIndex === 0 && 'sm:col-span-2',
+        )
+
+        if (!section.title) return <section key={`intro-${sectionIndex}`} className={className}>{content}</section>
+
         return (
-          <section
-            key={`${section.title ?? 'intro'}-${sectionIndex}`}
-            className={cn(
-              'rounded-lg border bg-card p-4',
-              highlighted ? 'border-primary/30' : 'border-border',
-              sectionIndex === 0 && 'md:col-span-2',
-            )}
-          >
-            {section.title && (
-              <header className="mb-2.5 flex items-center gap-2.5">
-                {Icon && (
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold tracking-tight text-foreground">{section.title}</h3>
-                  {meta && <p className="text-[11px] text-muted-foreground">{meta.hint}</p>}
-                </div>
-              </header>
-            )}
-            <div className="flex flex-col gap-2">
-              {section.lines.map((line, index) => {
-                if (line.startsWith('- ') || line.startsWith('* ')) {
-                  return (
-                    <p key={index} className="flex gap-2 text-muted-foreground">
-                      <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-primary" />
-                      <span>{renderInlineMarkdown(line.slice(2))}</span>
-                    </p>
-                  )
-                }
-                return <p key={index} className="text-muted-foreground">{renderInlineMarkdown(line)}</p>
-              })}
-            </div>
-          </section>
+          <details key={`${section.title}-${sectionIndex}`} open={sectionIndex === 0} className={className}>
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              {Icon && <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-foreground">{section.title}</span>
+              {meta && <span className="hidden truncate text-[11px] text-muted-foreground md:block">{meta.hint}</span>}
+              <span aria-hidden="true" className="text-muted-foreground">+</span>
+            </summary>
+            {content}
+          </details>
         )
       })}
     </div>
@@ -175,29 +172,21 @@ function GeneratingState() {
   )
 }
 
-function EmptyState() {
+function EmptyState({ symbol }: { symbol: string }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center">
-      <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles className="size-5" aria-hidden="true" />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed border-border bg-background px-3 py-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <Sparkles className="size-4" aria-hidden="true" />
       </span>
-      <div>
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">Ready to read the market</p>
-        <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-muted-foreground">
-          Generate an on-demand report for the selected chart and timeframe. It explains what the indicators say in plain language and never places trades.
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Generate a contextual report for {symbol} and the selected timeframe. It explains the evidence and never places trades.
         </p>
       </div>
-      <ul className="flex flex-wrap justify-center gap-2" aria-label="Report sections">
-        {Object.entries(SECTION_META).map(([title, meta]) => {
-          const Icon = meta.icon
-          return (
-            <li key={title} className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground">
-              <Icon className="size-3.5 text-primary" aria-hidden="true" />
-              {title}
-            </li>
-          )
-        })}
-      </ul>
+      <div className="hidden items-center gap-1.5 text-[11px] text-muted-foreground xl:flex" aria-label="Analysis includes">
+        {['Structure', 'Confluence', 'Risk'].map(item => <span key={item} className="rounded-full border border-border px-2 py-1">{item}</span>)}
+      </div>
     </div>
   )
 }
@@ -241,56 +230,56 @@ export function AiChartReadCard({
 
   return (
     <Card className="border-border bg-card">
-      <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div>
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
-            <Bot className="size-5 text-primary" aria-hidden="true" />
+      <CardHeader className="flex flex-row items-center justify-between gap-3 px-4 py-3 sm:px-5">
+        <div className="min-w-0">
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <Bot className="size-4 text-primary" aria-hidden="true" />
             AI chart read
           </CardTitle>
-          <CardDescription className="mt-1 leading-relaxed">
-            On-demand chart interpretation for {symbol} on the {timeframeLabel} timeframe. Choose a focus and level of detail before generating.
+          <CardDescription className="mt-0.5 truncate text-xs">
+            {symbol} · {timeframeLabel} · evidence-based market context
           </CardDescription>
         </div>
-        <Button type="button" onClick={() => onGenerate({ focus, depth })} disabled={generating} className="shrink-0">
+        <Button type="button" size="sm" onClick={() => onGenerate({ focus, depth })} disabled={generating} className="shrink-0">
           {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
-          {generating ? 'Analyzing…' : report ? 'Refresh AI read' : 'Generate AI analysis'}
+          {generating ? 'Analyzing…' : report ? 'Refresh' : 'Analyze'}
         </Button>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-background p-3 sm:p-4">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-xs font-semibold text-foreground">Analysis focus</legend>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Analysis focus">
-              {ANALYSIS_FOCUSES.map(option => (
-                <Button
-                  key={option.value}
-                  type="button"
-                  size="sm"
-                  variant={focus === option.value ? 'default' : 'outline'}
-                  aria-pressed={focus === option.value}
-                  disabled={generating}
-                  onClick={() => setFocus(option.value)}
-                  title={option.description}
-                >
-                  {option.label}
-                </Button>
-              ))}
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {ANALYSIS_FOCUSES.find(option => option.value === focus)?.description}
-            </p>
-          </fieldset>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-xs font-semibold text-foreground">Report detail</legend>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Report detail">
-              <Button type="button" size="sm" variant={depth === 'quick' ? 'default' : 'outline'} aria-pressed={depth === 'quick'} disabled={generating} onClick={() => setDepth('quick')}>
-                Quick read
+      <CardContent className="flex flex-col gap-3 px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-background px-3 py-2">
+          <fieldset className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <legend className="sr-only">Analysis focus</legend>
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Focus</span>
+            {ANALYSIS_FOCUSES.map(option => (
+              <Button
+                key={option.value}
+                type="button"
+                size="sm"
+                className="h-7 px-2.5 text-xs"
+                variant={focus === option.value ? 'default' : 'outline'}
+                aria-pressed={focus === option.value}
+                disabled={generating}
+                onClick={() => setFocus(option.value)}
+                title={option.description}
+              >
+                {option.label}
               </Button>
-              <Button type="button" size="sm" variant={depth === 'deep' ? 'default' : 'outline'} aria-pressed={depth === 'deep'} disabled={generating} onClick={() => setDepth('deep')}>
-                Deep analysis
-              </Button>
-            </div>
+            ))}
           </fieldset>
+          <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+          <fieldset className="flex items-center gap-1.5">
+            <legend className="sr-only">Report detail</legend>
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Detail</span>
+            <Button type="button" size="sm" className="h-7 px-2.5 text-xs" variant={depth === 'quick' ? 'default' : 'outline'} aria-pressed={depth === 'quick'} disabled={generating} onClick={() => setDepth('quick')}>
+              Quick
+            </Button>
+            <Button type="button" size="sm" className="h-7 px-2.5 text-xs" variant={depth === 'deep' ? 'default' : 'outline'} aria-pressed={depth === 'deep'} disabled={generating} onClick={() => setDepth('deep')}>
+              Deep
+            </Button>
+          </fieldset>
+          <span className="ml-auto hidden text-[11px] text-muted-foreground lg:block">
+            {ANALYSIS_FOCUSES.find(option => option.value === focus)?.description}
+          </span>
         </div>
         {error && (
           <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
@@ -301,40 +290,53 @@ export function AiChartReadCard({
         {generating ? (
           <GeneratingState />
         ) : report ? (
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-background p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground">
-                  {report.symbol} · {report.timeframe === '1d' ? 'Daily' : report.timeframe === '1w' ? 'Weekly' : report.timeframe}
+          <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-background p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md border border-border bg-card px-2 py-1 font-mono text-xs font-semibold text-foreground">
+                {report.symbol} · {report.timeframe === '1d' ? '1D' : report.timeframe === '1w' ? '1W' : report.timeframe}
+              </span>
+              <span className={cn(
+                'rounded-md border px-2 py-1 text-xs font-semibold',
+                report.tradeSignal.direction === 'Long' ? toneChip.bullish : report.tradeSignal.direction === 'Short' ? toneChip.bearish : toneChip.mixed,
+              )}>
+                {report.tradeSignal.direction === 'No clear setup' ? 'No clear setup' : `${report.tradeSignal.direction} scenario`}
+              </span>
+              {report.confluence && (
+                <span className={cn('rounded-md border px-2 py-1 text-xs font-semibold', toneChip[report.confluence.tone])}>
+                  Confluence {report.confluence.label} · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}
                 </span>
-                {report.confluence && (
-                  <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', toneChip[report.confluence.tone])}>
-                    {report.confluence.label} · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}
-                  </span>
-                )}
-                <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-muted-foreground">
-                  {ANALYSIS_FOCUSES.find(option => option.value === report.focus)?.label ?? 'Balanced'} · {report.depth === 'quick' ? 'Quick read' : 'Deep analysis'}
-                </span>
-                {report.optionsContextIncluded && <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Live options context</span>}
-                <span className="text-xs text-muted-foreground">
-                  {report.source === 'ai' ? 'AI report' : 'Live-candle report'} · {new Date(report.generatedAt).toLocaleString()}
-                </span>
-              </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => void copyReport()}>
+              )}
+              <span className="rounded-md border border-border bg-card px-2 py-1 text-xs text-muted-foreground">
+                {ANALYSIS_FOCUSES.find(option => option.value === report.focus)?.label ?? 'Balanced'} · {report.depth === 'quick' ? 'Quick' : 'Deep'}
+              </span>
+              {report.optionsContextIncluded && <span className="rounded-md border border-primary/25 bg-primary/10 px-2 py-1 text-xs font-medium text-primary">Options context</span>}
+              <span className="ml-auto text-[11px] text-muted-foreground">
+                {report.source === 'ai' ? 'AI' : 'Live data'} · {new Date(report.generatedAt).toLocaleTimeString()}
+              </span>
+              <Button type="button" variant="outline" size="sm" className="h-7 px-2.5 text-xs" onClick={() => void copyReport()}>
                 {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-                {copied ? 'Copied' : 'Copy report'}
+                {copied ? 'Copied' : 'Copy'}
               </Button>
             </div>
             {report.warning && (
-              <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm leading-relaxed text-muted-foreground">
+              <p role="status" className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
                 {report.warning}
               </p>
             )}
-            <TradeLevelsLadder signal={report.tradeSignal} currency={report.currency} latestClose={report.latestClose} />
+            <details className="rounded-lg border border-border bg-card">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <span className="font-semibold text-foreground">Price levels & risk map</span>
+                <span className="truncate text-xs text-muted-foreground">{report.tradeSignal.reason}</span>
+                <span aria-hidden="true" className="shrink-0 text-muted-foreground">+</span>
+              </summary>
+              <div className="border-t border-border p-2">
+                <TradeLevelsLadder signal={report.tradeSignal} currency={report.currency} latestClose={report.latestClose} />
+              </div>
+            </details>
             <ReportText text={report.text} />
           </div>
         ) : (
-          <EmptyState />
+          <EmptyState symbol={symbol} />
         )}
       </CardContent>
     </Card>

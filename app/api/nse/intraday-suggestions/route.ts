@@ -130,7 +130,7 @@ function evaluateSetup(stock: ScreenedStock, instrumentKey: string, candles: Can
     symbol: stock.symbol,
     entry: price,
     stopLoss,
-    target: price + risk * 2,
+    target: price + risk * 1.5,
     riskPercent,
     dayChangePercent: stock.percentChange,
     momentumPercent,

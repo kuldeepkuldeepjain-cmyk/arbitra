@@ -255,7 +255,7 @@ export function NSELiveScreeningPanel() {
                             <p className="font-semibold text-foreground">{idea.symbol}</p>
                             <p className="mt-0.5 text-xs text-muted-foreground">Long watch · day {idea.dayChangePercent === null ? '—' : `+${formatNumber(idea.dayChangePercent)}%`}</p>
                           </div>
-                          <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">2R plan</span>
+                          <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">1.5R plan</span>
                         </div>
                         <dl className="mt-3 grid grid-cols-3 gap-2">
                           <div><dt className="text-xs text-muted-foreground">Entry</dt><dd className="mt-0.5 font-mono text-xs font-medium text-foreground">₹{formatNumber(idea.entry)}</dd></div>
@@ -270,7 +270,7 @@ export function NSELiveScreeningPanel() {
                 {intradayScan && intradayScan.ideas.length === 0 && !isScanningIntraday && (
                   <p role="status" className="rounded-md border border-dashed border-border bg-card/50 px-3 py-4 text-center text-sm text-muted-foreground">No fresh candidates met the scan rules. Nothing is suggested when intraday data is stale or the trend and risk checks do not align.</p>
                 )}
-                {intradayScan && <p className="text-xs leading-relaxed text-muted-foreground">Scanned {intradayScan.scannedCount} names · {new Date(intradayScan.scannedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST. Stop uses the lower of the recent 30-minute low or 0.8× 5-minute ATR; target is 2R. Levels are estimates, not guaranteed execution prices or personalized financial advice.</p>}
+                {intradayScan && <p className="text-xs leading-relaxed text-muted-foreground">Scanned {intradayScan.scannedCount} names · {new Date(intradayScan.scannedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST. Stop uses the lower of the recent 30-minute low or 0.8× 5-minute ATR; target is 1.5R. Levels are estimates, not guaranteed execution prices or personalized financial advice.</p>}
               </section>
               <section aria-labelledby="advanced-screener-title" className="flex flex-col gap-3 rounded-lg border border-border bg-background p-3 sm:p-4">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">

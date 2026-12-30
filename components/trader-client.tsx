@@ -578,6 +578,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </div>
             </section>
 
+            <MarketTicker variant="overview" />
+
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
                 <TraderOverviewSignals

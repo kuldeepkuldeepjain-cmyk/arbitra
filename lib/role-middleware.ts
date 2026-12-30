@@ -49,59 +49,49 @@ export async function checkAccess(resource: string, action: string): Promise<boo
 
 // Require a specific permission (throws redirect if denied)
 export async function requirePermission(resource: string, action: string) {
-  try {
-    const session = await auth.api.getSession({ headers: await headers() })
-    if (!session?.user) {
-      redirect('/sign-in')
-    }
-
-    const userData = await db
-      .select({ role: user.role })
-      .from(user)
-      .where(eq(user.id, session.user.id))
-      .limit(1)
-
-    if (!userData[0]) {
-      redirect('/sign-in')
-    }
-
-    const userRole = userData[0].role as UserRole
-    if (!canAccess(userRole, resource, action)) {
-      redirect('/unauthorized')
-    }
-  } catch (error) {
-    console.error('Error requiring permission:', error)
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) {
     redirect('/sign-in')
+  }
+
+  const userData = await db
+    .select({ role: user.role })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1)
+
+  if (!userData[0]) {
+    redirect('/sign-in')
+  }
+
+  const userRole = userData[0].role as UserRole
+  if (!canAccess(userRole, resource, action)) {
+    redirect('/unauthorized')
   }
 }
 
 // Require specific role (throws redirect if role doesn't match)
 export async function requireRole(requiredRole: UserRole | UserRole[]) {
-  try {
-    const session = await auth.api.getSession({ headers: await headers() })
-    if (!session?.user) {
-      redirect('/sign-in')
-    }
-
-    const userData = await db
-      .select({ role: user.role })
-      .from(user)
-      .where(eq(user.id, session.user.id))
-      .limit(1)
-
-    if (!userData[0]) {
-      redirect('/sign-in')
-    }
-
-    const userRole = userData[0].role as UserRole
-    const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole]
-
-    if (!roles.includes(userRole)) {
-      redirect('/unauthorized')
-    }
-  } catch (error) {
-    console.error('Error requiring role:', error)
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) {
     redirect('/sign-in')
+  }
+
+  const userData = await db
+    .select({ role: user.role })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1)
+
+  if (!userData[0]) {
+    redirect('/sign-in')
+  }
+
+  const userRole = userData[0].role as UserRole
+  const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole]
+
+  if (!roles.includes(userRole)) {
+    redirect('/unauthorized')
   }
 }
 

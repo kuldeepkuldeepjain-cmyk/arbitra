@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback } from 'react'
+import useSWR from 'swr'
 import {
   X, Copy, CheckCircle2, AlertCircle, Loader2, ChevronRight,
   Wallet, Clock, Upload, ImageIcon, Trash2, Hash, ArrowLeft, ShieldCheck,
@@ -11,13 +12,6 @@ import { copyToClipboard } from '@/lib/utils'
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
 type Step = 'select' | 'deposit' | 'confirm' | 'history'
-
-interface DepositAddress {
-  id: number
-  network: string
-  address: string
-  label: string | null
-}
 
 interface FundRequest {
   id: number
@@ -58,8 +52,11 @@ const STEP_LABELS: Record<Exclude<Step, 'history' | 'confirm'>, string> = {
 export function AddFundsModal({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>('select')
   const [selectedNetwork, setSelectedNetwork] = useState<Network | null>(null)
-  const [addresses, setAddresses] = useState<DepositAddress[]>([])
-  const [loadingAddresses, setLoadingAddresses] = useState(true)
+  const { data: addressData, isLoading: loadingAddresses, error: addressesError } = useSWR(
+    'deposit-addresses',
+    () => getDepositAddresses(),
+  )
+  const addresses = addressData ?? []
   const [amount, setAmount] = useState('')
   const [txHash, setTxHash] = useState('')
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null)
@@ -73,20 +70,6 @@ export function AddFundsModal({ onClose }: { onClose: () => void }) {
   const [history, setHistory] = useState<FundRequest[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  async function loadAddresses() {
-    try {
-      setLoadingAddresses(true)
-      const data = await getDepositAddresses()
-      setAddresses(data as DepositAddress[])
-    } catch {
-      setError('Failed to load deposit addresses')
-    } finally {
-      setLoadingAddresses(false)
-    }
-  }
-
-  useEffect(() => { loadAddresses() }, [])
 
   const loadHistory = async () => {
     try {
@@ -203,6 +186,7 @@ export function AddFundsModal({ onClose }: { onClose: () => void }) {
 
   const selectedAddress = addresses.find(a => a.network === selectedNetwork)
   const networksWithAddress = new Set(addresses.map(a => a.network))
+  const displayedError = error ?? (addressesError ? 'Failed to load deposit addresses' : null)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -469,9 +453,10 @@ export function AddFundsModal({ onClose }: { onClose: () => void }) {
                 </div>
 
                 {/* Error */}
-                {error && (
-                  <div className="flex items-center gap-2 text-red-700 text-sm bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2.5">
-                    <AlertCircle className="w-4 h-4 shrink-0" /> {error}
+          {displayedError && (
+            <div className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-red-700 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0" /> {displayedError}
+
                   </div>
                 )}
 

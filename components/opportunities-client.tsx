@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
+import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import { getMarketOpportunities } from '@/app/actions/arbitrage'
 import { authClient } from '@/lib/auth-client'
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react'
 
 type Opportunity = Awaited<ReturnType<typeof getMarketOpportunities>>[number]
+const EMPTY_OPPORTUNITIES: Opportunity[] = []
 
 type Category = 'all' | 'major' | 'alt' | 'meme' | 'defi' | 'ai' | 'l2'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol' | 'detectedAt'
@@ -86,12 +88,16 @@ function SortHeader({
   )
 }
 
-export function OpportunitiesClient({ user }: { user: { name?: string | null; email?: string; role?: string } }) {
+export function OpportunitiesClient({ user }: { user: { id: string; name?: string | null; email?: string; role?: string } }) {
   const router = useRouter()
-  const [opportunities, setOpportunities] = useState<Opportunity[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const { data, isLoading: loading, isValidating, mutate } = useSWR(
+    ['market-opportunities', user.id],
+    async () => ({ items: await getMarketOpportunities(), updatedAt: new Date().toISOString() }),
+    { refreshInterval: 30_000 },
+  )
+  const opportunities = data?.items ?? EMPTY_OPPORTUNITIES
+  const refreshing = isValidating && !loading
+  const lastUpdated = data?.updatedAt ? new Date(data.updatedAt) : null
 
   // Filters
   const [category, setCategory] = useState<Category>('all')
@@ -106,27 +112,6 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
   // Sorting
   const [sortKey, setSortKey] = useState<SortKey>('netProfit')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
-
-  const loadData = async (silent = false) => {
-    if (!silent) setLoading(true)
-    else setRefreshing(true)
-    try {
-      const data = await getMarketOpportunities()
-      setOpportunities(data)
-      setLastUpdated(new Date())
-    } catch (e) {
-      console.error('Failed to load market opportunities:', e)
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }
-
-  useEffect(() => {
-    loadData()
-    const interval = setInterval(() => loadData(true), 30000)
-    return () => clearInterval(interval)
-  }, [])
 
   const handleSort = (key: SortKey) => {
     if (key === sortKey) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -220,7 +205,7 @@ export function OpportunitiesClient({ user }: { user: { name?: string | null; em
               </span>
             )}
             <button
-              onClick={() => loadData(true)}
+              onClick={() => mutate()}
               disabled={refreshing}
               className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               title="Refresh data"

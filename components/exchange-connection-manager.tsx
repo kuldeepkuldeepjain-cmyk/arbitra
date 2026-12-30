@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,13 +44,27 @@ const EXCHANGE_LOGOS: Record<string, string> = {
 
 export function ExchangeConnectionManager() {
   const { data: session } = authClient.useSession()
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [paperOnly, setPaperOnly] = useState(false)
+  const userId = session?.user.id
+  const { data: accountData, isLoading: accountLoading, error: accountError, mutate: mutateAccounts } = useSWR(
+    userId ? ['exchange-accounts', userId] : null,
+    async () => {
+      const [accounts, environment] = await Promise.all([getExchangeAccounts(), getTradingEnvironment()])
+      return { accounts: accounts as Account[], paperOnly: environment.paperOnly }
+    },
+  )
+  const accounts = accountData?.accounts ?? []
+  const paperOnly = accountData?.paperOnly ?? false
+  const loading = !session || accountLoading
+  const loadError = accountError instanceof Error ? accountError.message : accountError ? 'Unable to load exchange connections.' : ''
+  const { data: loginData } = useSWR(
+    userId && !paperOnly ? ['exchange-login-location', userId] : null,
+    () => getUserLoginLocation(),
+    { revalidateOnFocus: false },
+  )
+  const loginLocation = loginData?.location ?? null
+  const loginTimestamp = loginData?.timestamp ?? null
   const [creatingSimulator, setCreatingSimulator] = useState(false)
   const supportedExchanges: Record<string, { name: string; hasPassphrase: boolean; docsUrl: string }> = SUPPORTED_EXCHANGES
-  const [loading, setLoading] = useState(true)
-  const [loginLocation, setLoginLocation] = useState<string | null>(null)
-  const [loginTimestamp, setLoginTimestamp] = useState<Date | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [testingId, setTestingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
@@ -69,40 +84,6 @@ export function ExchangeConnectionManager() {
   const [showPass, setShowPass] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-  const [loadError, setLoadError] = useState('')
-
-  const loadAccounts = useCallback(async () => {
-    setLoading(true)
-    try {
-      setLoadError('')
-      const [accs, environment] = await Promise.all([getExchangeAccounts(), getTradingEnvironment()])
-      setAccounts(accs as Account[])
-      setPaperOnly(environment.paperOnly)
-      return environment.paperOnly
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Unable to load exchange connections.')
-      setPaperOnly(true)
-      return true
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    loadAccounts().then(async isPaperOnly => {
-      if (isPaperOnly || !session?.user?.id) return
-      try {
-        const loginData = await getUserLoginLocation()
-        if (loginData) {
-          setLoginLocation(loginData.location)
-          setLoginTimestamp(loginData.timestamp)
-        }
-      } catch (err) {
-        console.error('Failed to load user IP:', err)
-      }
-    })
-  }, [session?.user?.id, loadAccounts])
-
   const selectedExchangeMeta = supportedExchanges[form.exchangeId]
   const isExchangeDisabled = (exchangeId: string) =>
     DISABLED_EXCHANGES.includes(exchangeId.toLowerCase() as (typeof DISABLED_EXCHANGES)[number])
@@ -134,7 +115,7 @@ export function ExchangeConnectionManager() {
       setTestResults(prev => ({ ...prev, [savedAccount.id]: connection }))
       setForm({ exchangeId: '', label: '', apiKey: '', apiSecret: '', passphrase: '', tradeMode: 'read_only' })
       setShowForm(false)
-      await loadAccounts()
+      await mutateAccounts()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to save')
     } finally {
@@ -149,9 +130,9 @@ export function ExchangeConnectionManager() {
       const account = await createPaperSimulatorAccount()
       const result = await testExchangeConnection(account.id)
       setTestResults(previous => ({ ...previous, [account.id]: result }))
-      await loadAccounts()
+      await mutateAccounts()
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Could not create the paper simulator.')
+      setFormError(err instanceof Error ? err.message : 'Could not create the paper simulator.')
     } finally {
       setCreatingSimulator(false)
     }
@@ -162,7 +143,7 @@ export function ExchangeConnectionManager() {
     try {
       const result = await testExchangeConnection(id)
       setTestResults(prev => ({ ...prev, [id]: result }))
-      await loadAccounts()
+      await mutateAccounts()
     } finally {
       setTestingId(null)
     }
@@ -172,7 +153,7 @@ export function ExchangeConnectionManager() {
     setDeletingId(id)
     try {
       await deleteExchangeAccount(id)
-      setAccounts(prev => prev.filter(a => a.id !== id))
+      await mutateAccounts()
     } finally {
       setDeletingId(null)
     }
@@ -405,7 +386,7 @@ export function ExchangeConnectionManager() {
       {loadError && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-700">
           <span>{loadError}</span>
-          <Button size="sm" variant="ghost" onClick={loadAccounts} className="text-red-700 hover:bg-red-500/10">Retry</Button>
+          <Button size="sm" variant="ghost" onClick={() => mutateAccounts()} className="text-red-700 hover:bg-red-500/10">Retry</Button>
         </div>
       )}
 

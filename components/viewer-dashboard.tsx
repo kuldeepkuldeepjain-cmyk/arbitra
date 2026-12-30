@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
 import {
@@ -73,30 +74,21 @@ const RISK_COLOR: Record<string, string> = {
 
 /** Ticking live counter for the opportunities stat card */
 function LiveOpportunityStats() {
-  const [opps, setOpps] = useState(2847)
-  const [spread, setSpread] = useState(0.74)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-    setOpps(2847 + Math.floor(Math.random() * 20) - 10)
-    const t = setInterval(() => {
-      setOpps(prev => {
-        const delta = Math.floor(Math.random() * 5) - 2
-        return Math.max(2787, Math.min(2907, prev + delta))
-      })
-      setSpread(prev => {
-        const delta = (Math.random() - 0.5) * 0.02
-        return parseFloat(Math.max(0.55, Math.min(0.95, prev + delta)).toFixed(2))
-      })
-    }, 4200)
-    return () => clearInterval(t)
-  }, [])
+  const { data: liveStats } = useSWR(
+    'viewer-live-opportunity-stats',
+    () => ({
+      opportunities: 2847 + Math.floor(Math.random() * 20) - 10,
+      spread: parseFloat((0.55 + Math.random() * 0.4).toFixed(2)),
+    }),
+    { refreshInterval: 4200, revalidateOnFocus: false },
+  )
+  const opportunities = liveStats?.opportunities ?? 2847
+  const spread = liveStats?.spread ?? 0.74
 
   const stats = [
-    { label: 'Live Opportunities',  value: mounted ? opps.toLocaleString() : '2,847', icon: TrendingUp, color: 'var(--brand-strong)' },
+    { label: 'Live Opportunities',  value: opportunities.toLocaleString(), icon: TrendingUp, color: 'var(--brand-strong)' },
     { label: 'Exchanges Monitored', value: '12+', icon: Globe, color: 'var(--brand-primary)' },
-    { label: 'Avg Spread',          value: mounted ? `${spread}%` : '0.74%', icon: BarChart3, color: 'var(--muted-foreground)' },
+    { label: 'Avg Spread',          value: `${spread}%`, icon: BarChart3, color: 'var(--muted-foreground)' },
     { label: 'Alerts Available',    value: 'Locked', icon: Bell, color: 'var(--muted-foreground)' },
   ]
 
@@ -124,30 +116,16 @@ function LiveOpportunityStats() {
 export function ViewerDashboard({ user }: ViewerDashboardProps) {
   const router = useRouter()
   const [signingOut, setSigningOut] = useState(false)
-  const [tickers, setTickers] = useState<LiveTicker[]>([])
-  const [pulse, setPulse] = useState<number>(-1)
-
-  useEffect(() => {
-    setTickers(buildTickers())
-    const interval = setInterval(() => {
-      const idx = Math.floor(Math.random() * TICKER_SEEDS.length)
-      setPulse(idx)
-      setTickers(prev => prev.map((t, i) => {
-        if (i !== idx) return t
-        const drift = (Math.random() - 0.5) * 0.0004
-        const newBuy = t.buyPrice * (1 + drift)
-        const newSpread = Math.max(0.1, t.spread + (Math.random() - 0.5) * 0.015)
-        const newSell = newBuy * (1 + newSpread / 100)
-        return {
-          ...t,
-          buyPrice: newBuy, sellPrice: newSell, spread: newSpread,
-          profit: parseFloat(((newSpread / 100) * 1000).toFixed(2)),
-        }
-      }))
-      setTimeout(() => setPulse(-1), 600)
-    }, 2200)
-    return () => clearInterval(interval)
-  }, [])
+  const { data: tickerSnapshot } = useSWR(
+    'viewer-live-tickers',
+    () => ({
+      tickers: buildTickers(),
+      pulse: Math.floor(Math.random() * Math.min(3, TICKER_SEEDS.length)),
+    }),
+    { refreshInterval: 2200, revalidateOnFocus: false },
+  )
+  const tickers = tickerSnapshot?.tickers ?? []
+  const pulse = tickerSnapshot?.pulse ?? -1
 
   async function handleSignOut() {
     setSigningOut(true)

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
+import { authClient } from '@/lib/auth-client'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -52,11 +54,25 @@ const STATUS_STYLE: Record<string, string> = {
 }
 
 export function TradeExecutionPanel() {
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [paperOnly, setPaperOnly] = useState(true)
-  const [history, setHistory] = useState<TradeOrder[]>([])
-  const [loadingAccounts, setLoadingAccounts] = useState(true)
-  const [loadingHistory, setLoadingHistory] = useState(true)
+  const { data: session } = authClient.useSession()
+  const userId = session?.user.id
+  const { data: tradeData, isLoading, mutate } = useSWR(
+    userId ? ['trade-execution-data', userId] : null,
+    async () => {
+      const [accounts, history, environment] = await Promise.all([
+        getExchangeAccounts(),
+        getTradeHistory(50),
+        getTradingEnvironment(),
+      ])
+      return { accounts: accounts as Account[], history: history as TradeOrder[], paperOnly: environment.paperOnly }
+    },
+  )
+  const accounts = tradeData?.accounts ?? []
+  const history = tradeData?.history ?? []
+  const paperOnly = tradeData?.paperOnly ?? true
+  const loadingAccounts = !session || isLoading
+  const loadingHistory = !session || isLoading
+
   const [activeTab, setActiveTab] = useState<'order' | 'transfer' | 'history'>('order')
 
   // Order form
@@ -83,23 +99,6 @@ export function TradeExecutionPanel() {
   const [transferring, setTransferring] = useState(false)
   const [transferResult, setTransferResult] = useState<{ ok: boolean; message: string } | null>(null)
 
-  const load = useCallback(async () => {
-    setLoadingAccounts(true)
-    setLoadingHistory(true)
-    const [accs, hist, environment] = await Promise.all([
-      getExchangeAccounts(),
-      getTradeHistory(50),
-      getTradingEnvironment(),
-    ])
-    setAccounts(accs as Account[])
-    setPaperOnly(environment.paperOnly)
-    setHistory(hist as TradeOrder[])
-    setLoadingAccounts(false)
-    setLoadingHistory(false)
-  }, [])
-
-  useEffect(() => { load() }, [load])
-
   const selectedAccount = accounts.find(a => a.id === Number(orderForm.accountId))
   const isLive = !paperOnly && selectedAccount?.tradeMode === 'live'
   const finalSymbol = orderForm.symbol === '__custom__' ? orderForm.customSymbol : orderForm.symbol
@@ -120,23 +119,7 @@ export function TradeExecutionPanel() {
       setOrderResult(result)
       if (result.ok) {
         setOrderForm(f => ({ ...f, amount: '', price: '' }))
-        setHistory(prev => [{
-          id: Date.now(),
-          symbol: finalSymbol.toUpperCase(),
-          side: orderForm.side,
-          orderType: orderForm.orderType,
-          amount: orderForm.amount,
-          price: orderForm.price || null,
-          filled: orderForm.amount,
-          cost: null,
-          fee: null,
-          exchange: selectedAccount?.exchange ?? '',
-          status: 'closed',
-          tradeMode: isLive ? 'live' : 'paper',
-          externalOrderId: result.orderId ?? null,
-          note: isLive ? null : 'Paper trade',
-          createdAt: new Date(),
-        }, ...prev])
+        await mutate()
       }
     } finally {
       setPlacingOrder(false)
@@ -580,7 +563,7 @@ export function TradeExecutionPanel() {
         <Card className="bg-card border-border overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h3 className="text-foreground font-bold">Order History</h3>
-            <button onClick={load} aria-label="Refresh order history" disabled={loadingHistory} className="rounded-md p-2 text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait">
+            <button onClick={() => mutate()} aria-label="Refresh order history" disabled={loadingHistory} className="rounded-md p-2 text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-wait">
               <RefreshCw className={`w-4 h-4 ${loadingHistory ? 'animate-spin' : ''}`} />
             </button>
           </div>

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
+import { authClient } from '@/lib/auth-client'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { getMyReferralData, submitActivationFee } from '@/app/actions/referral'
@@ -11,53 +13,6 @@ import {
   Zap, TrendingUp, Lock, Bot, BarChart3, Layers,
 } from 'lucide-react'
 
-type Commission = {
-  id: number
-  level: number
-  amount: string
-  status: string
-  paidAt: Date | null
-  createdAt: Date
-  fromUser: { name: string | null; email: string } | null
-}
-
-type IncomeCommission = {
-  id: number
-  level: number
-  sourceType: string
-  incomeAmount: string
-  commissionPct: string
-  amount: string
-  status: string
-  createdAt: Date
-  fromUser: { name: string | null; email: string } | null
-}
-
-type DirectReferral = {
-  id: string
-  name: string | null
-  email: string
-  isActivated: boolean
-  createdAt: Date
-}
-
-type ReferralData = {
-  referralCode: string | null
-  isActivated: boolean
-  activationFee: { id: number; status: string; txHash: string | null; createdAt: Date } | null
-  commissions: Commission[]
-  incomeCommissions: IncomeCommission[]
-  directReferrals: DirectReferral[]
-  totalEarned: number
-  pendingEarnings: number
-  totalIncomeEarned: number
-  incomeTotalByLevel: { 1: number; 2: number; 3: number }
-  l1Count: number
-  l1Activated: number
-  l2Count: number
-  l3Count: number
-}
-
 const LEVEL_COLORS: Record<number, { bg: string; text: string; border: string; label: string }> = {
   1: { bg: 'bg-amber-500/10', text: 'text-amber-700', border: 'border-amber-500/20', label: 'Direct' },
   2: { bg: 'bg-primary/10',  text: 'text-primary',  border: 'border-primary/20',  label: 'Level 2' },
@@ -65,9 +20,14 @@ const LEVEL_COLORS: Record<number, { bg: string; text: string; border: string; l
 }
 
 export function PassiveIncome() {
-  const [data, setData] = useState<ReferralData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const { data: session } = authClient.useSession()
+  const userId = session?.user.id
+  const { data, isLoading: dataLoading, error: dataError, mutate } = useSWR(
+    userId ? ['referral-data', userId] : null,
+    () => getMyReferralData(),
+  )
+  const loading = !session || dataLoading
+  const loadError = dataError instanceof Error ? dataError.message : dataError ? 'Failed to load passive income data' : null
   const [copied, setCopied] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [showTxInput, setShowTxInput] = useState(false)
@@ -77,31 +37,12 @@ export function PassiveIncome() {
   const [showAllCommissions, setShowAllCommissions] = useState(false)
   const [showAllIncomeCommissions, setShowAllIncomeCommissions] = useState(false)
   const [showAllReferrals, setShowAllReferrals] = useState(false)
-  const [origin, setOrigin] = useState('')
-
-  useEffect(() => {
-    setOrigin(window.location.origin)
-  }, [])
+  const { data: origin = '' } = useSWR('passive-income-origin', () => window.location.origin)
 
   const showMsg = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type })
     setTimeout(() => setToast(null), 3500)
   }
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    setLoadError(null)
-    try {
-      const d = await getMyReferralData()
-      setData(d as ReferralData)
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load passive income data')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { load() }, [load])
 
   const copyCode = () => {
     if (!data?.referralCode) return
@@ -128,7 +69,7 @@ export function PassiveIncome() {
         showMsg(result.message, 'error')
         return
       }
-      await load()
+      await mutate()
       setShowTxInput(false)
       setTxHash('')
       showMsg('Activation fee submitted. Admin will review within 24 hours.')
@@ -158,7 +99,7 @@ export function PassiveIncome() {
           <p className="text-muted-foreground text-xs max-w-xs">{loadError}</p>
         </div>
         <button
-          onClick={load}
+          onClick={() => mutate()}
           className="mt-1 px-4 py-2 rounded-lg bg-muted hover:bg-muted text-foreground text-xs font-medium transition-colors border border-border"
         >
           Retry

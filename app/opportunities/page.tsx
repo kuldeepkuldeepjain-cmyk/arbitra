@@ -22,6 +22,7 @@ export default async function OpportunitiesPage() {
 
   return (
     <OpportunitiesClient user={{
+      id: session.user.id,
       name: session.user.name,
       email: session.user.email,
       role,

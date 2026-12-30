@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
@@ -151,12 +152,13 @@ export default function AdminClient({ initialExchangeSignupLinks }: { initialExc
   const [showCreatePlan, setShowCreatePlan] = useState(false)
   const [planTargetUserId, setPlanTargetUserId] = useState('')
   const [planPrincipal, setPlanPrincipal] = useState('')
-  const [planStartDate, setPlanStartDate] = useState('')
-
-  // Set date client-side only to avoid SSR hydration mismatch
-  useEffect(() => {
-    setPlanStartDate(new Date().toISOString().split('T')[0])
-  }, [])
+  const { data: clientDate = '' } = useSWR(
+    'admin-client-date',
+    async () => new Date().toISOString().split('T')[0],
+    { revalidateOnFocus: false },
+  )
+  const [planStartDateOverride, setPlanStartDateOverride] = useState<string | null>(null)
+  const planStartDate = planStartDateOverride ?? clientDate
   const [planNote, setPlanNote] = useState('')
   const [creatingPlan, setCreatingPlan] = useState(false)
   const [togglingPlanId, setTogglingPlanId] = useState<number | null>(null)
@@ -393,7 +395,7 @@ export default function AdminClient({ initialExchangeSignupLinks }: { initialExc
       await loadAutoTradePlans()
       setShowCreatePlan(false)
       setPlanTargetUserId(''); setPlanPrincipal(''); setPlanNote('')
-      setPlanStartDate(new Date().toISOString().split('T')[0])
+      setPlanStartDateOverride(new Date().toISOString().split('T')[0])
       showToast('Auto-trade plan created and daily logs generated')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to create plan', 'error')
@@ -1850,7 +1852,7 @@ export default function AdminClient({ initialExchangeSignupLinks }: { initialExc
                 <input
                   type="date"
                   value={planStartDate}
-                  onChange={e => setPlanStartDate(e.target.value)}
+                  onChange={e => setPlanStartDateOverride(e.target.value)}
                   required
                   className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-foreground text-sm focus:outline-none focus:border-amber-500/50 transition-colors"
                 />

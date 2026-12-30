@@ -3,12 +3,22 @@ import { auditLogs } from '@/lib/db/schema'
 import { eq, and } from 'drizzle-orm'
 import { headers } from 'next/headers'
 
+export type AuditLogDetails = Record<string, unknown>
+
 export interface AuditLogEntry {
   userId: string
   action: string
   resource: string
   resourceId?: number
-  details?: Record<string, any>
+  details?: AuditLogDetails
+}
+
+function parseAuditDetails(value: string | null): AuditLogDetails | null {
+  if (!value) return null
+  const parsed: unknown = JSON.parse(value)
+  return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+    ? parsed as AuditLogDetails
+    : null
 }
 
 // Log an action to the audit trail
@@ -45,7 +55,7 @@ export async function getUserAuditLogs(userId: string, limit = 50) {
 
     return logs.map((log) => ({
       ...log,
-      details: log.details ? JSON.parse(log.details) : null,
+      details: parseAuditDetails(log.details),
     }))
   } catch (error) {
     console.error('Failed to retrieve audit logs:', error)
@@ -65,7 +75,7 @@ export async function getAllAuditLogs(limit = 100, offset = 0) {
 
     return logs.map((log) => ({
       ...log,
-      details: log.details ? JSON.parse(log.details) : null,
+      details: parseAuditDetails(log.details),
     }))
   } catch (error) {
     console.error('Failed to retrieve audit logs:', error)
@@ -89,7 +99,7 @@ export async function getResourceAuditLogs(resource: string, resourceId?: number
 
     return logs.map((log) => ({
       ...log,
-      details: log.details ? JSON.parse(log.details) : null,
+      details: parseAuditDetails(log.details),
     }))
   } catch (error) {
     console.error('Failed to retrieve resource audit logs:', error)

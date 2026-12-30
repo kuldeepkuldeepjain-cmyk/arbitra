@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import QRCode from 'qrcode'
 import { getActivationStatus, submitActivationFee } from '@/app/actions/referral'
@@ -21,9 +22,6 @@ type DepositAddress = {
   isActive: boolean
 }
 
-type ActivationStatus = Awaited<ReturnType<typeof getActivationStatus>>
-type PaymentMethod = Awaited<ReturnType<typeof getActivationPaymentMethods>>[number]
-
 const NETWORK_META: Record<string, { color: string; bg: string; border: string; badge: string }> = {
   TRC20: { color: 'text-red-700',    bg: 'bg-red-500/10',    border: 'border-red-500/30',    badge: 'TRON' },
   BEP20: { color: 'text-yellow-700', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', badge: 'BNB Chain' },
@@ -35,33 +33,51 @@ const NETWORK_META: Record<string, { color: string; bg: string; border: string; 
 const GRACE_PERIOD_DAYS = 7
 const GRACE_PERIOD_MS = GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000
 
-export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose }: { serverIsActivated: boolean; createdAt: string; open: boolean; onClose: () => void }) {
+export function ActivationFeeModal({ userId, serverIsActivated, createdAt, open, onClose }: { userId: string; serverIsActivated: boolean; createdAt: string; open: boolean; onClose: () => void }) {
   const router = useRouter()
-  const [status, setStatus] = useState<ActivationStatus | null>(null)
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
-  const [plans, setPlans] = useState<Array<{ id: number; name: string; durationMonths: number; priceInr: string; description: string | null }>>([])
-  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [selectedPlanOverride, setSelectedPlanOverride] = useState<number | null>(null)
+  const [selectedMethodOverride, setSelectedMethodOverride] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
+  const [selectedNetwork, setSelectedNetwork] = useState<string | null>(null)
+  const [txHash, setTxHash] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState(false)
 
   const registeredAt = new Date(createdAt).getTime()
-  const msSinceRegistration = Date.now() - registeredAt
-  const inGracePeriod = msSinceRegistration < GRACE_PERIOD_MS
+  const { data: currentTime } = useSWR<number>(
+    open ? ['activation-clock', userId] : null,
+    async () => Date.now(),
+    { refreshInterval: 60_000 },
+  )
+  const inGracePeriod = currentTime === undefined || currentTime - registeredAt < GRACE_PERIOD_MS
+  const shouldLoadActivationData = open && !serverIsActivated && !inGracePeriod
+  const { data: activationData, isLoading: loading } = useSWR(
+    shouldLoadActivationData ? ['activation-data', userId] as const : null,
+    async () => {
+      const [status, paymentMethods, plans] = await Promise.all([
+        getActivationStatus(),
+        getActivationPaymentMethods(),
+        getActiveBotActivationPlans(),
+      ])
+      return { status, paymentMethods, plans }
+    },
+    { revalidateOnFocus: false },
+  )
+  const status = activationData?.status ?? null
+  const paymentMethods = activationData?.paymentMethods ?? []
+  const plans = activationData?.plans ?? []
+  const selectedPlanId = selectedPlanOverride ?? plans[0]?.id ?? 1
+  const selectedMethod = selectedMethodOverride
+    ?? paymentMethods.find((method) => method.upiId)?.method
+    ?? paymentMethods[0]?.method
+    ?? null
 
   const handleSignOut = async () => {
     setSigningOut(true)
     await authClient.signOut()
     router.push('/sign-in')
   }
-
-  // Form state
-  const [selectedNetwork, setSelectedNetwork] = useState<string | null>(null)
-  const [selectedMethod, setSelectedMethod] = useState<string | null>(null)
-  const [txHash, setTxHash] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState(false)
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
 
   const handleSubmit = async () => {
     if (!txHash.trim()) return
@@ -82,49 +98,22 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
     }
   }
 
-  async function load() {
-    setLoading(true)
-    try {
-      const [data, methods, loadedPlans] = await Promise.all([getActivationStatus(), getActivationPaymentMethods(), getActiveBotActivationPlans()])
-      setStatus(data)
-      setPaymentMethods(methods)
-      setPlans(loadedPlans)
-      setSelectedPlanId(loadedPlans[0]?.id ?? 1)
-      setSelectedMethod(methods.find((method) => method.upiId)?.method ?? methods[0]?.method ?? null)
-    } catch {
-      // silent
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    // If the server already confirmed activated, or the 7-day grace period
-    // hasn’t elapsed yet, skip the async fetch entirely — nothing to show.
-    if (!open || serverIsActivated || inGracePeriod) return
-    load()
-  }, [open, serverIsActivated, inGracePeriod])
-
   const selectedAmount = Number(plans.find(plan => plan.id === selectedPlanId)?.priceInr ?? (selectedPlanId === 2 ? 50000 : selectedPlanId === 3 ? 85000 : selectedPlanId === 4 ? 125000 : 25000))
   const selectedPaymentMethod = paymentMethods.find((method) => method.method === selectedMethod)
   const cryptoAmount = Math.ceil(selectedAmount / 100)
   const isCryptoPayment = selectedPaymentMethod?.currency === 'USDT'
-
-  useEffect(() => {
-    let cancelled = false
-    const upiId = selectedPaymentMethod?.upiId
-    if (!upiId || !selectedAmount) {
-      setQrDataUrl(null)
-      return
-    }
-    QRCode.toDataURL(`upi://pay?pa=${encodeURIComponent(upiId)}&pn=AlgoBot&am=${selectedAmount.toFixed(2)}&cu=INR`, {
+  const qrKey = selectedPaymentMethod?.upiId && selectedAmount
+    ? ['activation-upi-qr', userId, selectedPaymentMethod.upiId, selectedAmount] as const
+    : null
+  const { data: qrDataUrl } = useSWR(qrKey, async ([, , upiId, amount]) => QRCode.toDataURL(
+    `upi://pay?pa=${encodeURIComponent(upiId)}&pn=AlgoBot&am=${amount.toFixed(2)}&cu=INR`,
+    {
       width: 220,
       margin: 2,
       color: { dark: '#081426', light: '#ffffff' },
       errorCorrectionLevel: 'M',
-    }).then((url) => { if (!cancelled) setQrDataUrl(url) }).catch(() => { if (!cancelled) setQrDataUrl(null) })
-    return () => { cancelled = true }
-  }, [selectedPaymentMethod?.upiId, selectedAmount])
+    },
+  ), { revalidateOnFocus: false })
 
   // Never show until the trader explicitly opens activation.
   if (!open) return null
@@ -277,7 +266,7 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                         { id: 3, name: '6 Months', durationMonths: 6, priceInr: '85000', description: 'Popular plan' },
                         { id: 4, name: '12 Months', durationMonths: 12, priceInr: '125000', description: 'Annual value' },
                       ]).map(plan => (
-                        <button key={plan.id} type="button" onClick={() => setSelectedPlanId(plan.id)} className={`rounded-xl border p-3 text-left transition ${selectedPlanId === plan.id ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40' : 'border-border bg-muted/50 hover:border-border'}`}>
+                        <button key={plan.id} type="button" onClick={() => setSelectedPlanOverride(plan.id)} className={`rounded-xl border p-3 text-left transition ${selectedPlanId === plan.id ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40' : 'border-border bg-muted/50 hover:border-border'}`}>
                           <span className="block text-xs font-semibold text-foreground">{plan.name}</span>
                           <span className="mt-1 block text-lg font-black text-amber-700">₹{Number(plan.priceInr).toLocaleString('en-IN')}</span>
                           <span className="block text-[10px] text-muted-foreground">{plan.description}</span>
@@ -292,11 +281,11 @@ export function ActivationFeeModal({ serverIsActivated, createdAt, open, onClose
                             key={method.id}
                             role="button"
                             tabIndex={0}
-                            onClick={() => setSelectedMethod(method.method)}
+                            onClick={() => setSelectedMethodOverride(method.method)}
                             onKeyDown={e => {
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault()
-                                setSelectedMethod(method.method)
+                                setSelectedMethodOverride(method.method)
                               }
                             }}
                             className={`w-full text-left rounded-xl border px-4 py-3 transition-all cursor-pointer ${

@@ -1,7 +1,9 @@
 'use client'
 
 // Force rebuild with new chunk hash - fixes ChunkLoadError
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
+import useSWR from 'swr'
+import useSWRMutation from 'swr/mutation'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
@@ -43,59 +45,43 @@ function generateChallenge(): CaptchaChallenge {
 function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const isSignUp = mode === 'sign-up'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [referralCode, setReferralCode] = useState('')
-  const [referralValid, setReferralValid] = useState<boolean | null>(null)
-  const [referralChecking, setReferralChecking] = useState(false)
+  const [referralCodeOverride, setReferralCodeOverride] = useState<string | null>(null)
+  const referralCode = referralCodeOverride ?? (searchParams.get('ref')?.toUpperCase() ?? '')
   const [error, setError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
 
-  // Math captcha — generated client-side only to avoid SSR hydration mismatch
-  const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null)
   const [captchaAnswer, setCaptchaAnswer] = useState('')
   const [captchaError, setCaptchaError] = useState(false)
+  const { data: challenge, mutate: refreshCaptchaChallenge } = useSWR<CaptchaChallenge>(
+    isSignUp ? 'auth-form-signup-captcha' : null,
+    generateChallenge,
+    { revalidateOnFocus: false, revalidateOnReconnect: false },
+  )
+  const { data: referralCheck, isMutating: referralChecking, trigger: checkReferralCode } = useSWRMutation<
+    { code: string; valid: boolean },
+    Error,
+    string,
+    string
+  >('auth-form-referral-validation', async (_key, { arg }) => {
+    const { validateReferralCode } = await import('@/app/actions/referral')
+    return { code: arg, valid: (await validateReferralCode(arg)) !== null }
+  })
+  const referralValid = referralCheck?.code === referralCode ? referralCheck.valid : null
 
   const refreshChallenge = useCallback(() => {
-    setChallenge(generateChallenge())
     setCaptchaAnswer('')
     setCaptchaError(false)
-  }, [])
-
-  const isSignUp = mode === 'sign-up'
-
-  // Generate initial captcha challenge after mount (client-only)
-  useEffect(() => {
-    if (isSignUp) refreshChallenge()
-  }, [isSignUp, refreshChallenge])
-
-  // Pre-fill referral code from URL param e.g. /sign-up?ref=ABCD1234
-  useEffect(() => {
-    const ref = searchParams.get('ref')
-    if (ref) setReferralCode(ref.toUpperCase())
-  }, [searchParams])
-
-  // Validate referral code with debounce
-  useEffect(() => {
-    if (!referralCode || referralCode.length < 6) {
-      setReferralValid(null)
-      return
-    }
-    const timer = setTimeout(async () => {
-      setReferralChecking(true)
-      const { validateReferralCode } = await import('@/app/actions/referral')
-      const referrerId = await validateReferralCode(referralCode)
-      setReferralValid(referrerId !== null)
-      setReferralChecking(false)
-    }, 600)
-    return () => clearTimeout(timer)
-  }, [referralCode])
+    void refreshCaptchaChallenge()
+  }, [refreshCaptchaChallenge])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -127,7 +113,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         return
       }
       if (data?.status) {
-        window.location.href = '/trader'
+        router.replace('/trader')
       }
       return
     }
@@ -205,7 +191,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       // Redirect immediately using the role from the signIn response
       const role = (signInData?.user as unknown as { role?: string })?.role ?? 'viewer'
       const dest = role === 'admin' ? '/admin' : role === 'protrader' ? '/protrader' : role === 'trader' ? '/trader' : '/viewer'
-      window.location.href = dest
+      router.replace(dest)
       return
     }
 
@@ -215,7 +201,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     const session = await authClient.getSession()
     const role = (session?.data?.user as unknown as { role?: string })?.role ?? 'viewer'
     const dest = role === 'admin' ? '/admin' : role === 'protrader' ? '/protrader' : role === 'trader' ? '/trader' : '/viewer'
-    window.location.href = dest
+    router.replace(dest)
   }
 
   const resendOtp = async () => {
@@ -325,7 +311,12 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                   <Input
                     id="referralCode"
                     value={referralCode}
-                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    onChange={(e) => setReferralCodeOverride(e.target.value.toUpperCase())}
+                    onBlur={() => {
+                      if (referralCode.length >= 6) {
+                        void checkReferralCode(referralCode).catch(() => undefined)
+                      }
+                    }}
                     placeholder="e.g. ABC12345"
                     maxLength={12}
                     className={`pr-8 font-mono tracking-widest uppercase ${

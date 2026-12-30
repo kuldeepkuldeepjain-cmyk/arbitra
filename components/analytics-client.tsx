@@ -1,41 +1,30 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import useSWR from 'swr'
 import { getArbitrageOpportunities, getPortfolio } from '@/app/actions/arbitrage'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ArrowLeft, LogOut, TrendingUp, BarChart3, PieChart } from 'lucide-react'
+import { ArrowLeft, LogOut, TrendingUp, BarChart3 } from 'lucide-react'
 
 type Opportunity = Awaited<ReturnType<typeof getArbitrageOpportunities>>[number]
 type PortfolioPosition = Awaited<ReturnType<typeof getPortfolio>>[number]
 
-export function AnalyticsClient({ user }: { user: { id: string; name: string; email: string; role: string } }) {
+export function AnalyticsClient({ userId }: { userId: string }) {
   const router = useRouter()
-  const [opportunities, setOpportunities] = useState<Opportunity[]>([])
-  const [portfolio, setPortfolio] = useState<PortfolioPosition[]>([])
-  const [loading, setLoading] = useState(true)
-
-  async function loadData() {
-    try {
-      setLoading(true)
-      const [opps, port] = await Promise.all([
+  const { data, error, isLoading } = useSWR(
+    ['analytics-data', userId] as const,
+    async () => {
+      const [opportunities, portfolio] = await Promise.all([
         getArbitrageOpportunities(1000),
         getPortfolio(),
       ])
-      setOpportunities(opps)
-      setPortfolio(port)
-    } catch (error) {
-      console.error('Failed to load data:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadData()
-  }, [])
+      return { opportunities, portfolio }
+    },
+  )
+  const opportunities: Opportunity[] = data?.opportunities ?? []
+  const portfolio: PortfolioPosition[] = data?.portfolio ?? []
 
   const handleLogout = async () => {
     await authClient.signOut()
@@ -122,10 +111,14 @@ export function AnalyticsClient({ user }: { user: { id: string; name: string; em
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
-        {loading ? (
+        {isLoading && !data ? (
           <div className="text-center text-muted-foreground">
             <div className="animate-pulse">Loading analytics...</div>
           </div>
+        ) : error && !data ? (
+          <p role="alert" className="text-center text-destructive">
+            Unable to load analytics. Refresh the page to try again.
+          </p>
         ) : (
           <>
             {/* Opportunity Statistics */}

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
+import { authClient } from '@/lib/auth-client'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,34 +12,26 @@ import {
 import { getMyMetaTraderAccounts, testMetaTraderConnection, deleteMetaTraderAccount } from '@/app/actions/metatrader'
 import { MetaTraderConnectWizard } from '@/components/metatrader-connect-wizard'
 
-type Account = Awaited<ReturnType<typeof getMyMetaTraderAccounts>>[number]
-
 export function MetaTraderBridgeManager() {
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: session } = authClient.useSession()
+  const userId = session?.user.id
+  const { data, isLoading, mutate } = useSWR(
+    userId ? ['metatrader-accounts', userId] : null,
+    () => getMyMetaTraderAccounts(),
+  )
+  const accounts = data ?? []
+  const loading = !session || isLoading
   const [showWizard, setShowWizard] = useState(false)
   const [testingId, setTestingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [testResults, setTestResults] = useState<Record<number, { ok: boolean; message: string }>>({})
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const accs = await getMyMetaTraderAccounts()
-      setAccounts(accs)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { load() }, [load])
 
   const handleTest = async (id: number) => {
     setTestingId(id)
     try {
       const result = await testMetaTraderConnection(id)
       setTestResults(prev => ({ ...prev, [id]: result }))
-      await load()
+      await mutate()
     } finally {
       setTestingId(null)
     }
@@ -47,7 +41,7 @@ export function MetaTraderBridgeManager() {
     setDeletingId(id)
     try {
       await deleteMetaTraderAccount(id)
-      setAccounts(prev => prev.filter(a => a.id !== id))
+      await mutate()
     } finally {
       setDeletingId(null)
     }
@@ -199,7 +193,7 @@ export function MetaTraderBridgeManager() {
       {showWizard && (
         <MetaTraderConnectWizard
           onClose={() => setShowWizard(false)}
-          onConnected={load}
+          onConnected={() => mutate()}
         />
       )}
     </div>

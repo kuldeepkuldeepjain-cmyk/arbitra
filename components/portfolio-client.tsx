@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import { getPortfolio, updatePortfolio } from '@/app/actions/arbitrage'
 import { authClient } from '@/lib/auth-client'
@@ -11,33 +12,21 @@ import { Card } from '@/components/ui/card'
 import { ArrowLeft, Plus, Trash2, TrendingUp, TrendingDown } from 'lucide-react'
 
 type PortfolioPosition = Awaited<ReturnType<typeof getPortfolio>>[number]
+const EMPTY_PORTFOLIO: PortfolioPosition[] = []
 
 export function PortfolioClient({ user }: { user: { id: string; name: string; email: string } }) {
   const router = useRouter()
-  const [portfolio, setPortfolio] = useState<PortfolioPosition[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: portfolioData, isLoading: loading, mutate } = useSWR(
+    ['portfolio', user.id],
+    () => getPortfolio(),
+  )
+  const portfolio = portfolioData ?? EMPTY_PORTFOLIO
   const [showAddForm, setShowAddForm] = useState(false)
   const [formData, setFormData] = useState({
     symbol: '',
     quantity: '',
     price: '',
   })
-
-  async function loadPortfolio() {
-    try {
-      setLoading(true)
-      const data = await getPortfolio()
-      setPortfolio(data)
-    } catch (error) {
-      console.error('Failed to load portfolio:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadPortfolio()
-  }, [])
 
   const handleAddPosition = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,7 +40,7 @@ export function PortfolioClient({ user }: { user: { id: string; name: string; em
       )
       setFormData({ symbol: '', quantity: '', price: '' })
       setShowAddForm(false)
-      await loadPortfolio()
+      await mutate()
     } catch (error) {
       console.error('Failed to add position:', error)
     }
@@ -254,7 +243,7 @@ export function PortfolioClient({ user }: { user: { id: string; name: string; em
                   </tr>
                 </thead>
                 <tbody>
-                  {portfolio.map((pos: any) => {
+                  {portfolio.map((pos) => {
                     const qty = parseFloat(pos.quantity)
                     const cost = parseFloat(pos.averageCost)
                     const value = parseFloat(pos.currentValue)

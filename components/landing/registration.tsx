@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
+import useSWR from 'swr'
 import { motion } from 'framer-motion'
 import { CheckCircle2, ShieldCheck, Loader2, Shield, RefreshCw, Eye, EyeOff, Activity } from 'lucide-react'
 import Link from 'next/link'
@@ -68,21 +69,19 @@ export function Registration() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  // Captcha state — generated client-side only to avoid hydration mismatch
-  const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null)
   const [captchaAnswer, setCaptchaAnswer] = useState('')
   const [captchaError, setCaptchaError] = useState(false)
+  const { data: challenge, mutate: refreshCaptchaChallenge } = useSWR<CaptchaChallenge>(
+    'registration-captcha',
+    generateChallenge,
+    { revalidateOnFocus: false, revalidateOnReconnect: false },
+  )
 
   const refreshChallenge = useCallback(() => {
-    setChallenge(generateChallenge())
     setCaptchaAnswer('')
     setCaptchaError(false)
-  }, [])
-
-  // Generate initial challenge after mount (client-only)
-  useEffect(() => {
-    refreshChallenge()
-  }, [refreshChallenge])
+    void refreshCaptchaChallenge()
+  }, [refreshCaptchaChallenge])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

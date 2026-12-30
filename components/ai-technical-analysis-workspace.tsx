@@ -173,14 +173,35 @@ export function AiTechnicalAnalysisWorkspace({
         </div>
       </section>
 
-      <div className="grid items-start gap-3 xl:grid-cols-[224px_minmax(0,1fr)] 2xl:grid-cols-[244px_minmax(0,1fr)_300px]">
+      <section aria-label="Selected analysis context" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Activity className="size-4" aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Selected market</p>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-mono text-sm font-bold tabular-nums text-foreground">{symbol}</span>
+              <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{priceFormat(asset?.price)}</span>
+              {asset && <span className={`font-mono text-xs font-semibold tabular-nums ${asset.dailyChangePercent >= 0 ? 'text-primary' : 'text-secondary'}`}>{asset.dailyChangePercent >= 0 ? '+' : ''}{asset.dailyChangePercent.toFixed(2)}%</span>}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md border border-border bg-background px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-foreground">{timeframe}</span>
+          <span className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${report ? 'border-primary/25 bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground'}`}>
+            <span className={`size-1.5 rounded-full ${report ? 'bg-primary' : chartLoading ? 'bg-muted-foreground animate-pulse' : 'bg-muted-foreground'}`} />
+            {report ? `AI synthesis · ${new Date(report.generatedAt).toLocaleTimeString()}` : chartLoading ? 'Loading chart data' : 'Ready to synthesize'}
+          </span>
+        </div>
+      </section>
+
+      <div className="grid items-start gap-3 xl:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[260px_minmax(0,1fr)_320px]">
         <aside aria-label="AI model and indicator configuration" className="flex flex-col gap-3">
           <section className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><BrainCircuit className="size-4" aria-hidden="true" /></span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><BrainCircuit className="size-4" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-sm font-semibold text-foreground">AI configuration</h2>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Evidence-first market synthesis</p>
+                <h2 className="text-sm font-semibold text-foreground">Synthesis controls</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Configure an evidence-first market review</p>
               </div>
             </div>
             <div className="mt-4 rounded-lg border border-border bg-background px-3 py-2.5">
@@ -202,10 +223,10 @@ export function AiTechnicalAnalysisWorkspace({
                     aria-pressed={focus === option.value}
                     onClick={() => setFocus(option.value)}
                     disabled={generating}
-                    className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${focus === option.value ? 'border-primary/35 bg-primary/10' : 'border-transparent hover:bg-muted'}`}
+                    className={`flex min-h-12 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${focus === option.value ? 'border-primary/35 bg-primary/10' : 'border-transparent hover:bg-muted'}`}
                   >
-                    <span className="text-sm font-medium text-foreground">{option.label}</span>
-                    {focus === option.value && <Sparkles className="size-3.5 text-primary" aria-hidden="true" />}
+                    <span className="min-w-0"><span className="block text-sm font-medium text-foreground">{option.label}</span><span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{option.description}</span></span>
+                    {focus === option.value && <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
                   </button>
                 ))}
               </div>
@@ -259,6 +280,7 @@ export function AiTechnicalAnalysisWorkspace({
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Technical sentiment</p>
                 <p className="mt-1 text-sm font-semibold text-foreground">{confluence?.sufficient ? confluence.label : chartLoading ? 'Reading chart…' : 'Building signal'}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Chart-derived confluence · not an AI recommendation</p>
               </div>
               <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${pulseTone(confluence?.tone ?? 'mixed')}`}>
                 {confluence?.tone ?? 'mixed'}
@@ -286,8 +308,8 @@ export function AiTechnicalAnalysisWorkspace({
 
           <section className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Signal summary</h2>
-              {report && <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">AI read</span>}
+              <div><h2 className="text-sm font-semibold text-foreground">Signal evidence</h2><p className="mt-1 text-xs text-muted-foreground">Indicator alignment from the selected chart</p></div>
+              {report && <span className="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">AI scenario included</span>}
             </div>
             <ul className="mt-3 flex flex-col gap-3">
               {confluence?.factors.filter(factor => factor.score !== null).slice(0, 4).map(factor => (
@@ -305,7 +327,7 @@ export function AiTechnicalAnalysisWorkspace({
 
           <section className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <div><h2 className="text-sm font-semibold text-foreground">Consensus matrix</h2><p className="mt-1 text-xs text-muted-foreground">Signal alignment by timeframe</p></div>
+              <div><h2 className="text-sm font-semibold text-foreground">Multi-timeframe alignment</h2><p className="mt-1 text-xs text-muted-foreground">Compare chart signals across timeframes</p></div>
               <span className="rounded-md border border-border bg-background px-2 py-1 font-mono text-[10px] tabular-nums text-muted-foreground">{alignment ? `${Object.keys(alignment.frames).length} / 9` : '…'}</span>
             </div>
             <ul className="mt-3 flex max-h-64 flex-col gap-1 overflow-y-auto pr-1">
@@ -331,8 +353,8 @@ export function AiTechnicalAnalysisWorkspace({
       <section aria-labelledby="trade-setup-heading" className="rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="trade-setup-heading" className="text-sm font-semibold text-foreground">Conditional trade setup</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Reference levels only · never an order or a recommendation</p>
+            <h2 id="trade-setup-heading" className="text-sm font-semibold text-foreground">Scenario levels</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Conditional reference levels · review invalidation and risk before acting</p>
           </div>
           {tradeDirection && <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tradeDirection === 'Long' || tradeDirection === 'Long scenario' ? 'border-primary/25 bg-primary/10 text-primary' : tradeDirection === 'Short' || tradeDirection === 'Short scenario' ? 'border-secondary/30 bg-secondary/10 text-secondary' : 'border-border bg-muted text-muted-foreground'}`}>{tradeDirection}</span>}
         </div>

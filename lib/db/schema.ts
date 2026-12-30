@@ -551,3 +551,33 @@ export const technicalSignalHistory = pgTable('technical_signal_history', {
   index('technical_signal_history_user_created_idx').on(table.userId, table.createdAt.desc()),
   index('technical_signal_history_user_pair_created_idx').on(table.userId, table.symbol, table.timeframe, table.createdAt.desc()),
 ])
+
+export const tradingPriceAlerts = pgTable('trading_price_alerts', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  symbol: text('symbol').notNull(),
+  direction: text('direction').notNull(),
+  targetPrice: decimal('target_price', { precision: 20, scale: 8 }).notNull(),
+  status: text('status').notNull().default('active'),
+  triggeredAt: timestamp('triggered_at'),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+}, (table) => [
+  index('trader_price_alerts_owner_status_idx').on(table.userId, table.status, table.createdAt.desc()),
+])
+
+export const tradeJournalEntries = pgTable('trade_journal_entries', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  symbol: text('symbol').notNull(),
+  side: text('side').notNull(),
+  quantity: decimal('quantity', { precision: 20, scale: 8 }).notNull(),
+  entryPrice: decimal('entry_price', { precision: 20, scale: 8 }).notNull(),
+  exitPrice: decimal('exit_price', { precision: 20, scale: 8 }),
+  fees: decimal('fees', { precision: 20, scale: 8 }).notNull().default('0'),
+  note: text('note').notNull().default(''),
+  tradedAt: timestamp('traded_at').notNull().defaultNow(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+}, (table) => [
+  index('trade_journal_entries_owner_traded_idx').on(table.userId, table.tradedAt.desc()),
+])

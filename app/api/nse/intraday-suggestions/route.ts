@@ -124,7 +124,7 @@ function evaluateSetup(stock: ScreenedStock, instrumentKey: string, candles: Can
   const stopLoss = Math.min(recentLow, price - atr * 0.8)
   const risk = price - stopLoss
   const riskPercent = (risk / price) * 100
-  if (risk <= 0 || riskPercent < 0.25 || riskPercent > 2) return null
+  if (risk <= 0 || riskPercent < 0.25 || riskPercent > 1.5) return null
 
   return {
     symbol: stock.symbol,

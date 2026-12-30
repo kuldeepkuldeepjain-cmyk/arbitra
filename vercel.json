@@ -1,9 +1,37 @@
 {
-  "buildCommand": "pnpm build",
-  "devCommand": "pnpm dev",
-  "installCommand": "pnpm install",
-  "framework": "nextjs",
-  "outputDirectory": ".next",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "./",
+      "framework": "nextjs",
+      "buildCommand": "pnpm build",
+      "devCommand": "pnpm dev",
+      "installCommand": "pnpm install",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "jugaad",
+          "format": "url",
+          "env": "JUGAAD_SERVICE_BINDING_URL"
+        }
+      ]
+    },
+    "jugaad": {
+      "root": "services/jugaad-api/",
+      "framework": "fastapi",
+      "entrypoint": "main:app"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/healthz",
+      "destination": { "service": "jugaad" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "web" }
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/check-arbitrage",

@@ -12,7 +12,8 @@ export class JugaadServiceError extends Error {
 }
 
 function getServiceBaseUrl() {
-  const rawUrl = process.env.JUGAAD_SERVICE_URL?.trim()
+  const bindingUrl = process.env.JUGAAD_SERVICE_BINDING_URL?.trim()
+  const rawUrl = bindingUrl || process.env.JUGAAD_SERVICE_URL?.trim()
   const token = process.env.JUGAAD_SERVICE_TOKEN?.trim()
   if (!rawUrl || !token || token.length < 32) {
     throw new JugaadServiceError('The NSE data service is not configured.', 503, 'service_not_configured')
@@ -26,7 +27,8 @@ function getServiceBaseUrl() {
   }
 
   const localHttp = process.env.NODE_ENV !== 'production' && baseUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(baseUrl.hostname)
-  if ((!localHttp && baseUrl.protocol !== 'https:') || baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
+  const bindingHttp = Boolean(bindingUrl) && baseUrl.protocol === 'http:'
+  if ((!localHttp && !bindingHttp && baseUrl.protocol !== 'https:') || baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
     throw new JugaadServiceError('The NSE data service URL is not valid.', 503, 'service_not_configured')
   }
 

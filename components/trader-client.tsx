@@ -24,7 +24,7 @@ import {
   LogOut, Zap, Wallet, TrendingUp, RefreshCw, Search,
   ChevronUp, ChevronDown, Filter, X,
   Clock, CheckCircle2, XCircle, PlusCircle, ArrowRightLeft,
-  Activity, BarChart3, AlertTriangle, Shield, Link2, Gift, ArrowDownCircle,
+  Activity, BarChart3, AlertTriangle, Shield, Link2, Gift, ArrowDownCircle, Gauge,
   Eye, EyeOff, Bot, Sparkles, Loader,
   type LucideIcon,
 } from 'lucide-react'
@@ -46,6 +46,7 @@ const TradingBot = lazy(() => import('@/components/trading-bot').then(m => ({ de
 const ArbitrageBotPanel = lazy(() => import('@/components/arbitrage-bot-panel').then(m => ({ default: m.ArbitrageBotPanel })))
 const TraderSniperBot = lazy(() => import('@/components/trader-sniper-bot').then(m => ({ default: m.TraderSniperBot })))
 const StockScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.StockScreener })))
+const AdvancedTradingTools = lazy(() => import('@/components/advanced-trading-tools').then(m => ({ default: m.AdvancedTradingTools })))
 
 const TabLoader = () => (
   <div role="status" aria-label="Loading trader workspace tab" className="flex items-center justify-center py-12">
@@ -64,7 +65,7 @@ type DepositAddress = Awaited<ReturnType<typeof getDepositAddresses>>[number]
 type FundRequest = Awaited<ReturnType<typeof getMyFundRequests>>[number]
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
-type Tab = 'overview' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'sniper-bot' | 'technical-analysis' | 'indian-market-analysis' | 'algo-bot-screener'
+type Tab = 'overview' | 'advanced-tools' | 'wallet' | 'activation' | 'opportunities' | 'funds' | 'exchanges' | 'trade' | 'auto-trade' | 'passive-income' | 'trading-bot' | 'arb-bot' | 'sniper-bot' | 'technical-analysis' | 'indian-market-analysis' | 'algo-bot-screener'
 type SortKey = 'netProfit' | 'spread' | 'volume24h' | 'symbol'
 type SortDir = 'asc' | 'desc'
 
@@ -79,6 +80,12 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
       { key: 'technical-analysis', label: 'Analysis with AI', icon: BarChart3 },
       { key: 'indian-market-analysis', label: 'India Market AI', icon: TrendingUp },
       { key: 'algo-bot-screener', label: 'Stock Screener', icon: Search }
+    ],
+  },
+  {
+    label: 'Tools',
+    tabs: [
+      { key: 'advanced-tools', label: 'Advanced tools', icon: Gauge },
     ],
   },
   {
@@ -556,11 +563,14 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
                   </div>
                 </div>
-                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-lg shadow-brand-primary/20 hover:bg-brand-primary/90 sm:w-auto">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background">
+                  <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
+                    <Gauge data-icon="inline-start" />Advanced tools
+                  </Button>
+                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
                     <PlusCircle data-icon="inline-start" />Add funds
                   </Button>
                 </div>
@@ -630,6 +640,12 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </section>
             </div>
           </div>
+        )}
+
+        {activeTab === 'advanced-tools' && (
+          <Suspense fallback={<TabLoader />}>
+            <AdvancedTradingTools userId={user.id} />
+          </Suspense>
         )}
 
         {/* ── TAB: WALLET ───── */}

@@ -10,7 +10,7 @@ import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 
 export const metadata = {
   title: 'Trader Dashboard - Arbitrage IQ',
-  description: 'Manage funds, trading tools, and AI-powered technical analysis for Bitcoin, Ether, gold, NIFTY 50, and BANK NIFTY.'
+  description: 'Manage trading tools and review AI-assisted NSE stock screening, technical indicators, company fundamentals, and market analysis.'
 }
 
 export default async function TraderPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {

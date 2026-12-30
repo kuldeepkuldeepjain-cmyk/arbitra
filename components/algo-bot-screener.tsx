@@ -14,7 +14,7 @@ export function StockScreener() {
             </div>
             <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Stock Screener</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Track NSE gainers, losers, and the most active stocks with Jugaad Data. The live lists refresh automatically every 30 seconds.
+              Screen live NSE market leaders, compare price and activity, then open a technical and fundamental research brief grounded in Upstox data.
             </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground">

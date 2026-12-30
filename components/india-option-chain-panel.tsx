@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { Activity, AlertTriangle, Loader, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
+import { Activity, Loader, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { UPSTOX_OPTION_UNDERLYINGS, type UpstoxOptionSymbol } from '@/lib/upstox-instruments'
 import type { UpstoxOptionChain } from '@/lib/upstox-option-chain'
 
-type UpstoxStatus = { connected: boolean; source: 'oauth' | 'environment' | null }
 type ApiError = Error & { code?: string }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -15,7 +14,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   const result: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     const record = typeof result === 'object' && result !== null ? result as Record<string, unknown> : null
-    const error = new Error(typeof record?.error === 'string' ? record.error : 'Unable to load Upstox data.') as ApiError
+    const error = new Error(typeof record?.error === 'string' ? record.error : 'Unable to load NSE market data.') as ApiError
     if (typeof record?.code === 'string') error.code = record.code
     throw error
   }
@@ -48,13 +47,8 @@ export function IndiaOptionChainPanel({
   const supported = supportedSymbol(symbol)
   const [expirySelection, setExpirySelection] = useState<{ symbol: string; expiry: string } | null>(null)
   const selectedExpiry = expirySelection?.symbol === symbol ? expirySelection.expiry : null
-  const { data: status, error: statusError, isLoading: checkingStatus } = useSWR<UpstoxStatus>(
-    '/api/upstox/status',
-    fetchJson,
-    { revalidateOnFocus: true },
-  )
-  const chainUrl = supported && status?.connected
-    ? `/api/upstox/option-chain?symbol=${encodeURIComponent(symbol)}${selectedExpiry ? `&expiry=${encodeURIComponent(selectedExpiry)}` : ''}`
+  const chainUrl = supported
+    ? `/api/nse/option-chain?symbol=${encodeURIComponent(symbol)}${selectedExpiry ? `&expiry=${encodeURIComponent(selectedExpiry)}` : ''}`
     : null
   const { data, error, isLoading, isValidating, mutate } = useSWR<UpstoxOptionChain>(
     chainUrl,
@@ -100,24 +94,6 @@ export function IndiaOptionChainPanel({
     )
   }
 
-  if (!status?.connected) {
-    return (
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden="true" />
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">Connect Upstox for live options data</h3>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">No sample chain is shown. Authorize Upstox or configure the server-side market token to load real expiry, open interest, and Greeks.</p>
-            {statusError && <p role="status" className="mt-1 text-xs text-destructive">Connection status could not be verified. Refresh to retry.</p>}
-          </div>
-        </div>
-        <a href="/api/upstox/connect" className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {checkingStatus ? 'Checking…' : 'Connect Upstox'}
-        </a>
-      </div>
-    )
-  }
-
   const atmIndex = data?.rows.findIndex(row => row.strike === data.atmStrike) ?? -1
   const visibleRows = data && atmIndex >= 0 ? data.rows.slice(Math.max(0, atmIndex - 5), atmIndex + 6) : []
   const expiries = data?.availableExpiries ?? []
@@ -133,7 +109,8 @@ export function IndiaOptionChainPanel({
             <Activity className="size-4 text-primary" aria-hidden="true" />
             <h3 id="option-chain-title" className="text-sm font-semibold text-foreground">NSE option chain & signal</h3>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Read-only Upstox market data. The options bias is a transparent filter, not an order or a prediction.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Live NSE data via Jugaad Data. The options bias is a transparent filter, not an order or a prediction.</p>
+
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor="option-expiry" className="text-xs font-medium text-muted-foreground">Expiry</label>
@@ -226,12 +203,12 @@ export function IndiaOptionChainPanel({
             </table>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            {data.label} · {data.expiry} · updated {new Date(data.fetchedAt).toLocaleTimeString('en-IN')} · Values are from Upstox and may be delayed. OI changes and max pain are descriptive estimates; they do not identify who opened positions or guarantee support/resistance.
+            {data.label} · {data.expiry} · updated {new Date(data.fetchedAt).toLocaleTimeString('en-IN')} · NSE data via Jugaad may be delayed; delta is not supplied by this feed. OI changes and max pain are descriptive estimates, not proof of who opened positions or guaranteed support/resistance.
           </p>
         </>
-      ) : status?.connected && !error ? (
+      ) : (
         <div role="status" className="flex min-h-28 items-center justify-center text-sm text-muted-foreground">Waiting for live options data…</div>
-      ) : null}
+      )}
     </section>
   )
 }

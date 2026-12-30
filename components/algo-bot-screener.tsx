@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
+import { NSELiveScreeningPanel } from '@/components/nse-live-screening-panel'
 import {
   Activity,
   AlertTriangle,
@@ -122,7 +123,7 @@ export function AlgoBotScreener() {
             </div>
             <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">ALGO BOT Screener</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Live Upstox quotes, transparent risk context, and no orders sent.
+              Live NSE screening via Jugaad Data, optional Upstox index quotes, transparent risk context, and no orders sent.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -261,6 +262,8 @@ export function AlgoBotScreener() {
           <p className="text-xs leading-relaxed text-muted-foreground">Read-only market snapshot only. Strategy settings and the selected timeframe do not generate trading signals. No orders are submitted.</p>
         </div>
       </section>
+
+      <NSELiveScreeningPanel />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="broker-title" className="rounded-xl border border-border bg-card p-4 sm:p-5">

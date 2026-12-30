@@ -147,6 +147,7 @@ function resolveChartPalette(scope: Element | null) {
     bullish: resolveThemeColor('--primary', '#4ade80', scope),
     bearish: resolveThemeColor('--secondary', '#f87171', scope),
     neutral: resolveThemeColor('--chart-3', '#dbe3ef', scope),
+    indicator: resolveThemeColor('--chart-4', '#62a9e8', scope),
   }
 }
 
@@ -295,7 +296,7 @@ export function TechnicalCandlestickChart({
   onIndicatorSettingsChange: (settings: ChartIndicatorSettings) => void
 }) {
   const chartContainer = useRef<HTMLDivElement>(null)
-  const chartPalette = useRef({ bullish: '#4ade80', bearish: '#f87171', neutral: '#dbe3ef' })
+  const chartPalette = useRef({ bullish: '#4ade80', bearish: '#f87171', neutral: '#dbe3ef', indicator: '#62a9e8' })
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const sma20Series = useRef<ISeriesApi<'Line'> | null>(null)
@@ -410,8 +411,8 @@ export function TechnicalCandlestickChart({
   useEffect(() => {
     if (!chartContainer.current) return
     const themeScope = chartContainer.current.closest('.analysis-terminal')
-    const { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor } = resolveChartPalette(themeScope)
-    chartPalette.current = { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor }
+    const { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor, indicator: indicatorColor } = resolveChartPalette(themeScope)
+    chartPalette.current = { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor, indicator: indicatorColor }
     const chartSurface = resolveThemeColor('--card', '#161D2D', themeScope)
     const chartText = resolveThemeColor('--muted-foreground', '#9aa7bd', themeScope)
     const chartBorder = resolveThemeColor('--border', 'rgba(219, 227, 239, 0.14)', themeScope)
@@ -432,7 +433,7 @@ export function TechnicalCandlestickChart({
       timeScale: { borderColor: chartBorder, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
-      crosshair: { vertLine: { color: withOpacity(bullishColor, 0.55) }, horzLine: { color: withOpacity(bullishColor, 0.55) } },
+      crosshair: { vertLine: { color: withOpacity(indicatorColor, 0.65) }, horzLine: { color: withOpacity(indicatorColor, 0.65) } },
     })
     candleSeries.current = chart.addSeries(CandlestickSeries, {
       upColor: bullishColor,
@@ -461,7 +462,7 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     })
     ema20Series.current = chart.addSeries(LineSeries, {
-      color: bullishColor,
+      color: indicatorColor,
       lineWidth: 2,
       title: 'EMA 20',
       priceLineVisible: false,
@@ -470,7 +471,7 @@ export function TechnicalCandlestickChart({
       visible: false,
     })
     bollingerUpperSeries.current = chart.addSeries(LineSeries, {
-      color: withOpacity(neutralColor, 0.65),
+      color: withOpacity(indicatorColor, 0.82),
       lineWidth: 1,
       title: 'BB upper',
       priceLineVisible: false,
@@ -479,7 +480,7 @@ export function TechnicalCandlestickChart({
       visible: false,
     })
     bollingerLowerSeries.current = chart.addSeries(LineSeries, {
-      color: withOpacity(neutralColor, 0.65),
+      color: withOpacity(indicatorColor, 0.82),
       lineWidth: 1,
       title: 'BB lower',
       priceLineVisible: false,
@@ -499,7 +500,7 @@ export function TechnicalCandlestickChart({
     const rsiPaneIndex = chart.addPane().paneIndex()
     chart.panes()[rsiPaneIndex].setHeight(110)
     rsiSeries.current = chart.addSeries(LineSeries, {
-      color: bullishColor,
+      color: indicatorColor,
       lineWidth: 2,
       title: 'RSI 14',
       priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
@@ -508,9 +509,9 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     }, rsiPaneIndex)
     rsiGuides.current = [
-      { price: 70, color: withOpacity(bearishColor, 0.55), title: '70' },
+      { price: 70, color: withOpacity(bearishColor, 0.72), title: '70' },
       { price: 50, color: chartBorder, title: '' },
-      { price: 30, color: withOpacity(bullishColor, 0.55), title: '30' },
+      { price: 30, color: withOpacity(bullishColor, 0.72), title: '30' },
     ].map(guide => rsiSeries.current!.createPriceLine({
       price: guide.price,
       color: guide.color,
@@ -529,7 +530,7 @@ export function TechnicalCandlestickChart({
       priceLineVisible: false,
     }, macdPaneIndex)
     macdSeries.current = chart.addSeries(LineSeries, {
-      color: bullishColor,
+      color: indicatorColor,
       lineWidth: 2,
       title: 'MACD',
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
@@ -651,7 +652,7 @@ export function TechnicalCandlestickChart({
       return value === null ? [] : [{
         time: candle.time as UTCTimestamp,
         value,
-        color: value >= 0 ? withOpacity(bullishColor, 0.65) : withOpacity(bearishColor, 0.65),
+        color: value >= 0 ? withOpacity(bullishColor, 0.75) : withOpacity(bearishColor, 0.75),
       }]
     }))
     const bollingerBand = (direction: 'upper' | 'lower') => data.candles.flatMap((candle, index) => {
@@ -677,7 +678,7 @@ export function TechnicalCandlestickChart({
     volumeSeries.current.setData(data.candles.map(candle => ({
       time: candle.time as UTCTimestamp,
       value: candle.volume,
-      color: candle.close >= candle.open ? withOpacity(bullishColor, 0.48) : withOpacity(bearishColor, 0.48),
+      color: candle.close >= candle.open ? withOpacity(bullishColor, 0.56) : withOpacity(bearishColor, 0.56),
     })))
 
     for (const line of smartMoneyLines.current) candleSeries.current.removePriceLine(line)
@@ -797,7 +798,7 @@ export function TechnicalCandlestickChart({
           volumeSeries.current?.update({
             time: time as UTCTimestamp,
             value: volume,
-            color: close >= open ? withOpacity(chartPalette.current.bullish, 0.48) : withOpacity(chartPalette.current.bearish, 0.48),
+            color: close >= open ? withOpacity(chartPalette.current.bullish, 0.56) : withOpacity(chartPalette.current.bearish, 0.56),
           })
           setStreamCandle(candle)
           setStreamPrice(close)

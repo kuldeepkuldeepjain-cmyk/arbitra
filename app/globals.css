@@ -200,6 +200,7 @@ body:has([data-trader-dashboard]),
   --chart-1: #4ade80;
   --chart-2: #f87171;
   --chart-3: #dbe3ef;
+  --chart-4: #62a9e8;
   background: var(--background);
   color: var(--foreground);
 }

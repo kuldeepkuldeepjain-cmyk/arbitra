@@ -130,7 +130,7 @@ body:has([data-trader-dashboard]),
 [data-trader-dashboard] {
   --brand-primary: #62a9e8;
   --brand-strong: #07101e;
-  --brand-accent: #1c3048;
+  --brand-accent: #62a9e8;
   --hero-background: var(--brand-strong);
   --hero-surface: color-mix(in srgb, var(--brand-strong) 78%, var(--brand-primary));
   --hero-foreground: #f3f7fc;
@@ -145,18 +145,18 @@ body:has([data-trader-dashboard]),
   --popover-foreground: var(--brand-strong);
   --primary: var(--brand-primary);
   --primary-foreground: #07101e;
-  --secondary: color-mix(in srgb, var(--brand-primary) 12%, #ffffff);
+  --secondary: color-mix(in srgb, var(--brand-primary) 10%, #ffffff);
   --secondary-foreground: var(--brand-strong);
   --muted: color-mix(in srgb, var(--brand-strong) 5%, #ffffff);
   --muted-foreground: color-mix(in srgb, var(--brand-strong) 62%, #ffffff);
-  --accent: color-mix(in srgb, var(--brand-accent) 12%, #ffffff);
+  --accent: color-mix(in srgb, var(--brand-primary) 12%, #ffffff);
   --accent-foreground: var(--brand-strong);
   --border: color-mix(in srgb, var(--brand-strong) 14%, transparent);
   --input: color-mix(in srgb, var(--brand-strong) 20%, transparent);
   --ring: var(--brand-primary);
-  --chart-1: var(--brand-strong);
-  --chart-2: var(--brand-primary);
-  --chart-3: var(--brand-accent);
+  --chart-1: var(--brand-primary);
+  --chart-2: #b91c1c;
+  --chart-3: var(--brand-strong);
   --chart-4: color-mix(in srgb, var(--brand-primary) 52%, #ffffff);
   --chart-5: color-mix(in srgb, var(--brand-strong) 16%, #ffffff);
   --arb-bg: var(--background);
@@ -200,6 +200,7 @@ body:has([data-trader-dashboard]),
   --chart-1: #4ade80;
   --chart-2: #f87171;
   --chart-3: #dbe3ef;
+  --chart-4: #62a9e8;
   background: var(--background);
   color: var(--foreground);
 }

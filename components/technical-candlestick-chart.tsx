@@ -142,6 +142,20 @@ function resolveThemeColor(token: string, fallback: string, scope: Element | nul
   }
 }
 
+function resolveChartPalette(scope: Element | null) {
+  return {
+    bullish: resolveThemeColor('--primary', '#4ade80', scope),
+    bearish: resolveThemeColor('--secondary', '#f87171', scope),
+    neutral: resolveThemeColor('--chart-3', '#dbe3ef', scope),
+    indicator: resolveThemeColor('--chart-4', '#62a9e8', scope),
+  }
+}
+
+function withOpacity(color: string, opacity: number) {
+  const channels = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i)
+  return channels ? `rgba(${channels[1]}, ${channels[2]}, ${channels[3]}, ${opacity})` : color
+}
+
 function exponentialMovingAverage(values: number[], period: number): Array<number | null> {
   const output: Array<number | null> = Array(values.length).fill(null)
   if (values.length < period) return output
@@ -282,6 +296,7 @@ export function TechnicalCandlestickChart({
   onIndicatorSettingsChange: (settings: ChartIndicatorSettings) => void
 }) {
   const chartContainer = useRef<HTMLDivElement>(null)
+  const chartPalette = useRef({ bullish: '#4ade80', bearish: '#f87171', neutral: '#dbe3ef', indicator: '#62a9e8' })
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const sma20Series = useRef<ISeriesApi<'Line'> | null>(null)
@@ -395,10 +410,12 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     if (!chartContainer.current) return
-  const themeScope = chartContainer.current?.closest('.analysis-terminal') ?? null
-  const chartSurface = resolveThemeColor('--card', '#161D2D', themeScope)
-  const chartText = resolveThemeColor('--muted-foreground', '#9aa7bd', themeScope)
-  const chartBorder = resolveThemeColor('--border', 'rgba(219, 227, 239, 0.14)', themeScope)
+    const themeScope = chartContainer.current.closest('.analysis-terminal')
+    const { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor, indicator: indicatorColor } = resolveChartPalette(themeScope)
+    chartPalette.current = { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor, indicator: indicatorColor }
+    const chartSurface = resolveThemeColor('--card', '#161D2D', themeScope)
+    const chartText = resolveThemeColor('--muted-foreground', '#9aa7bd', themeScope)
+    const chartBorder = resolveThemeColor('--border', 'rgba(219, 227, 239, 0.14)', themeScope)
     const chart = createChart(chartContainer.current, {
       autoSize: true,
       height: 390,
@@ -416,20 +433,20 @@ export function TechnicalCandlestickChart({
       timeScale: { borderColor: chartBorder, timeVisible: true, secondsVisible: false, rightOffset: 4 },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
-      crosshair: { vertLine: { color: 'rgba(98,169,232,0.55)' }, horzLine: { color: 'rgba(98,169,232,0.55)' } },
+      crosshair: { vertLine: { color: withOpacity(indicatorColor, 0.65) }, horzLine: { color: withOpacity(indicatorColor, 0.65) } },
     })
     candleSeries.current = chart.addSeries(CandlestickSeries, {
-      upColor: '#14B8A6',
-      downColor: '#7C5CFF',
-      borderUpColor: '#14B8A6',
-      borderDownColor: '#7C5CFF',
-      wickUpColor: '#14B8A6',
-      wickDownColor: '#7C5CFF',
+      upColor: bullishColor,
+      downColor: bearishColor,
+      borderUpColor: bullishColor,
+      borderDownColor: bearishColor,
+      wickUpColor: bullishColor,
+      wickDownColor: bearishColor,
       priceLineVisible: true,
       lastValueVisible: true,
     })
     sma20Series.current = chart.addSeries(LineSeries, {
-      color: '#14B8A6',
+      color: bullishColor,
       lineWidth: 2,
       title: 'SMA 20',
       priceLineVisible: false,
@@ -445,7 +462,7 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     })
     ema20Series.current = chart.addSeries(LineSeries, {
-      color: '#14B8A6',
+      color: indicatorColor,
       lineWidth: 2,
       title: 'EMA 20',
       priceLineVisible: false,
@@ -454,7 +471,7 @@ export function TechnicalCandlestickChart({
       visible: false,
     })
     bollingerUpperSeries.current = chart.addSeries(LineSeries, {
-      color: 'rgba(98,169,232,0.65)',
+      color: withOpacity(indicatorColor, 0.82),
       lineWidth: 1,
       title: 'BB upper',
       priceLineVisible: false,
@@ -463,7 +480,7 @@ export function TechnicalCandlestickChart({
       visible: false,
     })
     bollingerLowerSeries.current = chart.addSeries(LineSeries, {
-      color: 'rgba(98,169,232,0.65)',
+      color: withOpacity(indicatorColor, 0.82),
       lineWidth: 1,
       title: 'BB lower',
       priceLineVisible: false,
@@ -483,7 +500,7 @@ export function TechnicalCandlestickChart({
     const rsiPaneIndex = chart.addPane().paneIndex()
     chart.panes()[rsiPaneIndex].setHeight(110)
     rsiSeries.current = chart.addSeries(LineSeries, {
-      color: '#14B8A6',
+      color: indicatorColor,
       lineWidth: 2,
       title: 'RSI 14',
       priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
@@ -492,9 +509,9 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     }, rsiPaneIndex)
     rsiGuides.current = [
-      { price: 70, color: 'rgba(239,89,106,0.55)', title: '70' },
+      { price: 70, color: withOpacity(bearishColor, 0.72), title: '70' },
       { price: 50, color: chartBorder, title: '' },
-      { price: 30, color: 'rgba(38,201,154,0.55)', title: '30' },
+      { price: 30, color: withOpacity(bullishColor, 0.72), title: '30' },
     ].map(guide => rsiSeries.current!.createPriceLine({
       price: guide.price,
       color: guide.color,
@@ -507,13 +524,13 @@ export function TechnicalCandlestickChart({
     const macdPaneIndex = chart.addPane().paneIndex()
     chart.panes()[macdPaneIndex].setHeight(110)
     macdHistogramSeries.current = chart.addSeries(HistogramSeries, {
-      color: '#14B8A6',
+      color: bullishColor,
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
       lastValueVisible: false,
       priceLineVisible: false,
     }, macdPaneIndex)
     macdSeries.current = chart.addSeries(LineSeries, {
-      color: '#14B8A6',
+      color: indicatorColor,
       lineWidth: 2,
       title: 'MACD',
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
@@ -591,6 +608,7 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     if (!data || !chartApi.current || !candleSeries.current || !volumeSeries.current) return
+    const { bullish: bullishColor, bearish: bearishColor } = chartPalette.current
     if (livePriceLine.current) candleSeries.current.removePriceLine(livePriceLine.current)
     candleSeries.current.setData(data.candles.map(candle => ({
       time: candle.time as UTCTimestamp,
@@ -634,7 +652,7 @@ export function TechnicalCandlestickChart({
       return value === null ? [] : [{
         time: candle.time as UTCTimestamp,
         value,
-        color: value >= 0 ? 'rgba(38,201,154,0.65)' : 'rgba(239,89,106,0.65)',
+        color: value >= 0 ? withOpacity(bullishColor, 0.75) : withOpacity(bearishColor, 0.75),
       }]
     }))
     const bollingerBand = (direction: 'upper' | 'lower') => data.candles.flatMap((candle, index) => {
@@ -652,7 +670,7 @@ export function TechnicalCandlestickChart({
     livePriceLine.current = candleSeries.current.createPriceLine({
       price: data.livePrice,
       title: 'Live price',
-      color: '#14B8A6',
+      color: bullishColor,
       lineWidth: 2,
       axisLabelVisible: true,
       lineVisible: true,
@@ -660,7 +678,7 @@ export function TechnicalCandlestickChart({
     volumeSeries.current.setData(data.candles.map(candle => ({
       time: candle.time as UTCTimestamp,
       value: candle.volume,
-      color: candle.close >= candle.open ? 'rgba(38,201,154,0.48)' : 'rgba(239,89,106,0.48)',
+      color: candle.close >= candle.open ? withOpacity(bullishColor, 0.56) : withOpacity(bearishColor, 0.56),
     })))
 
     for (const line of smartMoneyLines.current) candleSeries.current.removePriceLine(line)
@@ -680,18 +698,18 @@ export function TechnicalCandlestickChart({
           lineVisible: true,
         }))
       }
-      addLevel(smartMoney.swingHigh?.price ?? null, 'Swing high', '#14B8A6')
-      addLevel(smartMoney.swingLow?.price ?? null, 'Swing low', '#14B8A6')
+      addLevel(smartMoney.swingHigh?.price ?? null, 'Swing high', bullishColor)
+      addLevel(smartMoney.swingLow?.price ?? null, 'Swing low', bullishColor)
       if (smartMoney.fairValueGap) {
-        addLevel(smartMoney.fairValueGap.lower, `${smartMoney.fairValueGap.direction} FVG`, '#14B8A6')
-        addLevel(smartMoney.fairValueGap.upper, 'FVG boundary', '#14B8A6')
+        addLevel(smartMoney.fairValueGap.lower, `${smartMoney.fairValueGap.direction} FVG`, bullishColor)
+        addLevel(smartMoney.fairValueGap.upper, 'FVG boundary', bullishColor)
       }
       if (!signal || signal.direction === 'No clear setup') {
-        addLevel(smartMoney.entry, 'Entry', '#14B8A6')
-        addLevel(smartMoney.stopLoss, 'SL', '#7C5CFF')
-        addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', '#14B8A6')
-        addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', '#14B8A6')
-        addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', '#14B8A6')
+        addLevel(smartMoney.entry, 'Entry', bullishColor)
+        addLevel(smartMoney.stopLoss, 'SL', bearishColor)
+        addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', bullishColor)
+        addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', bullishColor)
+        addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', bullishColor)
       }
 
       if (smartMoney.structure !== 'Range') {
@@ -699,7 +717,7 @@ export function TechnicalCandlestickChart({
           time: data.candles[data.candles.length - 1].time as UTCTimestamp,
           position: smartMoney.bias === 'Bullish' ? 'belowBar' : 'aboveBar',
           shape: smartMoney.bias === 'Bullish' ? 'arrowUp' : 'arrowDown',
-          color: smartMoney.bias === 'Bullish' ? '#14B8A6' : '#7C5CFF',
+          color: smartMoney.bias === 'Bullish' ? bullishColor : bearishColor,
           text: smartMoney.structure === 'Bullish break' ? 'BOS ↑' : 'BOS ↓',
         })
       }
@@ -709,7 +727,7 @@ export function TechnicalCandlestickChart({
           time: sweep.time as UTCTimestamp,
           position: sellSideSweep ? 'belowBar' : 'aboveBar',
           shape: sellSideSweep ? 'arrowUp' : 'arrowDown',
-          color: sellSideSweep ? '#14B8A6' : '#7C5CFF',
+          color: sellSideSweep ? bullishColor : bearishColor,
           text: `${sweep.side} sweep`,
         })
       }
@@ -726,12 +744,12 @@ export function TechnicalCandlestickChart({
         }))
       }
       if (signal.entryZone) {
-        addSignalLevel(signal.entryZone.lower, 'AI entry zone low', '#14B8A6')
-        addSignalLevel(signal.entryZone.upper, 'AI entry zone high', '#14B8A6')
+        addSignalLevel(signal.entryZone.lower, 'AI entry zone low', bullishColor)
+        addSignalLevel(signal.entryZone.upper, 'AI entry zone high', bullishColor)
       }
-      addSignalLevel(signal.entry, 'AI entry', '#14B8A6')
-      addSignalLevel(signal.stopLoss, 'AI stop · SL', '#7C5CFF')
-      signal.targets.forEach((target, index) => addSignalLevel(target, `AI target · T${index + 1}`, '#14B8A6'))
+      addSignalLevel(signal.entry, 'AI entry', bullishColor)
+      addSignalLevel(signal.stopLoss, 'AI stop · SL', bearishColor)
+      signal.targets.forEach((target, index) => addSignalLevel(target, `AI target · T${index + 1}`, bullishColor))
     }
     markers.sort((left, right) => Number(left.time) - Number(right.time))
     markerPlugin.current?.setMarkers(markers)
@@ -780,7 +798,7 @@ export function TechnicalCandlestickChart({
           volumeSeries.current?.update({
             time: time as UTCTimestamp,
             value: volume,
-            color: close >= open ? 'rgba(38,201,154,0.48)' : 'rgba(239,89,106,0.48)',
+            color: close >= open ? withOpacity(chartPalette.current.bullish, 0.56) : withOpacity(chartPalette.current.bearish, 0.56),
           })
           setStreamCandle(candle)
           setStreamPrice(close)

@@ -24,7 +24,7 @@ function formatPrice(price: number) {
 }
 
 /** Live market ticker fed by Binance's public 24hr ticker API, polled every 5s. */
-export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' }) {
+export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'overview' }) {
   const { data, error, isLoading } = useSWR<ApiResponse>('/api/market-ticker', fetcher, {
     refreshInterval: 5000,
     revalidateOnFocus: false,
@@ -32,8 +32,42 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' }) {
   })
 
   const entries = data?.data ?? []
-  const isStale = data?.source === 'cache'
-  const isDown = !!error || (data && !data.ok && entries.length === 0)
+  const isStale = data?.source === 'cache' || !!error
+  const isDown = (Boolean(error) && entries.length === 0) || (data != null && !data.ok && entries.length === 0)
+  const updatedAt = data?.updatedAt ? new Date(data.updatedAt) : null
+  const updatedAtLabel = updatedAt?.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+
+  if (variant === 'overview' && isDown) {
+    return (
+      <section aria-labelledby="market-pulse-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
+            <h2 id="market-pulse-title" className="mt-1 text-base font-semibold text-foreground">Live market pulse</h2>
+          </div>
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <WifiOff aria-hidden="true" className="size-3.5" />Unavailable
+          </span>
+        </div>
+        <p role="status" className="px-4 py-5 text-sm text-muted-foreground sm:px-5">Live quotes are unavailable right now. The rest of your dashboard is still available.</p>
+      </section>
+    )
+  }
+
+  if (variant === 'overview' && (isLoading || entries.length === 0)) {
+    return (
+      <section aria-labelledby="market-pulse-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
+            <h2 id="market-pulse-title" className="mt-1 text-base font-semibold text-foreground">Live market pulse</h2>
+          </div>
+          <span className="text-xs font-medium text-muted-foreground">Loading quotes</span>
+        </div>
+        <p role="status" className="px-4 py-5 text-sm text-muted-foreground sm:px-5">Connecting to live USDT spot prices…</p>
+      </section>
+    )
+  }
 
   if (isDown) {
     return (
@@ -55,6 +89,38 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' }) {
           </div>
         ))}
       </div>
+    )
+  }
+
+  if (variant === 'overview') {
+    return (
+      <section aria-labelledby="market-pulse-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
+            <h2 id="market-pulse-title" className="mt-1 text-base font-semibold text-foreground">Live market pulse</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-2 font-medium text-foreground">
+              <span aria-hidden="true" className={`size-2 rounded-full ${isStale ? 'bg-muted-foreground' : 'bg-primary'}`} />
+              {isStale ? 'Cached quotes' : 'Live quotes'}
+            </span>
+            <span>USDT spot · 24h change</span>
+            {updatedAtLabel && <time dateTime={updatedAt?.toISOString()}>Updated {updatedAtLabel}</time>}
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
+          {entries.slice(0, 4).map((entry) => (
+            <div key={entry.symbol} className="min-w-0 px-4 py-4 sm:px-5 sm:py-5">
+              <dt className="text-xs font-semibold tracking-wide text-muted-foreground">{entry.symbol}/USDT</dt>
+              <dd className="mt-2 truncate font-mono text-lg font-semibold tabular-nums text-foreground">${formatPrice(entry.price)}</dd>
+              <dd className={`mt-1 font-mono text-xs font-semibold tabular-nums ${entry.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                {entry.changePercent >= 0 ? '+' : ''}{entry.changePercent.toFixed(2)}% <span className="font-sans font-normal text-muted-foreground">24h</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     )
   }
 

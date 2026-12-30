@@ -13,6 +13,14 @@ import { AlgoBotLogo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import {
   LogOut, Zap, Wallet, TrendingUp, RefreshCw, Search,
   ChevronUp, ChevronDown, Filter, X,
   Clock, CheckCircle2, XCircle, PlusCircle, ArrowRightLeft,
@@ -578,6 +586,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </div>
             </section>
 
+            <MarketTicker variant="overview" />
+
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
                 <TraderOverviewSignals
@@ -699,35 +709,40 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
             {/* ── NOT YET SCANNED: hero prompt ── */}
             {!hasScanned && !loadingOpps && (
-              <section className="overflow-hidden rounded-2xl border border-border bg-card">
-                <div className="flex flex-col items-center gap-6 px-5 py-10 text-center sm:px-8 sm:py-14">
-                  <div className="relative flex size-16 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10">
-                    <Activity aria-hidden="true" className="size-8 text-primary" />
-                    <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10">
-                      <span className="size-1.5 rounded-full bg-emerald-400" />
-                    </span>
+              <section aria-labelledby="market-scan-empty-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+                <Empty className="gap-5 border-0 px-5 py-10 sm:gap-6 sm:px-8 sm:py-14">
+                  <EmptyHeader className="max-w-xl gap-3">
+                    <EmptyMedia variant="icon" className="mb-0 size-14 rounded-2xl border border-primary/20 bg-primary/10 text-primary [&_svg]:size-6">
+                      <Activity aria-hidden="true" />
+                    </EmptyMedia>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Ready when you are</p>
+                    <EmptyTitle id="market-scan-empty-title" role="heading" aria-level={2} className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                      Scan for price differences
+                    </EmptyTitle>
+                    <EmptyDescription className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+                      Compare available exchange prices and estimated spreads after fees. Each scan is a read-only snapshot; it never places an order.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs font-medium text-muted-foreground">
+                    <span>Fetch prices</span>
+                    <span aria-hidden="true" className="text-primary">→</span>
+                    <span>Compare net spreads</span>
+                    <span aria-hidden="true" className="text-primary">→</span>
+                    <span>Review opportunities</span>
                   </div>
-                  <div className="max-w-lg">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">On-demand market scan</p>
-                    <h2 className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Find the price gap</h2>
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      Compare available exchange prices, review estimated spreads after fees, and decide which opportunities are worth a closer look.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-                    {['Manual refresh', 'Fee-adjusted estimates', 'No background polling'].map(item => (
-                      <span key={item} className="rounded-full border border-border bg-background px-3 py-1.5">{item}</span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => loadOpportunities()}
-                    className="flex min-h-12 items-center gap-2.5 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/15 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  >
-                    <Search aria-hidden="true" className="size-4" />
-                    Start market scan
-                  </button>
-                </div>
+                  <EmptyContent className="gap-3">
+                    <Button
+                      type="button"
+                      onClick={() => void loadOpportunities()}
+                      size="lg"
+                      className="min-h-12 rounded-xl px-6 font-semibold"
+                    >
+                      <Search data-icon="inline-start" aria-hidden="true" />
+                      Scan markets
+                    </Button>
+                    <p className="text-xs text-muted-foreground">On-demand only · Run again anytime for a fresh snapshot</p>
+                  </EmptyContent>
+                </Empty>
               </section>
             )}
 

@@ -37,7 +37,7 @@ const TraderWallet = lazy(() => import('@/components/trader-wallet').then(m => (
 const TradingBot = lazy(() => import('@/components/trading-bot').then(m => ({ default: m.TradingBot })))
 const ArbitrageBotPanel = lazy(() => import('@/components/arbitrage-bot-panel').then(m => ({ default: m.ArbitrageBotPanel })))
 const TraderSniperBot = lazy(() => import('@/components/trader-sniper-bot').then(m => ({ default: m.TraderSniperBot })))
-const AlgoBotScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.AlgoBotScreener })))
+const StockScreener = lazy(() => import('@/components/algo-bot-screener').then(m => ({ default: m.StockScreener })))
 
 const TabLoader = () => (
   <div role="status" aria-label="Loading trader workspace tab" className="flex items-center justify-center py-12">
@@ -70,7 +70,7 @@ const TRADER_TAB_GROUPS: { label: string; tabs: TraderTabOption[] }[] = [
       { key: 'opportunities', label: 'Markets', icon: TrendingUp },
       { key: 'technical-analysis', label: 'Analysis with AI', icon: BarChart3 },
       { key: 'indian-market-analysis', label: 'India Market AI', icon: TrendingUp },
-      { key: 'algo-bot-screener', label: 'ALGO BOT Screener', icon: Search },
+      { key: 'algo-bot-screener', label: 'Stock Screener', icon: Search }
     ],
   },
   {
@@ -599,7 +599,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     { key: 'opportunities' as Tab, title: 'Market opportunities', description: hasScanned ? `${opportunities.length} opportunities · ${lastUpdated ? `updated ${timeAgo(lastUpdated.toISOString())}` : 'scan complete'}` : 'Compare exchange spreads when you scan', icon: TrendingUp, label: 'Markets' },
                     { key: 'technical-analysis' as Tab, title: 'Analysis with AI', description: 'Review charts, market structure, and analysis', icon: BarChart3, label: 'Research' },
                     { key: (hasActiveBotAccess ? 'trading-bot' : 'activation') as Tab, title: hasActiveBotAccess ? 'Trading bots' : 'Bot access', description: hasActiveBotAccess ? 'Your bot tools are available' : 'Review activation and access options', icon: Bot, label: 'Automation' },
-                    { key: 'algo-bot-screener' as Tab, title: 'ALGO BOT Screener', description: 'Configure strategies and scan instruments', icon: Search, label: 'Screener' },
+                    { key: 'algo-bot-screener' as Tab, title: 'Stock Screener', description: 'Live NSE market lists via Jugaad Data', icon: Search, label: 'Screener' },
                     { key: 'exchanges' as Tab, title: 'Connections', description: 'Manage exchanges and trading bridges', icon: Link2, label: 'Accounts' },
                     { key: 'wallet' as Tab, title: 'Wallet & activity', description: 'Review balance, deposits, and account activity', icon: Wallet, label: 'Funds' },
                     { key: 'trade' as Tab, title: 'Trade tools', description: 'Review and manually confirm orders', icon: ArrowRightLeft, label: 'Execution' },
@@ -682,7 +682,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
         {activeTab === 'algo-bot-screener' && (
           <Suspense fallback={<TabLoader />}>
-            <AlgoBotScreener />
+            <StockScreener />
           </Suspense>
         )}
 

@@ -92,7 +92,7 @@ export function NSELiveScreeningPanel() {
   const { data, error, isLoading, isValidating, mutate } = useSWR<NSEScreening>(
     '/api/nse/screening',
     fetchNSEScreening,
-    { refreshInterval: 60_000, revalidateOnFocus: true },
+    { refreshInterval: 30_000, revalidateOnFocus: true },
   )
 
   const lists = data ? [
@@ -108,7 +108,7 @@ export function NSELiveScreeningPanel() {
         <div>
           <div className="flex items-center gap-2">
             <Activity className="size-4 text-primary" aria-hidden="true" />
-            <h2 id="nse-screening-title" className="font-semibold text-foreground">Live NSE market screen</h2>
+            <h2 id="nse-screening-title" className="font-semibold text-foreground">Live NSE stock lists</h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Exchange-provided gainers, losers, and activity lists via Jugaad Data. These are market rankings, not generated strategy signals.</p>
         </div>
@@ -127,7 +127,7 @@ export function NSELiveScreeningPanel() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {lists.map((list) => <ScreeningList key={list.title} {...list} />)}
             </div>
-            <p className="text-xs text-muted-foreground">Source: NSE via Jugaad Data · fetched {new Date(data.fetchedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST · refreshes every 60 seconds.</p>
+            <p className="text-xs text-muted-foreground">Source: NSE via Jugaad Data · fetched {new Date(data.fetchedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST · refreshes every 30 seconds.</p>
           </>
         ) : !error ? (
           <p role="status" className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Waiting for the live NSE feed…</p>

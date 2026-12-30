@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import useSWR from 'swr'
 import {
   CandlestickSeries,
@@ -90,6 +90,16 @@ const symbolGroups = [
     ],
   },
 ]
+
+function subscribePhoneViewport(onChange: () => void) {
+  const query = window.matchMedia('(max-width: 639px)')
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function getPhoneViewport() {
+  return window.matchMedia('(max-width: 639px)').matches
+}
 
 async function loadChart(url: string): Promise<ChartMarketData> {
   const response = await fetch(url, { cache: 'no-store' })
@@ -293,8 +303,11 @@ export function TechnicalCandlestickChart({
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
   const { volume: volumeEnabled, sma20: sma20Enabled, sma50: sma50Enabled, ema20: ema20Enabled, bollinger: bollingerEnabled } = indicatorSettings
   const updateIndicator = (key: keyof ChartIndicatorSettings) => onIndicatorSettingsChange({ ...indicatorSettings, [key]: !indicatorSettings[key] })
-  const [chartHeight, setChartHeight] = useState(340)
-  const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(80)
+  const isPhoneViewport = useSyncExternalStore(subscribePhoneViewport, getPhoneViewport, () => false)
+  const [chartHeight, setChartHeight] = useState<number | null>(null)
+  const [indicatorPaneHeight, setIndicatorPaneHeight] = useState<number | null>(null)
+  const effectiveChartHeight = chartHeight ?? (isPhoneViewport ? 260 : 340)
+  const effectiveIndicatorPaneHeight = indicatorPaneHeight ?? (isPhoneViewport ? 64 : 80)
   const [hoveredCandle, setHoveredCandle] = useState<{ time: number; open: number; high: number; low: number; close: number } | null>(null)
   const [streamCandle, setStreamCandle] = useState<{ time: number; open: number; high: number; low: number; close: number; volume: number } | null>(null)
   const [streamPrice, setStreamPrice] = useState<number | null>(null)
@@ -572,9 +585,9 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     const panes = chartApi.current?.panes()
-    panes?.[1]?.setHeight(indicatorPaneHeight)
-    panes?.[2]?.setHeight(indicatorPaneHeight)
-  }, [indicatorPaneHeight])
+    panes?.[1]?.setHeight(effectiveIndicatorPaneHeight)
+    panes?.[2]?.setHeight(effectiveIndicatorPaneHeight)
+  }, [effectiveIndicatorPaneHeight])
 
   useEffect(() => {
     if (!data || !chartApi.current || !candleSeries.current || !volumeSeries.current) return
@@ -812,8 +825,8 @@ export function TechnicalCandlestickChart({
 
   return (
     <section aria-label="Interactive market candlestick chart" className="overflow-hidden rounded-2xl border border-border bg-card">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-center gap-3">
+      <header className="flex flex-col gap-3 border-b border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <label className="sr-only" htmlFor="market-chart-symbol">Market symbol</label>
           <select
             id="market-chart-symbol"
@@ -840,7 +853,7 @@ export function TechnicalCandlestickChart({
           )}
           {isValidating && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader className="size-3 animate-spin" aria-hidden="true" />Updating</span>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           <Dialog.Root>
             <Dialog.Trigger className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <BarChart3 data-icon="inline-start" aria-hidden="true" />
@@ -952,14 +965,14 @@ export function TechnicalCandlestickChart({
           </Button>
         </div>
       </header>
-      <nav aria-label="Chart timeframe" className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
+      <nav aria-label="Chart timeframe" className="grid grid-cols-3 gap-1 border-b border-border px-3 py-2 sm:flex sm:overflow-x-auto">
         {timeframes.map(item => (
           <button
             key={item.value}
             type="button"
             aria-pressed={timeframe === item.value}
             onClick={() => onTimeframeChange(item.value)}
-            className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${timeframe === item.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+            className={`min-h-10 w-full rounded-md px-2 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:w-auto sm:shrink-0 sm:px-3 sm:py-1.5 sm:text-sm ${timeframe === item.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
           >
             {item.label}
           </button>
@@ -979,19 +992,19 @@ export function TechnicalCandlestickChart({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Price panel height</label>
-            <select id="market-chart-height" value={chartHeight} onChange={event => setChartHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <option value={340}>Compact</option><option value={420}>Standard</option><option value={520}>Expanded</option>
+            <select id="market-chart-height" value={effectiveChartHeight} onChange={event => setChartHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value={260}>Compact</option><option value={340}>Standard</option><option value={420}>Expanded</option>
             </select>
             <label htmlFor="market-indicator-height" className="text-xs font-medium text-muted-foreground">Indicator panes</label>
-            <select id="market-indicator-height" value={indicatorPaneHeight} onChange={event => setIndicatorPaneHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <option value={80}>Compact</option><option value={110}>Standard</option><option value={150}>Expanded</option>
+            <select id="market-indicator-height" value={effectiveIndicatorPaneHeight} onChange={event => setIndicatorPaneHeight(Number(event.target.value))} className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <option value={64}>Compact</option><option value={80}>Standard</option><option value={120}>Expanded</option>
             </select>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground">Drag to pan · scroll or pinch to zoom · drag price scale to adjust</p>
         </div>
       </details>
       {liveStats && data && (
-        <section aria-label="Live chart summary" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border bg-background/40 px-4 py-3 sm:px-5">
+        <section aria-label="Live chart summary" className="grid grid-cols-2 items-center gap-x-3 gap-y-2 border-b border-border bg-background/40 px-3 py-3 sm:grid-cols-3 sm:gap-x-6 sm:px-5">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Live price</p>
             <p className="mt-0.5 font-mono text-lg font-semibold tracking-tight text-foreground">{formattedPrice.format(livePrice ?? data.livePrice)}</p>
@@ -999,7 +1012,7 @@ export function TechnicalCandlestickChart({
           <p className="text-xs text-muted-foreground">
             Current candle <span className="font-mono text-foreground">H {formattedPrice.format(streamCandle?.high ?? liveStats.current.high)} · L {formattedPrice.format(streamCandle?.low ?? liveStats.current.low)}</span>
           </p>
-          <time className="text-xs text-muted-foreground" dateTime={new Date(data.marketTime * 1000).toISOString()}>
+          <time className="col-span-2 border-t border-border pt-2 text-xs text-muted-foreground sm:col-span-1 sm:border-0 sm:pt-0 sm:text-right" dateTime={new Date(data.marketTime * 1000).toISOString()}>
             Quote {new Date(data.marketTime * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
           </time>
         </section>
@@ -1046,12 +1059,12 @@ export function TechnicalCandlestickChart({
         </div>
       </div>
       <div className="relative">
-        <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${chartHeight + indicatorPaneHeight * 2}px` }} />
-        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + 5}px` }}>
+        <div ref={chartContainer} aria-label="Candlestick chart with RSI and MACD indicator panels" className="w-full" style={{ height: `${effectiveChartHeight + effectiveIndicatorPaneHeight * 2}px` }} />
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${effectiveChartHeight + 5}px` }}>
           <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">RSI · 14</span>
           <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats ? liveStats.rsi.toFixed(1) : '—'}</span>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${chartHeight + indicatorPaneHeight + 5}px` }}>
+        <div aria-hidden="true" className="pointer-events-none absolute left-3 z-10 flex items-center gap-2 text-xs" style={{ top: `${effectiveChartHeight + effectiveIndicatorPaneHeight + 5}px` }}>
           <span className="rounded bg-card/90 px-2 py-1 font-semibold text-foreground">MACD · 12 / 26 / 9</span>
           <span className="rounded bg-card/90 px-2 py-1 font-mono text-muted-foreground">{liveStats?.macd === null || liveStats?.macd === undefined ? '—' : formattedPrice.format(liveStats.macd)}</span>
         </div>

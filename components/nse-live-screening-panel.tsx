@@ -107,6 +107,7 @@ type IntradayIdea = {
   riskPercent: number
   dayChangePercent: number | null
   momentumPercent: number
+  relativeVolume20: number
   vwap: number
   latestCandleAt: string
 }
@@ -231,7 +232,7 @@ export function NSELiveScreeningPanel() {
                       <Activity className="size-4 text-primary" aria-hidden="true" />
                       <h3 id="intraday-ideas-title" className="text-sm font-semibold text-foreground">Intraday momentum watch</h3>
                     </div>
-                    <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">On-demand scan of today&apos;s NSE gainers and liquid names. Candidates need fresh 5-minute candles, rising EMA alignment, price above VWAP, and bounded risk.</p>
+                    <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">On-demand scan of today&apos;s NSE gainers and liquid names. Candidates need fresh 5-minute candles, aligned EMAs, price above VWAP, at least 0.25% 15-minute momentum, and 1.5× relative volume.</p>
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={() => void scanIntradaySetups()} disabled={isScanningIntraday}>
                     <RefreshCw className={isScanningIntraday ? 'animate-spin' : ''} data-icon="inline-start" aria-hidden="true" />
@@ -261,7 +262,7 @@ export function NSELiveScreeningPanel() {
                           <div><dt className="text-xs text-muted-foreground">Stop</dt><dd className="mt-0.5 font-mono text-xs font-medium text-destructive">₹{formatNumber(idea.stopLoss)}</dd></div>
                           <div><dt className="text-xs text-muted-foreground">Target</dt><dd className="mt-0.5 font-mono text-xs font-medium text-primary">₹{formatNumber(idea.target)}</dd></div>
                         </dl>
-                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">5m momentum +{formatNumber(idea.momentumPercent)}% · {formatNumber(idea.riskPercent)}% modeled risk to stop · above VWAP</p>
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">15m momentum +{formatNumber(idea.momentumPercent)}% · RVOL {formatNumber(idea.relativeVolume20)}× · {formatNumber(idea.riskPercent)}% modeled risk</p>
                       </li>
                     ))}
                   </ul>

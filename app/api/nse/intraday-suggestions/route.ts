@@ -88,31 +88,39 @@ function ema(values: number[], period: number) {
 }
 
 function evaluateSetup(stock: ScreenedStock, instrumentKey: string, candles: Candle[], livePrice: number | null, now: number) {
-  if (candles.length < 20) return null
-  const latest = candles.at(-1)!
-  if (indiaDate(latest.timestamp) !== indiaDate(now) || latest.timestamp > now + 60_000 || now - latest.timestamp > 15 * 60_000) return null
+  if (candles.length < 22) return null
+  const completedCandles = candles.slice(0, -1)
+  const signalCandle = completedCandles.at(-1)!
+  if (indiaDate(signalCandle.timestamp) !== indiaDate(now) || signalCandle.timestamp > now + 60_000 || now - signalCandle.timestamp > 15 * 60_000) return null
 
   const price = livePrice && livePrice > 0 ? livePrice : stock.lastPrice
   if (!price || price <= 0) return null
 
-  const typicalVolume = candles.reduce((total, candle) => total + ((candle.high + candle.low + candle.close) / 3) * candle.volume, 0)
-  const totalVolume = candles.reduce((total, candle) => total + candle.volume, 0)
+  const typicalVolume = completedCandles.reduce((total, candle) => total + ((candle.high + candle.low + candle.close) / 3) * candle.volume, 0)
+  const totalVolume = completedCandles.reduce((total, candle) => total + candle.volume, 0)
   if (totalVolume <= 0) return null
   const vwap = typicalVolume / totalVolume
-  const closes = candles.map(candle => candle.close)
+  const closes = completedCandles.map(candle => candle.close)
   const ema9 = ema(closes, 9)
   const ema20 = ema(closes, 20)
   const momentumBase = closes.at(-4)
-  if (ema9 === null || ema20 === null || !momentumBase || ema9 <= ema20 || latest.close <= ema9 || price <= vwap || latest.close <= momentumBase) return null
+  const momentumPercent = momentumBase ? ((signalCandle.close - momentumBase) / momentumBase) * 100 : Number.NEGATIVE_INFINITY
+  const referenceVolumes = completedCandles.slice(-21, -1).map(candle => candle.volume)
+  const averageVolume20 = referenceVolumes.length === 20 ? referenceVolumes.reduce((sum, volume) => sum + volume, 0) / 20 : 0
+  const relativeVolume20 = averageVolume20 > 0 ? signalCandle.volume / averageVolume20 : 0
+  if (
+    ema9 === null || ema20 === null || ema9 <= ema20 || signalCandle.close <= ema9 || price <= vwap ||
+    momentumPercent < 0.25 || relativeVolume20 < 1.5
+  ) return null
 
-  const recent = candles.slice(-15)
+  const recent = completedCandles.slice(-15)
   const trueRanges = recent.slice(1).map((candle, index) => {
     const previousClose = recent[index].close
     return Math.max(candle.high - candle.low, Math.abs(candle.high - previousClose), Math.abs(candle.low - previousClose))
   })
   if (trueRanges.length < 14) return null
   const atr = trueRanges.reduce((sum, value) => sum + value, 0) / trueRanges.length
-  const recentLow = Math.min(...candles.slice(-6).map(candle => candle.low))
+  const recentLow = Math.min(...completedCandles.slice(-6).map(candle => candle.low))
   const stopLoss = Math.min(recentLow, price - atr * 0.8)
   const risk = price - stopLoss
   const riskPercent = (risk / price) * 100
@@ -125,9 +133,10 @@ function evaluateSetup(stock: ScreenedStock, instrumentKey: string, candles: Can
     target: price + risk * 2,
     riskPercent,
     dayChangePercent: stock.percentChange,
-    momentumPercent: ((latest.close - momentumBase) / momentumBase) * 100,
+    momentumPercent,
+    relativeVolume20,
     vwap,
-    latestCandleAt: new Date(latest.timestamp).toISOString(),
+    latestCandleAt: new Date(signalCandle.timestamp).toISOString(),
   }
 }
 

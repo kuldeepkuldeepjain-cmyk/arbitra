@@ -25,6 +25,14 @@ import { Button } from '@/components/ui/button'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
 import type { AnalysisTimeframe, ChartMarketData, TechnicalTradeSignal } from '@/lib/technical-analysis'
 
+export type ChartIndicatorSettings = {
+  volume: boolean
+  sma20: boolean
+  sma50: boolean
+  ema20: boolean
+  bollinger: boolean
+}
+
 const timeframes: { value: AnalysisTimeframe; label: string }[] = [
   { value: '1m', label: '1m' },
   { value: '3m', label: '3m' },
@@ -99,12 +107,12 @@ async function loadChart(url: string): Promise<ChartMarketData> {
 }
 
 // lightweight-charts only parses hex/rgb/hsl; theme tokens use color-mix(), so rasterize to get concrete RGBA.
-function resolveThemeColor(token: string, fallback: string): string {
+function resolveThemeColor(token: string, fallback: string, scope: Element | null = null): string {
   try {
     const probe = document.createElement('span')
     probe.style.color = `var(${token})`
     probe.style.display = 'none'
-    document.body.appendChild(probe)
+    ;(scope ?? document.body).appendChild(probe)
     const computed = getComputedStyle(probe).color
     probe.remove()
     const canvas = document.createElement('canvas')
@@ -252,12 +260,16 @@ export function TechnicalCandlestickChart({
   onSymbolChange,
   onTimeframeChange,
   signal = null,
+  indicatorSettings,
+  onIndicatorSettingsChange,
 }: {
   symbol: string
   timeframe: AnalysisTimeframe
   onSymbolChange: (symbol: string) => void
   onTimeframeChange: (timeframe: AnalysisTimeframe) => void
   signal?: TechnicalTradeSignal | null
+  indicatorSettings: ChartIndicatorSettings
+  onIndicatorSettingsChange: (settings: ChartIndicatorSettings) => void
 }) {
   const chartContainer = useRef<HTMLDivElement>(null)
   const chartApi = useRef<IChartApi | null>(null)
@@ -279,11 +291,8 @@ export function TechnicalCandlestickChart({
   const aiSignalLines = useRef<IPriceLine[]>([])
   const lastDataKey = useRef<string | null>(null)
   const [smartMoneyEnabled, setSmartMoneyEnabled] = useState(true)
-  const [volumeEnabled, setVolumeEnabled] = useState(true)
-  const [sma20Enabled, setSma20Enabled] = useState(true)
-  const [sma50Enabled, setSma50Enabled] = useState(true)
-  const [ema20Enabled, setEma20Enabled] = useState(false)
-  const [bollingerEnabled, setBollingerEnabled] = useState(false)
+  const { volume: volumeEnabled, sma20: sma20Enabled, sma50: sma50Enabled, ema20: ema20Enabled, bollinger: bollingerEnabled } = indicatorSettings
+  const updateIndicator = (key: keyof ChartIndicatorSettings) => onIndicatorSettingsChange({ ...indicatorSettings, [key]: !indicatorSettings[key] })
   const [chartHeight, setChartHeight] = useState(340)
   const [indicatorPaneHeight, setIndicatorPaneHeight] = useState(80)
   const [hoveredCandle, setHoveredCandle] = useState<{ time: number; open: number; high: number; low: number; close: number } | null>(null)
@@ -373,9 +382,10 @@ export function TechnicalCandlestickChart({
 
   useEffect(() => {
     if (!chartContainer.current) return
-    const chartSurface = resolveThemeColor('--card', '#ffffff')
-    const chartText = resolveThemeColor('--muted-foreground', '#52677c')
-    const chartBorder = resolveThemeColor('--border', '#dce5ee')
+  const themeScope = chartContainer.current?.closest('.analysis-terminal') ?? null
+  const chartSurface = resolveThemeColor('--card', '#161D2D', themeScope)
+  const chartText = resolveThemeColor('--muted-foreground', '#9aa7bd', themeScope)
+  const chartBorder = resolveThemeColor('--border', 'rgba(219, 227, 239, 0.14)', themeScope)
     const chart = createChart(chartContainer.current, {
       autoSize: true,
       height: 390,
@@ -396,17 +406,17 @@ export function TechnicalCandlestickChart({
       crosshair: { vertLine: { color: 'rgba(98,169,232,0.55)' }, horzLine: { color: 'rgba(98,169,232,0.55)' } },
     })
     candleSeries.current = chart.addSeries(CandlestickSeries, {
-      upColor: '#26c99a',
-      downColor: '#ef596a',
-      borderUpColor: '#26c99a',
-      borderDownColor: '#ef596a',
-      wickUpColor: '#26c99a',
-      wickDownColor: '#ef596a',
+      upColor: '#14B8A6',
+      downColor: '#7C5CFF',
+      borderUpColor: '#14B8A6',
+      borderDownColor: '#7C5CFF',
+      wickUpColor: '#14B8A6',
+      wickDownColor: '#7C5CFF',
       priceLineVisible: true,
       lastValueVisible: true,
     })
     sma20Series.current = chart.addSeries(LineSeries, {
-      color: '#62a9e8',
+      color: '#14B8A6',
       lineWidth: 2,
       title: 'SMA 20',
       priceLineVisible: false,
@@ -422,7 +432,7 @@ export function TechnicalCandlestickChart({
       crosshairMarkerVisible: false,
     })
     ema20Series.current = chart.addSeries(LineSeries, {
-      color: '#26c99a',
+      color: '#14B8A6',
       lineWidth: 2,
       title: 'EMA 20',
       priceLineVisible: false,
@@ -460,7 +470,7 @@ export function TechnicalCandlestickChart({
     const rsiPaneIndex = chart.addPane().paneIndex()
     chart.panes()[rsiPaneIndex].setHeight(110)
     rsiSeries.current = chart.addSeries(LineSeries, {
-      color: '#62a9e8',
+      color: '#14B8A6',
       lineWidth: 2,
       title: 'RSI 14',
       priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
@@ -484,13 +494,13 @@ export function TechnicalCandlestickChart({
     const macdPaneIndex = chart.addPane().paneIndex()
     chart.panes()[macdPaneIndex].setHeight(110)
     macdHistogramSeries.current = chart.addSeries(HistogramSeries, {
-      color: '#26c99a',
+      color: '#14B8A6',
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
       lastValueVisible: false,
       priceLineVisible: false,
     }, macdPaneIndex)
     macdSeries.current = chart.addSeries(LineSeries, {
-      color: '#62a9e8',
+      color: '#14B8A6',
       lineWidth: 2,
       title: 'MACD',
       priceFormat: { type: 'price', precision: 4, minMove: 0.0001 },
@@ -629,7 +639,7 @@ export function TechnicalCandlestickChart({
     livePriceLine.current = candleSeries.current.createPriceLine({
       price: data.livePrice,
       title: 'Live price',
-      color: '#62a9e8',
+      color: '#14B8A6',
       lineWidth: 2,
       axisLabelVisible: true,
       lineVisible: true,
@@ -657,18 +667,18 @@ export function TechnicalCandlestickChart({
           lineVisible: true,
         }))
       }
-      addLevel(smartMoney.swingHigh?.price ?? null, 'Swing high', '#62a9e8')
-      addLevel(smartMoney.swingLow?.price ?? null, 'Swing low', '#62a9e8')
+      addLevel(smartMoney.swingHigh?.price ?? null, 'Swing high', '#14B8A6')
+      addLevel(smartMoney.swingLow?.price ?? null, 'Swing low', '#14B8A6')
       if (smartMoney.fairValueGap) {
-        addLevel(smartMoney.fairValueGap.lower, `${smartMoney.fairValueGap.direction} FVG`, '#62a9e8')
-        addLevel(smartMoney.fairValueGap.upper, 'FVG boundary', '#62a9e8')
+        addLevel(smartMoney.fairValueGap.lower, `${smartMoney.fairValueGap.direction} FVG`, '#14B8A6')
+        addLevel(smartMoney.fairValueGap.upper, 'FVG boundary', '#14B8A6')
       }
       if (!signal || signal.direction === 'No clear setup') {
-        addLevel(smartMoney.entry, 'Entry', '#26c99a')
-        addLevel(smartMoney.stopLoss, 'SL', '#ef596a')
-        addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', '#26c99a')
-        addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', '#26c99a')
-        addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', '#26c99a')
+        addLevel(smartMoney.entry, 'Entry', '#14B8A6')
+        addLevel(smartMoney.stopLoss, 'SL', '#7C5CFF')
+        addLevel(smartMoney.targets?.[0] ?? null, 'T1 · 1R', '#14B8A6')
+        addLevel(smartMoney.targets?.[1] ?? null, 'T2 · 2R', '#14B8A6')
+        addLevel(smartMoney.targets?.[2] ?? null, 'T3 · 3R', '#14B8A6')
       }
 
       if (smartMoney.structure !== 'Range') {
@@ -676,7 +686,7 @@ export function TechnicalCandlestickChart({
           time: data.candles[data.candles.length - 1].time as UTCTimestamp,
           position: smartMoney.bias === 'Bullish' ? 'belowBar' : 'aboveBar',
           shape: smartMoney.bias === 'Bullish' ? 'arrowUp' : 'arrowDown',
-          color: smartMoney.bias === 'Bullish' ? '#26c99a' : '#ef596a',
+          color: smartMoney.bias === 'Bullish' ? '#14B8A6' : '#7C5CFF',
           text: smartMoney.structure === 'Bullish break' ? 'BOS ↑' : 'BOS ↓',
         })
       }
@@ -686,7 +696,7 @@ export function TechnicalCandlestickChart({
           time: sweep.time as UTCTimestamp,
           position: sellSideSweep ? 'belowBar' : 'aboveBar',
           shape: sellSideSweep ? 'arrowUp' : 'arrowDown',
-          color: sellSideSweep ? '#26c99a' : '#ef596a',
+          color: sellSideSweep ? '#14B8A6' : '#7C5CFF',
           text: `${sweep.side} sweep`,
         })
       }
@@ -703,12 +713,12 @@ export function TechnicalCandlestickChart({
         }))
       }
       if (signal.entryZone) {
-        addSignalLevel(signal.entryZone.lower, 'AI entry zone low', '#62a9e8')
-        addSignalLevel(signal.entryZone.upper, 'AI entry zone high', '#62a9e8')
+        addSignalLevel(signal.entryZone.lower, 'AI entry zone low', '#14B8A6')
+        addSignalLevel(signal.entryZone.upper, 'AI entry zone high', '#14B8A6')
       }
-      addSignalLevel(signal.entry, 'AI entry', '#62a9e8')
-      addSignalLevel(signal.stopLoss, 'AI stop · SL', '#ef596a')
-      signal.targets.forEach((target, index) => addSignalLevel(target, `AI target · T${index + 1}`, '#26c99a'))
+      addSignalLevel(signal.entry, 'AI entry', '#14B8A6')
+      addSignalLevel(signal.stopLoss, 'AI stop · SL', '#7C5CFF')
+      signal.targets.forEach((target, index) => addSignalLevel(target, `AI target · T${index + 1}`, '#14B8A6'))
     }
     markers.sort((left, right) => Number(left.time) - Number(right.time))
     markerPlugin.current?.setMarkers(markers)
@@ -961,11 +971,11 @@ export function TechnicalCandlestickChart({
         </summary>
         <div className="flex flex-col gap-3 pt-3">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chart indicators">
-            <Button type="button" size="sm" variant={volumeEnabled ? 'default' : 'outline'} aria-pressed={volumeEnabled} onClick={() => setVolumeEnabled(enabled => !enabled)}>Volume</Button>
-            <Button type="button" size="sm" variant={sma20Enabled ? 'default' : 'outline'} aria-pressed={sma20Enabled} onClick={() => setSma20Enabled(enabled => !enabled)}><span className="size-2 rounded-full bg-primary" aria-hidden="true" />SMA 20</Button>
-            <Button type="button" size="sm" variant={sma50Enabled ? 'default' : 'outline'} aria-pressed={sma50Enabled} onClick={() => setSma50Enabled(enabled => !enabled)}><span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />SMA 50</Button>
-            <Button type="button" size="sm" variant={ema20Enabled ? 'default' : 'outline'} aria-pressed={ema20Enabled} onClick={() => setEma20Enabled(enabled => !enabled)}><span className="size-2 rounded-full bg-primary" aria-hidden="true" />EMA 20</Button>
-            <Button type="button" size="sm" variant={bollingerEnabled ? 'default' : 'outline'} aria-pressed={bollingerEnabled} onClick={() => setBollingerEnabled(enabled => !enabled)}>Bollinger</Button>
+            <Button type="button" size="sm" variant={volumeEnabled ? 'default' : 'outline'} aria-pressed={volumeEnabled} onClick={() => updateIndicator('volume') }>Volume</Button>
+            <Button type="button" size="sm" variant={sma20Enabled ? 'default' : 'outline'} aria-pressed={sma20Enabled} onClick={() => updateIndicator('sma20') }><span className="size-2 rounded-full bg-primary" aria-hidden="true" />SMA 20</Button>
+            <Button type="button" size="sm" variant={sma50Enabled ? 'default' : 'outline'} aria-pressed={sma50Enabled} onClick={() => updateIndicator('sma50') }><span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />SMA 50</Button>
+            <Button type="button" size="sm" variant={ema20Enabled ? 'default' : 'outline'} aria-pressed={ema20Enabled} onClick={() => updateIndicator('ema20') }><span className="size-2 rounded-full bg-primary" aria-hidden="true" />EMA 20</Button>
+            <Button type="button" size="sm" variant={bollingerEnabled ? 'default' : 'outline'} aria-pressed={bollingerEnabled} onClick={() => updateIndicator('bollinger') }>Bollinger</Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="market-chart-height" className="text-xs font-medium text-muted-foreground">Price panel height</label>

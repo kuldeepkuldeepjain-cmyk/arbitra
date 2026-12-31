@@ -8,6 +8,7 @@ import { getArbitrageOpportunities, getNotifications, scoreOpportunityWithAI } f
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { AddFundsModal } from '@/components/add-funds-modal'
+import { AlgoBotLogo } from '@/components/logo'
 import { getRoleLabel, hasPermission, UserRole } from '@/lib/roles'
 import {
   Activity, ArrowRight, ArrowUpRight, BarChart3, Bell, Bot, CheckCircle2, ChevronRight,
@@ -80,13 +81,8 @@ export function DashboardClient({ user }: { user: DashboardUser }) {
       <header className="sticky top-0 z-40 border-b border-border/80 bg-card/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <button type="button" onClick={() => router.push('/')} className="flex min-w-0 items-center gap-3 text-left">
-            <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-background shadow-sm">
-              <img src="/icon.svg" alt="AlgoBot" className="size-8 object-contain" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-lg font-black tracking-tight">AlgoBot</span>
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground sm:block">Algorithmic trading & arbitrage</span>
-            </span>
+            <AlgoBotLogo size="md" />
+            <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground sm:block">Algorithmic trading & arbitrage</span>
           </button>
 
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">

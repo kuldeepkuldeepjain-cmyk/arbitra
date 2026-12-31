@@ -80,8 +80,8 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <div className="mb-5 flex items-center gap-3">
-                <AlgoBotLogo size="lg" variant="icon" />
-                <div><p className="text-sm font-bold tracking-tight text-foreground">AlgoBot</p><p className="text-xs text-muted-foreground">Secure account recovery</p></div>
+                <AlgoBotLogo size="lg" />
+                <p className="text-xs text-muted-foreground">Secure account recovery</p>
               </div>
               <ShieldCheck className="mb-4 size-8 text-primary" />
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">Reset your password</h1>

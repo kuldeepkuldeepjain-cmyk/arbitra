@@ -35,10 +35,10 @@ export function Navbar() {
           : 'bg-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center group [&_img]:h-16 [&_img]:w-auto">
-          <AlgoBotLogo size="lg" />
+        <Link href="/" className="flex items-center group">
+          <AlgoBotLogo size="md" />
         </Link>
 
         {/* Desktop nav */}

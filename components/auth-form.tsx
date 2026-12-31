@@ -221,7 +221,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       <div className="relative mx-auto grid min-h-[calc(100svh-3rem)] w-full max-w-6xl items-center gap-8 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_440px] lg:gap-20">
         <section className="hidden flex-col gap-10 lg:flex" aria-label="AlgoBot account access">
           <div className="flex items-center gap-3">
-            <AlgoBotLogo size="lg" variant="full" />
+            <AlgoBotLogo size="lg" />
             <span className="rounded-full border border-border px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground">SECURE ACCESS</span>
           </div>
           <div className="max-w-xl">
@@ -238,7 +238,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
         <section className="mx-auto flex w-full max-w-md flex-col gap-5" aria-label="Sign in">
           <div className="flex items-center justify-between lg:hidden">
-            <AlgoBotLogo size="md" variant="full" />
+            <AlgoBotLogo size="md" />
             <span className="flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs font-medium text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" /> Secure access</span>
           </div>
           <Card className="auth-login-card w-full border-border bg-card p-6 shadow-xl sm:p-8">

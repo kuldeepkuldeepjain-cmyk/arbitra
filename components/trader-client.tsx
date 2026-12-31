@@ -347,12 +347,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
           {/* Left: logo + status */}
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <AlgoBotLogo size="sm" />
-                <div className="block min-w-0">
-                  <p className="text-foreground text-xs font-bold leading-none tracking-tight sm:text-sm">AlgoBot</p>
-                  <p className="mt-1 hidden text-[10px] font-medium leading-none text-muted-foreground sm:block">TRADING TERMINAL</p>
-                </div>
+                <p className="hidden text-[10px] font-medium leading-none text-muted-foreground sm:block">TRADING TERMINAL</p>
               </div>
             </div>
             <div className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 md:flex ${paperOnly ? 'border-primary/20 bg-primary/10' : 'border-emerald-500/20 bg-emerald-500/10'}`}>

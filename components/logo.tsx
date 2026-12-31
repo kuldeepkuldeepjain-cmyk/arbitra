@@ -5,9 +5,9 @@ interface LogoProps {
 }
 
 const sizes = {
-  sm: 'h-10',
-  md: 'h-12',
-  lg: 'h-14',
+  sm: 'h-12',
+  md: 'h-16',
+  lg: 'h-20',
 }
 
 export function AlgoBotLogo({ size = 'md' }: LogoProps) {
@@ -17,7 +17,7 @@ export function AlgoBotLogo({ size = 'md' }: LogoProps) {
       alt="AlgoBot"
       width={1536}
       height={1024}
-      sizes={size === 'lg' ? '84px' : size === 'md' ? '72px' : '60px'}
+      sizes={size === 'lg' ? '120px' : size === 'md' ? '96px' : '72px'}
       className={`block w-auto object-contain ${sizes[size]}`}
     />
   )

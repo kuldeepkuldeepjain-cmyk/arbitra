@@ -141,7 +141,7 @@ export function ActivationFeeModal({ userId, serverIsActivated, createdAt, open,
       <div className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
 
         {/* Top accent bar */}
-        <div className="h-1 w-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600" />
+        <div className="h-1 w-full bg-premium-gold" />
 
         {/* Top-right controls */}
         <div className="absolute top-4 right-4 flex items-center gap-1">

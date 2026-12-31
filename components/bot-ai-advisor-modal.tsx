@@ -60,7 +60,7 @@ function renderContent(text: string) {
     if (line.startsWith('- ') || line.startsWith('* ')) {
       return (
         <div key={i} className="flex gap-2 mt-1">
-          <span className="text-amber-700 mt-0.5 shrink-0">•</span>
+          <span className="text-ai-purple mt-0.5 shrink-0">•</span>
           <span className="text-foreground text-sm leading-relaxed">{renderInline(line.slice(2))}</span>
         </div>
       )
@@ -70,7 +70,7 @@ function renderContent(text: string) {
       const num = line.match(/^(\d+)\.\s/)![1]
       return (
         <div key={i} className="flex gap-2 mt-1">
-          <span className="text-amber-700 text-xs mt-0.5 shrink-0 font-bold">{num}.</span>
+          <span className="text-ai-purple text-xs mt-0.5 shrink-0 font-bold">{num}.</span>
           <span className="text-foreground text-sm leading-relaxed">{renderInline(line.replace(/^\d+\.\s/, ''))}</span>
         </div>
       )
@@ -88,7 +88,7 @@ function renderInline(text: string): React.ReactNode {
       return <strong key={i} className="text-foreground font-semibold">{part.slice(2, -2)}</strong>
     }
     if (part.startsWith('`') && part.endsWith('`')) {
-      return <code key={i} className="bg-muted text-amber-700 px-1.5 py-0.5 rounded text-xs font-mono">{part.slice(1, -1)}</code>
+      return <code key={i} className="bg-muted text-ai-purple px-1.5 py-0.5 rounded text-xs font-mono">{part.slice(1, -1)}</code>
     }
     return part
   })
@@ -111,8 +111,8 @@ function ConfigPreviewCard({ cfg, onApply }: { cfg: AiConfig; onApply: () => voi
     <div className="mt-3 bg-background/80 border border-amber-500/30 rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2.5 bg-amber-500/8 border-b border-amber-500/20">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-          <span className="text-amber-700 text-xs font-bold uppercase tracking-wider">AI Recommended Config</span>
+          <Sparkles className="w-3.5 h-3.5 text-ai-purple" />
+          <span className="text-ai-purple text-xs font-bold uppercase tracking-wider">AI Recommended Config</span>
         </div>
         <button onClick={copyJson} className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
           {copied ? <Check className="w-3.5 h-3.5 text-green-700" /> : <Copy className="w-3.5 h-3.5" />}
@@ -144,7 +144,7 @@ function ConfigPreviewCard({ cfg, onApply }: { cfg: AiConfig; onApply: () => voi
         <div><span className="text-muted-foreground">Base Order:</span><span className="text-foreground font-mono ml-2">${cfg.baseOrderSize}</span></div>
         <div><span className="text-muted-foreground">Safety Order:</span><span className="text-foreground font-mono ml-2">${cfg.safetyOrderSize}</span></div>
         <div><span className="text-muted-foreground">Max SOs:</span><span className="text-foreground font-mono ml-2">{cfg.maxSafetyOrders}</span></div>
-        <div><span className="text-muted-foreground">Price Dev:</span><span className="text-amber-700 font-mono ml-2">{cfg.priceDeviationPct}%</span></div>
+        <div><span className="text-muted-foreground">Price Dev:</span><span className="text-ai-purple font-mono ml-2">{cfg.priceDeviationPct}%</span></div>
         <div><span className="text-muted-foreground">Take Profit:</span><span className="text-green-700 font-mono ml-2">{cfg.takeProfitPct}%</span></div>
         <div><span className="text-muted-foreground">SO Scale:</span><span className="text-foreground font-mono ml-2">{cfg.safetyOrderVolumePct}x</span></div>
         <div><span className="text-muted-foreground">Interval:</span><span className="text-foreground font-mono ml-2">{cfg.interval}</span></div>
@@ -284,8 +284,8 @@ export function BotAiAdvisorModal({ open, onClose, onApplyConfig }: BotAiAdvisor
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/25 flex items-center justify-center">
-              <Bot className="w-4.5 h-4.5 text-amber-700" />
+            <div className="w-9 h-9 rounded-xl bg-ai-purple/10 border border-ai-purple/25 flex items-center justify-center">
+              <Bot className="w-4.5 h-4.5 text-ai-purple" />
             </div>
             <div>
               <h2 className="text-foreground font-bold text-base leading-none">AI Bot Advisor</h2>
@@ -314,8 +314,8 @@ export function BotAiAdvisorModal({ open, onClose, onApplyConfig }: BotAiAdvisor
             <div className="space-y-5">
               {/* Welcome */}
               <div className="text-center pt-4 pb-2">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/25 flex items-center justify-center mx-auto mb-4">
-                  <Sparkles className="w-8 h-8 text-amber-700" />
+                <div className="w-16 h-16 rounded-2xl bg-ai-purple/10 border border-ai-purple/25 flex items-center justify-center mx-auto mb-4">
+                  <Sparkles className="w-8 h-8 text-ai-purple" />
                 </div>
                 <h3 className="text-foreground font-bold text-lg">AI Bot Configuration</h3>
                 <p className="text-muted-foreground text-sm mt-2 max-w-sm mx-auto">
@@ -334,10 +334,10 @@ export function BotAiAdvisorModal({ open, onClose, onApplyConfig }: BotAiAdvisor
                       className="flex items-center gap-3 px-4 py-3 rounded-xl bg-card border border-border hover:border-amber-500/30 hover:bg-muted/80 transition-all text-left group"
                     >
                       <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
-                        <qp.icon className="w-3.5 h-3.5 text-amber-700" />
+                        <qp.icon className="w-3.5 h-3.5 text-ai-purple" />
                       </div>
                       <span className="text-foreground text-sm group-hover:text-foreground transition-colors">{qp.label}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-amber-700 ml-auto transition-colors" />
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-ai-purple ml-auto transition-colors" />
                     </button>
                   ))}
                 </div>
@@ -360,7 +360,7 @@ export function BotAiAdvisorModal({ open, onClose, onApplyConfig }: BotAiAdvisor
                   }`}>
                     {msg.role === 'user'
                       ? <span className="text-xs text-foreground font-bold">U</span>
-                      : <Bot className="w-3.5 h-3.5 text-amber-700" />
+                      : <Bot className="w-3.5 h-3.5 text-ai-purple" />
                     }
                   </div>
                   <div className={`flex-1 max-w-[85%] ${msg.role === 'user' ? 'text-right' : ''}`}>
@@ -388,7 +388,7 @@ export function BotAiAdvisorModal({ open, onClose, onApplyConfig }: BotAiAdvisor
               {streaming && (
                 <div className="flex gap-3">
                   <div className="w-7 h-7 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0 mt-0.5">
-                    <Bot className="w-3.5 h-3.5 text-amber-700 animate-pulse" />
+                    <Bot className="w-3.5 h-3.5 text-ai-purple animate-pulse" />
                   </div>
                   <div className="flex-1 bg-card/80 border border-border rounded-2xl rounded-tl-sm px-4 py-3">
                     {streamText ? (
@@ -414,9 +414,9 @@ export function BotAiAdvisorModal({ open, onClose, onApplyConfig }: BotAiAdvisor
           <div className="mx-5 mb-1">
             <button
               onClick={() => handleApplyConfig(pendingConfig)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/15 transition-colors text-amber-700 text-sm font-semibold"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/15 transition-colors text-ai-purple text-sm font-semibold"
             >
-              <CheckCircle2 className="w-4 h-4 text-amber-700" />
+              <CheckCircle2 className="w-4 h-4 text-ai-purple" />
               Apply AI Config to Bot Creator
             </button>
           </div>

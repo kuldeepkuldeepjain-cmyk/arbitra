@@ -718,7 +718,7 @@ function GoldSilverBotModal({
                   }`}
                   onClick={() => applyStrategy(strat)}
                 >
-                  {strat.popular && <div className="h-0.5 bg-gradient-to-r from-yellow-500 to-amber-400" />}
+                  {strat.popular && <div className="h-0.5 bg-primary" />}
                   <div className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2.5">
@@ -1052,7 +1052,7 @@ function MetaTraderBotModal({
                   }`}
                   onClick={() => applyStrategy(strat)}
                 >
-                  {strat.popular && <div className="h-0.5 bg-gradient-to-r from-primary to-brand-accent" />}
+                  {strat.popular && <div className="h-0.5 bg-primary" />}
                   <div className="p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2.5">
@@ -1561,7 +1561,7 @@ function BotCard({ bot, onRefresh, onToast }: {
     }`}>
       {/* Active indicator bar */}
       {bot.status === 'active' && (
-        <div className="h-0.5 bg-gradient-to-r from-green-500 via-primary to-green-500 animate-pulse" />
+        <div className="h-0.5 bg-trading-positive" />
       )}
 
       {/* Header */}
@@ -1893,7 +1893,7 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
         {STRATEGY_TEMPLATES.map(strat => (
           <Card key={strat.id} className="bg-card border-border hover:border-border transition-all overflow-hidden flex flex-col">
             {strat.popular && (
-              <div className="h-0.5 bg-gradient-to-r from-amber-500 to-orange-500" />
+              <div className="h-0.5 bg-primary" />
             )}
             <div className="p-4 flex-1">
               <div className="flex items-start justify-between mb-3">
@@ -1993,7 +1993,7 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
             <Card key={strat.id}
               className="bg-background/60 border-border hover:border-yellow-500/30 transition-all overflow-hidden cursor-pointer"
               onClick={onLaunchGoldSilver}>
-              {strat.popular && <div className="h-0.5 bg-gradient-to-r from-yellow-500 to-amber-400" />}
+              {strat.popular && <div className="h-0.5 bg-primary" />}
               <div className="p-4">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center text-sm shrink-0">
@@ -2057,7 +2057,7 @@ function StrategiesPanel({ accounts, onLaunch, onLaunchGoldSilver, onLaunchMetaT
             <Card key={strat.id}
               className="bg-background/60 border-border hover:border-primary/30 transition-all overflow-hidden cursor-pointer"
               onClick={onLaunchMetaTrader}>
-              {strat.popular && <div className="h-0.5 bg-gradient-to-r from-primary to-brand-accent" />}
+              {strat.popular && <div className="h-0.5 bg-primary" />}
               <div className="p-4">
                 <div className="flex items-center gap-2.5 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center text-sm shrink-0">
@@ -2260,9 +2260,7 @@ export function TradingBot({ isActivated = false }: { isActivated?: boolean }) {
   return (
   <div className="space-y-5">
   {/* Algo trading command center */}
-      <section className="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.12] via-card to-background p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full border border-amber-400/10" />
-        <div className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full border border-amber-400/10" />
+<section className="overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-700">

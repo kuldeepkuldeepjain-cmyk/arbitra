@@ -16,7 +16,7 @@ export default async function AnalyticsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card">
+    <div className="min-h-screen bg-background">
       <AnalyticsClient userId={session.user.id} />
     </div>
   )

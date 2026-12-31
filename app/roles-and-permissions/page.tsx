@@ -33,7 +33,7 @@ export default async function RolesPage() {
   ] as const
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card p-4 md:p-8">
+    <div className="min-h-screen bg-background p-4 md:p-8">
       {/* Header */}
       <div className="max-w-6xl mx-auto mb-8">
         <Link href="/">
@@ -150,9 +150,9 @@ export default async function RolesPage() {
         </div>
 
         {/* Information Box */}
-        <Card className="bg-blue-900/20 border-blue-500/30 p-6 mt-8">
+        <Card className="bg-primary/10 border-primary/20 p-6 mt-8">
           <h3 className="text-lg font-bold text-blue-700 mb-2">Need a role upgrade?</h3>
-          <p className="text-blue-700/80 text-sm">
+          <p className="text-primary/80 text-sm">
             Contact your administrator to request a role change. Admins can upgrade your account
             to access more features including trade execution and system management tools.
           </p>

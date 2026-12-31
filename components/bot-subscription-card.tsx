@@ -39,9 +39,8 @@ export function BotSubscriptionCard({ isActivated }: { isActivated: boolean }) {
   }
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 via-card to-background p-5 shadow-xl shadow-amber-950/20 sm:p-6" aria-labelledby="bot-subscription-title">
-      <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
-      <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+    <section className="overflow-hidden rounded-2xl border border-premium-gold/30 bg-card p-5 sm:p-6" aria-labelledby="bot-subscription-title">
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700">
             <ShieldCheck className="h-3.5 w-3.5" /> Bot activation

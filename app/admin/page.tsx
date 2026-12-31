@@ -12,7 +12,7 @@ export default async function AdminPage() {
   const initialExchangeSignupLinks = await getAllExchangeSignupLinks()
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card">
+    <div className="min-h-screen bg-background">
       <AdminClient initialExchangeSignupLinks={initialExchangeSignupLinks} />
     </div>
   )

@@ -42,7 +42,7 @@ const QUICK_QUESTIONS = [
 
 const RISK_COLOR: Record<string, string> = {
   Low: 'text-green-700 bg-green-500/10 border-green-500/20',
-  Medium: 'text-amber-700 bg-amber-500/10 border-amber-500/20',
+  Medium: 'text-ai-purple bg-amber-500/10 border-amber-500/20',
   High: 'text-red-700 bg-red-500/10 border-red-500/20',
 }
 
@@ -227,14 +227,14 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
 
         {/* Header */}
         <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-border bg-card shrink-0">
-          <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
-            <Bot className="w-5 h-5 text-amber-700" />
+          <div className="relative w-9 h-9 rounded-xl bg-ai-purple/10 border border-ai-purple/25 flex items-center justify-center shrink-0">
+            <Bot className="w-5 h-5 text-ai-purple" />
             <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-400 border-2 border-border" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-foreground font-bold text-sm sm:text-base">ArbitrageIQ AI Advisor</h2>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/25">AI</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-ai-purple border border-amber-500/25">AI</span>
             </div>
             <p className="text-muted-foreground text-xs truncate">
               {connected
@@ -276,14 +276,14 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
               {/* Welcome */}
               <div className="flex gap-3">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0 mt-0.5">
-                  <Sparkles className="w-4 h-4 text-amber-700" />
+                  <Sparkles className="w-4 h-4 text-ai-purple" />
                 </div>
                 <div className="bg-card border border-border rounded-2xl rounded-tl-sm px-4 py-3 max-w-lg">
                   <p className="text-foreground text-sm leading-relaxed font-medium">
                     Hello! I&apos;m your ArbitrageIQ AI Advisor.
                   </p>
                   <p className="text-muted-foreground text-sm leading-relaxed mt-1">
-                    I have access to your <span className="text-amber-700 font-medium">{opportunities.length} live opportunities</span> and can help you find the best arbitrage plays, understand risks, and plan execution strategies.
+                    I have access to your <span className="text-ai-purple font-medium">{opportunities.length} live opportunities</span> and can help you find the best arbitrage plays, understand risks, and plan execution strategies.
                   </p>
                 </div>
               </div>
@@ -308,12 +308,12 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
                         <p className="text-muted-foreground text-xs mb-1.5">{opp.buyExchange} → {opp.sellExchange}</p>
                         <div className="flex items-center justify-between">
                           <span className="text-green-700 font-bold text-sm">+{opp.netProfit.toFixed(2)}%</span>
-                          <span className="text-amber-700 text-xs font-medium">
+                          <span className="text-ai-purple text-xs font-medium">
                             +${((opp.netProfit / 100) * 1000).toFixed(2)}/1k
                           </span>
                         </div>
                         <p className="text-muted-foreground text-xs mt-1">Vol: {formatVol(opp.volume24h)}</p>
-                        <div className="flex items-center gap-1 mt-2 text-muted-foreground group-hover:text-amber-700 transition-colors">
+                        <div className="flex items-center gap-1 mt-2 text-muted-foreground group-hover:text-ai-purple transition-colors">
                           <span className="text-xs">Analyze</span>
                           <ChevronRight className="w-3 h-3" />
                         </div>
@@ -334,10 +334,10 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
                       className="flex items-center gap-2.5 p-3 rounded-xl bg-card border border-border hover:border-amber-500/30 hover:bg-muted/60 transition-all text-left group"
                     >
                       <div className="w-7 h-7 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 group-hover:border-amber-500/30 transition-colors">
-                        <q.icon className="w-3.5 h-3.5 text-muted-foreground group-hover:text-amber-700 transition-colors" />
+                        <q.icon className="w-3.5 h-3.5 text-muted-foreground group-hover:text-ai-purple transition-colors" />
                       </div>
                       <span className="text-foreground text-sm group-hover:text-foreground transition-colors">{q.label}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-amber-700 ml-auto transition-colors" />
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-ai-purple ml-auto transition-colors" />
                     </button>
                   ))}
                 </div>
@@ -357,7 +357,7 @@ export function TraderAiArbitrageModal({ open, onClose, opportunities }: Props) 
                       : 'bg-muted border border-border'
                   }`}>
                     {msg.role === 'user'
-                      ? <span className="text-amber-700 text-xs font-bold">You</span>
+                      ? <span className="text-ai-purple text-xs font-bold">You</span>
                       : <Bot className="w-3.5 h-3.5 text-muted-foreground" />
                     }
                   </div>

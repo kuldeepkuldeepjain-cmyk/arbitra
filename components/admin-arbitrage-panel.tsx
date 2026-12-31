@@ -487,7 +487,7 @@ export default function AdminArbitragePanel() {
           <div className="flex flex-wrap items-center gap-4 px-4 py-3">
             {/* Trader info */}
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-xs font-bold text-foreground shrink-0">
+              <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center text-xs font-bold text-foreground shrink-0">
                 {(selectedTrader?.name ?? selectedTrader?.email ?? '?').charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -596,7 +596,7 @@ export default function AdminArbitragePanel() {
                   <div key={trader.userId}>
                     {/* Trader header */}
                     <div className="flex items-center gap-2 mb-1.5 px-1">
-                      <div className="w-5 h-5 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-[10px] font-bold text-foreground shrink-0">
+                      <div className="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center text-[10px] font-bold text-foreground shrink-0">
                         {(trader.name ?? trader.email).charAt(0).toUpperCase()}
                       </div>
                       <span className="text-xs font-semibold text-foreground">{trader.name ?? trader.email}</span>

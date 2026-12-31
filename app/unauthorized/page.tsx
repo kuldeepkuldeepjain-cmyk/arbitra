@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function UnauthorizedPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="max-w-md w-full">
         <div className="bg-muted/50 backdrop-blur border border-border/50 rounded-lg p-8 text-center">
           <Lock className="w-16 h-16 text-red-700 mx-auto mb-4" />

@@ -218,7 +218,6 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
   return (
     <main className="auth-login-theme relative min-h-svh overflow-hidden px-4 py-6 sm:px-6 sm:py-8">
-      <div aria-hidden="true" className="auth-login-grid pointer-events-none absolute inset-0" />
       <div className="relative mx-auto grid min-h-[calc(100svh-3rem)] w-full max-w-6xl items-center gap-8 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_440px] lg:gap-20">
         <section className="hidden flex-col gap-10 lg:flex" aria-label="AlgoBot account access">
           <div className="flex items-center gap-3">

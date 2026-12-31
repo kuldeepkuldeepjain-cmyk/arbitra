@@ -161,7 +161,7 @@ export function ExchangeConnectionManager() {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <section className="overflow-hidden rounded-2xl border border-primary/15 bg-gradient-to-br from-card via-card to-primary/[0.07] shadow-md shadow-primary/[0.04]">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10 text-primary">

@@ -257,7 +257,7 @@ export default function AdminAiPanel({ context }: AdminAiPanelProps) {
       <div className="flex items-center justify-between pb-4 border-b border-border mb-4 shrink-0">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500/20 to-amber-500/20 border border-red-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center">
               <Bot className="w-5 h-5 text-red-700" />
             </div>
             <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-card" />

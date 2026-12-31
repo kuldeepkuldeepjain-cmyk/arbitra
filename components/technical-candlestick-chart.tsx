@@ -144,10 +144,10 @@ function resolveThemeColor(token: string, fallback: string, scope: Element | nul
 
 function resolveChartPalette(scope: Element | null) {
   return {
-    bullish: resolveThemeColor('--primary', '#4ade80', scope),
-    bearish: resolveThemeColor('--secondary', '#f87171', scope),
-    neutral: resolveThemeColor('--chart-3', '#dbe3ef', scope),
-    indicator: resolveThemeColor('--chart-4', '#62a9e8', scope),
+    bullish: resolveThemeColor('--trader-positive', '#00c896', scope),
+    bearish: resolveThemeColor('--trader-negative', '#ff5263', scope),
+    neutral: resolveThemeColor('--trader-neutral', '#a0aec0', scope),
+    indicator: resolveThemeColor('--brand-primary', '#00d4ff', scope),
   }
 }
 
@@ -296,7 +296,7 @@ export function TechnicalCandlestickChart({
   onIndicatorSettingsChange: (settings: ChartIndicatorSettings) => void
 }) {
   const chartContainer = useRef<HTMLDivElement>(null)
-  const chartPalette = useRef({ bullish: '#4ade80', bearish: '#f87171', neutral: '#dbe3ef', indicator: '#62a9e8' })
+  const chartPalette = useRef({ bullish: '#00c896', bearish: '#ff5263', neutral: '#a0aec0', indicator: '#00d4ff' })
   const chartApi = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const sma20Series = useRef<ISeriesApi<'Line'> | null>(null)
@@ -413,9 +413,9 @@ export function TechnicalCandlestickChart({
     const themeScope = chartContainer.current.closest('.analysis-terminal')
     const { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor, indicator: indicatorColor } = resolveChartPalette(themeScope)
     chartPalette.current = { bullish: bullishColor, bearish: bearishColor, neutral: neutralColor, indicator: indicatorColor }
-    const chartSurface = resolveThemeColor('--card', '#161D2D', themeScope)
-    const chartText = resolveThemeColor('--muted-foreground', '#9aa7bd', themeScope)
-    const chartBorder = resolveThemeColor('--border', 'rgba(219, 227, 239, 0.14)', themeScope)
+    const chartSurface = resolveThemeColor('--card', '#151c25', themeScope)
+    const chartText = resolveThemeColor('--muted-foreground', '#a6b2c2', themeScope)
+    const chartBorder = resolveThemeColor('--border', '#263341', themeScope)
     const chart = createChart(chartContainer.current, {
       autoSize: true,
       height: 390,

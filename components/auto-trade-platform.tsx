@@ -229,7 +229,7 @@ export function AutoTradePlatform() {
     <div className="space-y-6">
 
       {/* Header card */}
-      <Card className="bg-gradient-to-br from-card via-card to-amber-950/20 border-amber-500/20 p-6">
+      <Card className="bg-card border-border p-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
@@ -264,7 +264,7 @@ export function AutoTradePlatform() {
           </div>
           <div className="h-2 rounded-full bg-muted overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-green-500 transition-all duration-700"
+              className="h-full rounded-full bg-trading-positive transition-all duration-200"
               style={{ width: `${monthProgress}%` }}
             />
           </div>

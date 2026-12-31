@@ -10,7 +10,7 @@ export default async function AuditLogsPage() {
   await requireRole('admin')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-card via-slate-800 to-card">
+    <div className="min-h-screen bg-background">
       <AuditLogsClient />
     </div>
   )

@@ -457,6 +457,18 @@ body:has([data-trader-dashboard]) ::selection,
   }
 }
 
+.gini-question-bubble > [data-slot="bubble-content"] {
+  background-color: var(--primary) !important;
+  border-color: color-mix(in srgb, var(--primary) 70%, var(--foreground)) !important;
+  color: var(--primary-foreground) !important;
+}
+
+.gini-answer-bubble > [data-slot="bubble-content"] {
+  background-color: var(--popover) !important;
+  border-color: color-mix(in srgb, var(--primary) 48%, var(--border)) !important;
+  color: var(--foreground) !important;
+}
+
 .gini-panel-enter {
   transform-origin: bottom right;
   animation: gini-panel-arrive 360ms cubic-bezier(0.2, 0.75, 0.3, 1) both;

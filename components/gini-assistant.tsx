@@ -526,7 +526,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                             <Sparkles aria-hidden="true" />
                           </MessageAvatar>
                           <MessageContent>
-                            <Bubble variant="secondary">
+                            <Bubble className="gini-answer-bubble" variant="secondary">
                               <BubbleContent>
                                 <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
                                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about anything—from learning, writing, math, or coding to public markets and this dashboard. I’ll do my best, and I’ll say when live facts can’t be verified. I can’t place trades or move funds.</p>
@@ -566,7 +566,11 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                               : <span aria-hidden="true" className="text-sm font-semibold">Y</span>}
                           </MessageAvatar>
                           <MessageContent>
-                            <Bubble align={message.role === 'user' ? 'end' : 'start'} variant={message.role === 'user' ? 'tinted' : 'secondary'}>
+                            <Bubble
+                              align={message.role === 'user' ? 'end' : 'start'}
+                              className={message.role === 'assistant' ? 'gini-answer-bubble' : 'gini-question-bubble'}
+                              variant={message.role === 'user' ? 'default' : 'secondary'}
+                            >
                               <BubbleContent>
                                 <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
                               </BubbleContent>

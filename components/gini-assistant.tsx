@@ -79,6 +79,7 @@ const GREETING: Record<Language, string> = {
   en: 'Hi, I’m Gini. Ask me how any part of this trading dashboard works, and I’ll guide you one step at a time.',
   hi: 'नमस्ते, मैं Gini हूँ। ट्रेडिंग डैशबोर्ड के किसी भी हिस्से के बारे में हिंदी या Hinglish में पूछें—मैं आसान चरणों में मार्गदर्शन दूँगी।',
   hinglish: 'Hi, main Gini hoon. Aap dashboard ya market ke baare mein Hinglish, Hindi, ya English mein pooch sakte hain—main aapki language style mein jawab dungi.',
+  'hi-en': 'हिन्दी\nनमस्ते, मैं Gini हूँ। डैशबोर्ड या बाज़ार के बारे में पूछें—मैं जवाब हिंदी और English दोनों में दूँगी।\n\nEnglish\nHi, I’m Gini. Ask me about your dashboard or the markets, and I’ll answer in both Hindi and English.',
   es: 'Hola, soy Gini. Pregúntame sobre cualquier parte de este panel de trading y te guiaré paso a paso.',
   fr: 'Bonjour, je suis Gini. Posez-moi vos questions sur ce tableau de bord de trading et je vous guiderai étape par étape.',
   de: 'Hallo, ich bin Gini. Fragen Sie mich zu diesem Trading-Dashboard – ich führe Sie Schritt für Schritt.',
@@ -617,7 +618,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 maxLength={1500}
                 onChange={event => setInput(event.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, market ka trend simple Hinglish mein samjhao…' : 'Ask Gini about markets or your dashboard…'}
+                placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, market ka trend simple Hinglish mein samjhao…' : language === 'hi-en' ? 'Ask in Hindi or English; Gini will reply in both…' : 'Ask Gini about markets or your dashboard…'}
                 ref={inputRef}
                 rows={1}
                 value={input}

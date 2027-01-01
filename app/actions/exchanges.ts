@@ -243,6 +243,132 @@ export async function fetchExchangeBalance(accountId: number): Promise<Record<st
   return result
 }
 
+async function verifyPortfolioAccount(account: {
+  exchange: string
+  apiKey: string
+  apiSecret: string
+  passphrase: string | null
+}) {
+  try {
+    const ccxt = await getCCXT()
+    const exchange = buildCCXTInstance(ccxt, account.exchange, account.apiKey, account.apiSecret, account.passphrase)
+    const balance = await exchange.fetchBalance()
+    const totals = (balance.total ?? {}) as Record<string, number>
+    const holdings = Object.entries(totals).filter(([, amount]) => Number.isFinite(Number(amount)) && Number(amount) > 0)
+    let valueUsdt = 0
+    let pricedAssetCount = 0
+    let unpricedAssetCount = 0
+
+    for (let index = 0; index < holdings.length; index += 4) {
+      const batch = holdings.slice(index, index + 4)
+      const quotes = await Promise.all(batch.map(async ([asset, amount]) => {
+        const normalizedAsset = asset.toUpperCase()
+        if (normalizedAsset === 'USDT' || normalizedAsset === 'USD') {
+          return { value: Number(amount), priced: true }
+        }
+        if (!/^[A-Z0-9]{2,20}$/.test(normalizedAsset)) return { value: 0, priced: false }
+
+        try {
+          const ticker = await exchange.fetchTicker(`${normalizedAsset}/USDT`)
+          const price = Number(ticker.last ?? ticker.close)
+          const isStale = Number.isFinite(ticker.timestamp) && Date.now() - Number(ticker.timestamp) > 120_000
+          if (!Number.isFinite(price) || price <= 0 || isStale) return { value: 0, priced: false }
+          return { value: Number(amount) * price, priced: true }
+        } catch {
+          return { value: 0, priced: false }
+        }
+      }))
+
+      for (const quote of quotes) {
+        if (quote.priced) {
+          valueUsdt += quote.value
+          pricedAssetCount += 1
+        } else {
+          unpricedAssetCount += 1
+        }
+      }
+    }
+
+    return { ok: true as const, valueUsdt, pricedAssetCount, unpricedAssetCount }
+  } catch {
+    return { ok: false as const, valueUsdt: 0, pricedAssetCount: 0, unpricedAssetCount: 0 }
+  }
+}
+
+export type VerifiedPortfolioMetrics = {
+  totalValueUsdt: number | null
+  accountCount: number
+  verifiedAccountCount: number
+  failedAccountCount: number
+  pricedAssetCount: number
+  unpricedAssetCount: number
+  asOf: string | null
+  status: 'no_accounts' | 'unavailable' | 'failed' | 'partial' | 'verified'
+}
+
+export async function getVerifiedPortfolioMetrics(): Promise<VerifiedPortfolioMetrics> {
+  const userId = await getUserId()
+  if (isPaperOnlyRuntime()) {
+    return {
+      totalValueUsdt: null,
+      accountCount: 0,
+      verifiedAccountCount: 0,
+      failedAccountCount: 0,
+      pricedAssetCount: 0,
+      unpricedAssetCount: 0,
+      asOf: null,
+      status: 'unavailable',
+    }
+  }
+
+  const accounts = await db
+    .select({
+      exchange: exchangeAccounts.exchange,
+      apiKey: exchangeAccounts.apiKey,
+      apiSecret: exchangeAccounts.apiSecret,
+      passphrase: exchangeAccounts.passphrase,
+    })
+    .from(exchangeAccounts)
+    .where(and(eq(exchangeAccounts.userId, userId), eq(exchangeAccounts.isActive, true)))
+
+  const connectedAccounts = accounts.filter(account => !isPaperSimulatorAccount(account))
+  if (connectedAccounts.length === 0) {
+    return {
+      totalValueUsdt: null,
+      accountCount: 0,
+      verifiedAccountCount: 0,
+      failedAccountCount: 0,
+      pricedAssetCount: 0,
+      unpricedAssetCount: 0,
+      asOf: null,
+      status: 'no_accounts',
+    }
+  }
+
+  const accountResults: Awaited<ReturnType<typeof verifyPortfolioAccount>>[] = []
+  for (let index = 0; index < connectedAccounts.length; index += 3) {
+    const batch = connectedAccounts.slice(index, index + 3)
+    accountResults.push(...await Promise.all(batch.map(verifyPortfolioAccount)))
+  }
+
+  const verified = accountResults.filter(result => result.ok)
+  const failedAccountCount = accountResults.length - verified.length
+  const pricedAssetCount = verified.reduce((sum, result) => sum + result.pricedAssetCount, 0)
+  const unpricedAssetCount = verified.reduce((sum, result) => sum + result.unpricedAssetCount, 0)
+  const isPartial = failedAccountCount > 0 || unpricedAssetCount > 0
+
+  return {
+    totalValueUsdt: verified.length ? verified.reduce((sum, result) => sum + result.valueUsdt, 0) : null,
+    accountCount: connectedAccounts.length,
+    verifiedAccountCount: verified.length,
+    failedAccountCount,
+    pricedAssetCount,
+    unpricedAssetCount,
+    asOf: verified.length ? new Date().toISOString() : null,
+    status: verified.length === 0 ? 'failed' : isPartial ? 'partial' : 'verified',
+  }
+}
+
 // ─── Fetch Live Market Price ────────────────────────────────────────────────
 export async function fetchLiveTickerPrice(accountId: number, symbol: string): Promise<number> {
   const userId = await getUserId()

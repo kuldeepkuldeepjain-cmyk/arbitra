@@ -39,7 +39,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview' && isDown) {
     return (
-      <section aria-labelledby="market-pulse-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
@@ -56,7 +56,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview' && (isLoading || entries.length === 0)) {
     return (
-      <section aria-labelledby="market-pulse-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
@@ -94,7 +94,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview') {
     return (
-      <section aria-labelledby="market-pulse-title" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
@@ -128,10 +128,10 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
     return (
       <div className="hidden lg:flex items-center gap-4 overflow-hidden flex-1 mx-6 justify-center">
         {entries.slice(0, 4).map(t => (
-          <div key={t.symbol} className="flex items-center gap-1.5 shrink-0">
-            <span className="text-muted-foreground text-xs font-semibold">{t.symbol}</span>
-            <span className="text-foreground text-xs font-mono font-medium">${formatPrice(t.price)}</span>
-            <span className={`text-[10px] font-bold ${t.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+          <div key={t.symbol} className="flex shrink-0 items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2 py-1">
+            <span className="text-xs font-semibold text-muted-foreground">{t.symbol}</span>
+            <span className="font-mono text-xs font-medium tabular-nums text-foreground">${formatPrice(t.price)}</span>
+            <span className={`font-mono text-[10px] font-bold tabular-nums ${t.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
               {t.changePercent >= 0 ? '+' : ''}{t.changePercent.toFixed(2)}%
             </span>
           </div>
@@ -144,10 +144,10 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
   return (
     <div className="flex items-center gap-4 min-w-max px-3 py-1.5">
       {entries.map(t => (
-        <div key={t.symbol} className="flex items-center gap-1.5 shrink-0">
-          <span className="text-muted-foreground text-[10px] font-semibold">{t.symbol}</span>
-          <span className="text-foreground text-[10px] font-mono">${formatPrice(t.price)}</span>
-          <span className={`text-[9px] font-bold ${t.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+        <div key={t.symbol} className="flex shrink-0 items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2 py-1">
+          <span className="text-[10px] font-semibold text-muted-foreground">{t.symbol}</span>
+          <span className="font-mono text-[10px] tabular-nums text-foreground">${formatPrice(t.price)}</span>
+          <span className={`font-mono text-[9px] font-bold tabular-nums ${t.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
             {t.changePercent >= 0 ? '+' : ''}{t.changePercent.toFixed(2)}%
           </span>
         </div>

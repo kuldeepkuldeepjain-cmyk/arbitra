@@ -1,6 +1,8 @@
 export const GINI_LANGUAGE_OPTIONS = [
-  { code: 'en', label: 'English', locale: 'en-US', instruction: 'Answer in English.' },
-  { code: 'hi', label: 'हिन्दी', locale: 'hi-IN', instruction: 'हिंदी में उत्तर दें।' },
+  { code: 'en', label: 'English', locale: 'en-US', instruction: 'Answer in clear, natural English. Understand Hindi, Hinglish, and mixed Hindi-English input, but keep the reply in English.' },
+  { code: 'hi', label: 'हिन्दी', locale: 'hi-IN', instruction: 'हिंदी को देवनागरी लिपि में उत्तर दें। रोमन लिपि में लिखी हिंदी (Hinglish) और Hindi-English मिश्रित सवाल भी समझें, लेकिन जवाब देवनागरी हिंदी में रखें।' },
+  { code: 'hinglish', label: 'Hinglish (Hindi + English)', locale: 'hi-IN', instruction: 'Reply in natural Hinglish, mixing Hindi and English as a fluent Indian speaker would. Write Hindi words in Latin/English script (Romanized Hindi), preserve familiar English product and market terms, and do not switch to Devanagari unless the user asks.' },
+  { code: 'hi-en', label: 'हिन्दी + English (side by side)', locale: 'hi-IN', instruction: 'Write every answer as two clearly separated, complete versions: first a natural Hindi version in Devanagari under the heading "हिन्दी", then its accurate English equivalent under the heading "English". Preserve the same key details, numbers, market names, sources, and timestamps in both sections. Do not mix scripts or languages within either section, and never omit one of the two sections, even for a brief answer.' },
   { code: 'es', label: 'Español', locale: 'es-ES', instruction: 'Responde en español.' },
   { code: 'fr', label: 'Français', locale: 'fr-FR', instruction: 'Répondez en français.' },
   { code: 'de', label: 'Deutsch', locale: 'de-DE', instruction: 'Antworte auf Deutsch.' },
@@ -47,7 +49,7 @@ export function isGiniLanguage(value: unknown): value is GiniLanguage {
 
 export function getGiniLanguageInstruction(language: GiniLanguage): string {
   if (language === 'auto') {
-    return 'Detect the language used in the latest user message and reply naturally in that same language. Support multilingual and mixed-language messages; do not switch to English unless the user does.'
+    return 'Detect the language and writing style in the latest user message, then reply in that same language and style. Support English, Hindi in Devanagari, Romanized Hindi (Hinglish), and code-switching between Hindi and English. For Romanized Hindi or mixed Hinglish, reply in natural Romanized Hinglish; for Devanagari Hindi, reply in Devanagari Hindi; for English, reply in English. Also support every other language offered in the language selector and preserve its script. Follow a clear language request from the user even if earlier messages used another language. Do not default to English or translate unnecessarily.'
   }
 
   return GINI_LANGUAGE_OPTIONS.find(option => option.code === language)?.instruction
@@ -78,6 +80,9 @@ export function getGiniSpeechLocale(language: GiniLanguage, text: string, browse
   ].find(languageRule => languageRule.expression.test(text))?.locale
   if (detectedLocale) return detectedLocale
   if (/[\u0400-\u04FF]/.test(text)) return browserLanguage === 'uk' ? 'uk-UA' : 'ru-RU'
+
+  const romanizedHindiWords = text.toLowerCase().match(/\b(?:hai|hain|kya|kaise|kyun|mujhe|aap|mera|meri|mein|nahi|karna|karo|batao|chahiye|samjhao|ka|ki|ke|ho|hoga|hogi|wala|wali)\b/g) ?? []
+  if (romanizedHindiWords.length >= 2) return 'hi-IN'
 
   const normalizedBrowserLanguage = browserLanguage === 'nb' ? 'no' : browserLanguage
   return GINI_LANGUAGE_OPTIONS.find(option => option.code === normalizedBrowserLanguage)?.locale

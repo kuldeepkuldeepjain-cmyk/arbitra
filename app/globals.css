@@ -466,23 +466,41 @@ body:has([data-trader-dashboard]) ::selection,
   background-image:
     linear-gradient(0deg, color-mix(in srgb, var(--background) 28%, transparent), transparent 62%),
     linear-gradient(90deg, color-mix(in srgb, var(--background) 46%, transparent), transparent 84%),
-    url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1798822755609-w0mEiAz1fzwGKcMgDZK9Yw7yWMJpX7.png');
+    url('/gini-cinematic-genie.png');
   background-position: center, center, 65% 39%;
   background-size: 100% 100%, 100% 100%, cover;
   animation: gini-scene-drift 20s ease-in-out infinite alternate;
 }
 
+.gini-artwork::after {
+  position: absolute;
+  inset: -40% -55%;
+  background: linear-gradient(110deg, transparent 42%, color-mix(in srgb, var(--primary) 12%, transparent) 50%, transparent 58%);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-70%) rotate(8deg);
+  animation: gini-light-sweep 10s ease-in-out infinite;
+}
+
 .gini-launcher-art {
-  background-image: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1798822755609-w0mEiAz1fzwGKcMgDZK9Yw7yWMJpX7.png');
-  background-position: 52% 18%;
+  background-image: url('/gini-cinematic-genie.png');
+  background-position: 52% 28%;
   background-size: cover;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent);
+  animation: gini-avatar-breathe 7s ease-in-out infinite alternate;
 }
 
 .gini-launcher {
   isolation: isolate;
   overflow: hidden;
   transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.gini-launcher:hover,
+.gini-launcher:focus-visible {
+  box-shadow: 0 18px 40px -20px color-mix(in srgb, var(--primary) 62%, transparent);
+  transform: perspective(600px) rotateY(-4deg) rotateX(3deg) scale(1.04);
 }
 
 .gini-launcher > svg {
@@ -509,14 +527,32 @@ body:has([data-trader-dashboard]) ::selection,
   50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent); }
 }
 
+@keyframes gini-light-sweep {
+  0%, 72%, 100% { opacity: 0; transform: translateX(-70%) rotate(8deg); }
+  78% { opacity: 0.7; }
+  88% { opacity: 0; transform: translateX(70%) rotate(8deg); }
+}
+
+@keyframes gini-avatar-breathe {
+  from { transform: perspective(440px) translateZ(0) scale(1); }
+  to { transform: perspective(440px) translateZ(7px) scale(1.045); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gini-panel-enter,
   .gini-artwork,
+  .gini-artwork::after,
+  .gini-launcher-art,
   .gini-online-indicator {
     animation: none;
   }
 
   .gini-launcher {
     transition: none;
+  }
+
+  .gini-launcher:hover,
+  .gini-launcher:focus-visible {
+    transform: none;
   }
 }

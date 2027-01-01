@@ -4,9 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Languages,
   LoaderCircle,
+  Mic,
+  MicOff,
   RotateCcw,
   Send,
   Sparkles,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -25,9 +29,38 @@ import {
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller'
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
+import {
+  getGiniSpeechLocale,
+  GINI_LANGUAGE_OPTIONS,
+  type GiniLanguage,
+} from '@/lib/gini-languages'
 
-type Language = 'auto' | 'en' | 'hi'
+type Language = GiniLanguage
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
+type SpeechRecognitionAlternativeLike = { transcript: string }
+type SpeechRecognitionResultLike = {
+  readonly isFinal: boolean
+  readonly length: number
+  readonly [index: number]: SpeechRecognitionAlternativeLike
+}
+type SpeechRecognitionEventLike = { readonly results: ArrayLike<SpeechRecognitionResultLike> }
+type SpeechRecognitionErrorLike = { readonly error: string }
+type BrowserSpeechRecognition = {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null
+  onerror: ((event: SpeechRecognitionErrorLike) => void) | null
+  onend: (() => void) | null
+  start(): void
+  stop(): void
+  abort(): void
+}
+type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: SpeechRecognitionConstructor
+  webkitSpeechRecognition?: SpeechRecognitionConstructor
+}
 
 const QUICK_PROMPTS = [
   { label: 'Tour the dashboard', prompt: 'Give me a quick tour of this trader dashboard and explain where to start.' },
@@ -41,6 +74,42 @@ const GREETING: Record<Language, string> = {
   auto: 'Hi, I’m Gini. Ask me how any part of this trading dashboard works, and I’ll guide you one step at a time.',
   en: 'Hi, I’m Gini. Ask me how any part of this trading dashboard works, and I’ll guide you one step at a time.',
   hi: 'नमस्ते, मैं Gini हूँ। ट्रेडिंग डैशबोर्ड के किसी भी हिस्से के बारे में पूछें—मैं आपको आसान चरणों में मार्गदर्शन दूँगी।',
+  es: 'Hola, soy Gini. Pregúntame sobre cualquier parte de este panel de trading y te guiaré paso a paso.',
+  fr: 'Bonjour, je suis Gini. Posez-moi vos questions sur ce tableau de bord de trading et je vous guiderai étape par étape.',
+  de: 'Hallo, ich bin Gini. Fragen Sie mich zu diesem Trading-Dashboard – ich führe Sie Schritt für Schritt.',
+  pt: 'Olá, sou Gini. Pergunte-me sobre qualquer parte deste painel de trading e vou orientar você passo a passo.',
+  it: 'Ciao, sono Gini. Chiedimi qualsiasi cosa su questa dashboard di trading e ti guiderò passo dopo passo.',
+  ja: 'こんにちは、Giniです。この取引ダッシュボードの使い方について、順を追ってご案内します。',
+  ko: '안녕하세요, Gini입니다. 이 트레이딩 대시보드의 각 기능을 단계별로 안내해 드릴게요.',
+  zh: '你好，我是 Gini。你可以询问交易仪表板的任何功能，我会一步步为你介绍。',
+  ar: 'مرحبًا، أنا Gini. اسألني عن أي جزء من لوحة التداول وسأرشدك خطوة بخطوة.',
+  bn: 'নমস্কার, আমি Gini। এই ট্রেডিং ড্যাশবোর্ডের যেকোনো অংশ সম্পর্কে জিজ্ঞাসা করুন, আমি ধাপে ধাপে সাহায্য করব।',
+  id: 'Halo, saya Gini. Tanyakan apa saja tentang dasbor trading ini, dan saya akan memandu Anda langkah demi langkah.',
+  ru: 'Привет, я Gini. Спросите о любой части этой торговой панели — я объясню всё по шагам.',
+  tr: 'Merhaba, ben Gini. Bu işlem panosunun herhangi bir bölümü hakkında soru sorun; size adım adım yardımcı olayım.',
+  nl: 'Hallo, ik ben Gini. Stel me vragen over dit tradingdashboard en ik begeleid je stap voor stap.',
+  th: 'สวัสดี ฉันคือ Gini ถามฉันเกี่ยวกับส่วนต่าง ๆ ของแดชบอร์ดการเทรดนี้ได้ แล้วฉันจะแนะนำทีละขั้นตอน',
+  vi: 'Xin chào, tôi là Gini. Hãy hỏi tôi về bất kỳ phần nào của bảng điều khiển giao dịch này; tôi sẽ hướng dẫn bạn từng bước.',
+  fil: 'Kumusta, ako si Gini. Magtanong tungkol sa alinmang bahagi ng trading dashboard na ito at gagabayan kita nang paisa-isa.',
+  ur: 'السلام علیکم، میں Gini ہوں۔ اس ٹریڈنگ ڈیش بورڈ کے کسی بھی حصے کے بارے میں پوچھیں، میں مرحلہ وار رہنمائی کروں گی۔',
+  ta: 'வணக்கம், நான் Gini. இந்த வர்த்தக டாஷ்போர்டின் எந்தப் பகுதியைப் பற்றியும் கேளுங்கள்; படிப்படியாக வழிகாட்டுகிறேன்.',
+  te: 'నమస్కారం, నేను Gini. ఈ ట్రేడింగ్ డ్యాష్‌బోర్డ్‌లోని ఏ భాగం గురించైనా అడగండి; దశలవారీగా మార్గనిర్దేశం చేస్తాను.',
+  mr: 'नमस्कार, मी Gini. या ट्रेडिंग डॅशबोर्डच्या कोणत्याही भागाबद्दल विचारा; मी तुम्हाला टप्प्याटप्प्याने मार्गदर्शन करेन.',
+  gu: 'નમસ્તે, હું Gini છું. આ ટ્રેડિંગ ડેશબોર્ડના કોઈપણ ભાગ વિશે પૂછો; હું તમને પગલું-દર-પગલું માર્ગદર્શન આપીશ.',
+  pa: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Gini ਹਾਂ। ਇਸ ਟ੍ਰੇਡਿੰਗ ਡੈਸ਼ਬੋਰਡ ਦੇ ਕਿਸੇ ਵੀ ਹਿੱਸੇ ਬਾਰੇ ਪੁੱਛੋ, ਮੈਂ ਤੁਹਾਨੂੰ ਕਦਮ-ਦਰ-ਕਦਮ ਦੱਸਾਂਗੀ।',
+  uk: 'Вітаю, я Gini. Запитайте мене про будь-яку частину цієї торгової панелі, і я проведу вас крок за кроком.',
+  pl: 'Cześć, jestem Gini. Zapytaj mnie o dowolną część tego panelu tradingowego, a przeprowadzę Cię przez nią krok po kroku.',
+  sv: 'Hej, jag är Gini. Fråga mig om vilken del som helst av den här tradingpanelen, så guidar jag dig steg för steg.',
+  da: 'Hej, jeg er Gini. Spørg mig om enhver del af dette trading-dashboard, så guider jeg dig trin for trin.',
+  no: 'Hei, jeg er Gini. Spør meg om hvilken som helst del av dette trading-dashbordet, så guider jeg deg trinn for trinn.',
+  el: 'Γεια σας, είμαι η Gini. Ρωτήστε με για οποιοδήποτε μέρος αυτού του πίνακα συναλλαγών και θα σας καθοδηγήσω βήμα προς βήμα.',
+  he: 'שלום, אני Gini. שאלו אותי על כל חלק בלוח המסחר הזה, ואדריך אתכם צעד אחר צעד.',
+  ms: 'Helo, saya Gini. Tanya saya tentang mana-mana bahagian papan pemuka dagangan ini, dan saya akan membimbing anda langkah demi langkah.',
+  sw: 'Habari, mimi ni Gini. Niulize kuhusu sehemu yoyote ya dashibodi hii ya biashara, nami nitakuongoza hatua kwa hatua.',
+  cs: 'Ahoj, jsem Gini. Zeptejte se mě na kteroukoli část tohoto obchodního přehledu a provedu vás krok za krokem.',
+  fi: 'Hei, olen Gini. Kysy mistä tahansa tämän kaupankäyntinäkymän osasta, niin opastan sinua vaihe vaiheelta.',
+  ro: 'Salut, sunt Gini. Întreabă-mă despre orice parte a acestui tablou de tranzacționare și te voi ghida pas cu pas.',
+  hu: 'Szia, Gini vagyok. Kérdezz erről a kereskedési felületről, és lépésről lépésre végigvezetlek.',
 }
 
 export function GiniAssistant({ activeSection }: { activeSection: string }) {
@@ -49,8 +118,16 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState<Language>('auto')
   const [streaming, setStreaming] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [voiceReplies, setVoiceReplies] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+  const [speechNotice, setSpeechNotice] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
+  const recognizedTranscriptRef = useRef('')
+  const submitRecognizedSpeechRef = useRef(false)
+  const voiceRepliesRef = useRef(false)
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -59,19 +136,170 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   useEffect(() => {
     if (!open) return
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        abortRef.current?.abort()
-        setOpen(false)
-      }
+      if (event.key !== 'Escape') return
+      abortRef.current?.abort()
+      submitRecognizedSpeechRef.current = false
+      recognitionRef.current?.abort()
+      recognitionRef.current = null
+      setListening(false)
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+      setSpeaking(false)
+      setOpen(false)
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [open])
 
+  useEffect(() => () => {
+    submitRecognizedSpeechRef.current = false
+    recognitionRef.current?.abort()
+    recognitionRef.current = null
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  }, [])
+
+  function stopSpeechOutput() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    setSpeaking(false)
+  }
+
+  function stopListening(submitRecognizedSpeech: boolean) {
+    const recognition = recognitionRef.current
+    if (!recognition) return
+
+    submitRecognizedSpeechRef.current = submitRecognizedSpeech
+    try {
+      if (submitRecognizedSpeech) recognition.stop()
+      else {
+        recognition.abort()
+        recognitionRef.current = null
+        setListening(false)
+      }
+    } catch {
+      recognitionRef.current = null
+      submitRecognizedSpeechRef.current = false
+      setListening(false)
+    }
+  }
+
+  function toggleVoiceReplies() {
+    if (!voiceRepliesRef.current) {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        setSpeechNotice('Voice playback is not available in this browser. You can still read Gini’s replies.')
+        return
+      }
+      voiceRepliesRef.current = true
+      setVoiceReplies(true)
+      setSpeechNotice('Voice replies are on. Tap the microphone to ask Gini by voice.')
+      return
+    }
+
+    voiceRepliesRef.current = false
+    setVoiceReplies(false)
+    stopSpeechOutput()
+    setSpeechNotice('Voice replies are off.')
+  }
+
+  function speakReply(text: string, replyLanguage: Language) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return
+
+    const speakableText = text
+      .replace(/```[\s\S]*?```/g, ' code block omitted ')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[#*_`]/g, '')
+      .trim()
+    if (!speakableText) return
+
+    const requestedLocale = getGiniSpeechLocale(replyLanguage, speakableText, navigator.language || 'en-US')
+    const speech = new SpeechSynthesisUtterance(speakableText)
+    speech.lang = requestedLocale
+    const voices = window.speechSynthesis.getVoices()
+    const voice = voices.find(item => item.lang.toLowerCase() === requestedLocale.toLowerCase())
+      ?? voices.find(item => item.lang.toLowerCase().startsWith(requestedLocale.split('-')[0].toLowerCase()))
+    if (voice) speech.voice = voice
+    speech.onstart = () => setSpeaking(true)
+    speech.onend = () => setSpeaking(false)
+    speech.onerror = () => setSpeaking(false)
+
+    window.speechSynthesis.cancel()
+    setSpeaking(true)
+    window.speechSynthesis.speak(speech)
+  }
+
+  function startListening() {
+    if (streaming) return
+    setSpeechNotice('')
+
+    const speechWindow = window as SpeechRecognitionWindow
+    const SpeechRecognitionApi = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
+    if (!SpeechRecognitionApi) {
+      setSpeechNotice('Voice input is not available in this browser. Try a browser with speech recognition or type your question.')
+      return
+    }
+
+    stopSpeechOutput()
+    recognizedTranscriptRef.current = ''
+    submitRecognizedSpeechRef.current = true
+    const recognition = new SpeechRecognitionApi()
+    recognition.lang = getGiniSpeechLocale(language, '', navigator.language || 'en-US')
+    recognition.continuous = false
+    recognition.interimResults = true
+    recognition.onresult = event => {
+      let finalTranscript = ''
+      let interimTranscript = ''
+      for (let index = 0; index < event.results.length; index += 1) {
+        const result = event.results[index]
+        const transcript = result?.[0]?.transcript.trim()
+        if (!transcript) continue
+        if (result.isFinal) finalTranscript += `${transcript} `
+        else interimTranscript += `${transcript} `
+      }
+      recognizedTranscriptRef.current = finalTranscript.trim()
+      setInput([finalTranscript.trim(), interimTranscript.trim()].filter(Boolean).join(' '))
+    }
+    recognition.onerror = event => {
+      submitRecognizedSpeechRef.current = false
+      const message = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? 'Microphone access was blocked. Allow microphone access in your browser settings, then try again.'
+        : event.error === 'no-speech'
+          ? 'No speech was detected. Tap the microphone and try again.'
+          : 'Voice input stopped. Check your microphone and try again.'
+      setSpeechNotice(message)
+    }
+    recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return
+      recognitionRef.current = null
+      setListening(false)
+      const transcript = recognizedTranscriptRef.current.trim()
+      const shouldSubmit = submitRecognizedSpeechRef.current
+      submitRecognizedSpeechRef.current = false
+      if (transcript) setInput(transcript)
+      if (shouldSubmit && transcript) void sendMessage(transcript)
+      else if (shouldSubmit) setSpeechNotice('No speech was detected. Tap the microphone and try again.')
+    }
+
+    recognitionRef.current = recognition
+    try {
+      recognition.start()
+      setListening(true)
+      setSpeechNotice('Listening. Speak your question; Gini will send it when you finish.')
+    } catch {
+      recognitionRef.current = null
+      submitRecognizedSpeechRef.current = false
+      setListening(false)
+      setSpeechNotice('Could not start voice input. Check your microphone permission and try again.')
+    }
+  }
+
   async function sendMessage(value: string) {
     const text = value.trim()
     if (!text || streaming || text.length > 1500) return
 
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    const replyLanguage = language
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -93,13 +321,15 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
 
     const controller = new AbortController()
     abortRef.current = controller
+    let streamedAssistantText = ''
+    let responseCompleted = false
 
     try {
       const response = await fetch('/api/trader/gini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ messages: history, activeSection, language }),
+        body: JSON.stringify({ messages: history, activeSection, language: replyLanguage }),
       })
 
       if (!response.ok || !response.body) {
@@ -121,6 +351,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         if (done) break
         const decoded = decoder.decode(chunk, { stream: true })
         if (decoded) {
+          streamedAssistantText += decoded
           setMessages(current => current.map(message =>
             message.id === assistantId ? { ...message, content: message.content + decoded } : message,
           ))
@@ -129,10 +360,12 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
 
       const remaining = decoder.decode()
       if (remaining) {
+        streamedAssistantText += remaining
         setMessages(current => current.map(message =>
           message.id === assistantId ? { ...message, content: message.content + remaining } : message,
         ))
       }
+      responseCompleted = true
     } catch (error) {
       const stopped = error instanceof Error && error.name === 'AbortError'
       const message = stopped
@@ -148,16 +381,23 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     } finally {
       setStreaming(false)
       abortRef.current = null
+      if (responseCompleted && voiceRepliesRef.current) {
+        speakReply(streamedAssistantText, replyLanguage)
+      }
     }
   }
 
   function closeAssistant() {
     abortRef.current?.abort()
+    stopListening(false)
+    stopSpeechOutput()
     setOpen(false)
   }
 
   function clearConversation() {
     abortRef.current?.abort()
+    stopListening(false)
+    stopSpeechOutput()
     setMessages([])
     setStreaming(false)
   }
@@ -184,7 +424,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           role="dialog"
         >
           <header className="relative flex h-36 shrink-0 items-end overflow-hidden border-b border-primary/20 px-4 pb-4 pt-3">
-            <div aria-label="A glowing blue genie in a futuristic control room" className="gini-artwork absolute inset-0" role="img" />
+            <div aria-label="A cinematic 3D blue genie in a futuristic observatory" className="gini-artwork absolute inset-0" role="img" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/55 to-transparent" />
             <div className="relative z-10 flex w-full items-end gap-3">
               <div className="flex min-w-0 flex-1 items-end gap-3">
@@ -231,9 +471,9 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-2">
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Languages aria-hidden="true" />
-              Reply language
+              Voice &amp; reply language
             </span>
-            <label className="sr-only" htmlFor="gini-language">Choose Gini reply language</label>
+            <label className="sr-only" htmlFor="gini-language">Choose Gini voice and reply language</label>
             <select
               className="rounded-lg border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               id="gini-language"
@@ -241,9 +481,26 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               value={language}
             >
               <option value="auto">Auto detect</option>
-              <option value="en">English</option>
-              <option value="hi">हिन्दी</option>
+              {GINI_LANGUAGE_OPTIONS.map(option => (
+                <option key={option.code} value={option.code}>{option.label}</option>
+              ))}
             </select>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-2">
+            <Button
+              aria-pressed={voiceReplies}
+              onClick={toggleVoiceReplies}
+              size="sm"
+              title={voiceReplies ? 'Turn off Gini voice replies' : 'Turn on Gini voice replies'}
+              type="button"
+              variant={voiceReplies ? 'secondary' : 'outline'}
+            >
+              {voiceReplies
+                ? <Volume2 aria-hidden="true" data-icon="inline-start" />
+                : <VolumeX aria-hidden="true" data-icon="inline-start" />}
+              Voice replies {voiceReplies ? 'on' : 'off'}
+            </Button>
+            <span className="text-sm text-muted-foreground">Voice input support varies by browser and language</span>
           </div>
 
           <MessageScrollerProvider autoScroll>
@@ -260,7 +517,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                           <MessageContent>
                             <Bubble variant="secondary">
                               <BubbleContent>
-                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
+                                <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about any dashboard feature. Answers are generated live—not canned FAQs.</p>
                               </BubbleContent>
                             </Bubble>
@@ -300,7 +557,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                           <MessageContent>
                             <Bubble align={message.role === 'user' ? 'end' : 'start'} variant={message.role === 'user' ? 'tinted' : 'secondary'}>
                               <BubbleContent>
-                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                                <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
                               </BubbleContent>
                             </Bubble>
                           </MessageContent>
@@ -331,6 +588,13 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           </MessageScrollerProvider>
 
           <footer className="shrink-0 border-t border-border bg-card/80 px-3 py-3 backdrop-blur-xl">
+            {(speechNotice || listening || speaking) && (
+              <p aria-live="polite" className="mb-2 px-1 text-sm leading-relaxed text-muted-foreground" role="status">
+                {speechNotice || (listening
+                  ? 'Listening. Speak your question; Gini will send it when you finish.'
+                  : 'Gini is speaking. Turn off voice replies to stop playback.')}
+              </p>
+            )}
             <form
               className="flex items-end gap-2"
               onSubmit={event => {
@@ -353,6 +617,18 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 rows={1}
                 value={input}
               />
+              <Button
+                aria-label={listening ? 'Stop listening and send recognized question' : 'Ask Gini by voice'}
+                aria-pressed={listening}
+                className="size-11 shrink-0 rounded-xl"
+                disabled={streaming}
+                onClick={() => listening ? stopListening(true) : startListening()}
+                title={listening ? 'Finish voice question' : 'Ask Gini by voice'}
+                type="button"
+                variant={listening ? 'secondary' : 'outline'}
+              >
+                {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+              </Button>
               {streaming ? (
                 <Button
                   aria-label="Stop Gini response"
@@ -390,7 +666,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         <Button
           aria-expanded={open}
           aria-label={open ? 'Close Gini trading guide' : 'Open Gini trading guide'}
-          className="gini-launcher relative size-16 rounded-full border border-primary/50 bg-background p-0 text-primary-foreground shadow-xl shadow-primary/25 hover:scale-105"
+          className="gini-launcher relative size-16 rounded-full border border-primary/50 bg-background p-0 text-primary-foreground shadow-xl shadow-primary/25"
           onClick={() => open ? closeAssistant() : setOpen(true)}
           type="button"
         >

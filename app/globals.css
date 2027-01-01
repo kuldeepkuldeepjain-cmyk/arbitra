@@ -456,3 +456,67 @@ body:has([data-trader-dashboard]) ::selection,
     display: none;
   }
 }
+
+.gini-panel-enter {
+  transform-origin: bottom right;
+  animation: gini-panel-arrive 360ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+.gini-artwork {
+  background-image:
+    linear-gradient(0deg, color-mix(in srgb, var(--background) 28%, transparent), transparent 62%),
+    linear-gradient(90deg, color-mix(in srgb, var(--background) 46%, transparent), transparent 84%),
+    url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1798822755609-w0mEiAz1fzwGKcMgDZK9Yw7yWMJpX7.png');
+  background-position: center, center, 65% 39%;
+  background-size: 100% 100%, 100% 100%, cover;
+  animation: gini-scene-drift 20s ease-in-out infinite alternate;
+}
+
+.gini-launcher-art {
+  background-image: url('https://hebbkx1anhila5yf.public.blob.vercel-storage.com/1798822755609-w0mEiAz1fzwGKcMgDZK9Yw7yWMJpX7.png');
+  background-position: 52% 18%;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.gini-launcher {
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.gini-launcher > svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--background) 85%, transparent));
+}
+
+.gini-online-indicator {
+  animation: gini-status-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes gini-panel-arrive {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes gini-scene-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes gini-status-glow {
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gini-panel-enter,
+  .gini-artwork,
+  .gini-online-indicator {
+    animation: none;
+  }
+
+  .gini-launcher {
+    transition: none;
+  }
+}

@@ -436,6 +436,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               <div className="flex min-w-0 flex-1 items-end gap-3">
                 <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/45 bg-background/50 text-primary shadow-lg shadow-primary/20 backdrop-blur-md">
                   <Sparkles aria-hidden="true" />
+                  <Sparkles aria-hidden="true" className="gini-magic-spark absolute -right-2 -top-2 size-4" />
                   <span className="gini-online-indicator absolute -right-1 -top-1 size-3 rounded-full border-2 border-background bg-primary" />
                 </div>
                 <div className="min-w-0 pb-0.5">
@@ -531,11 +532,11 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                         </Message>
                       </MessageScrollerItem>
                       <MessageScrollerItem messageId="gini-suggestions">
-                        <div className="flex flex-col gap-2 pl-10">
-                          <p className="text-sm font-semibold text-muted-foreground">Try asking Gini</p>
+                        <div className="grid grid-cols-2 gap-2 pl-10">
+                          <p className="col-span-2 text-sm font-semibold text-muted-foreground">Start with a quick question</p>
                           {QUICK_PROMPTS.map(item => (
                             <Button
-                              className="h-auto w-full justify-start whitespace-normal rounded-xl border-border bg-card px-3 py-2.5 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5"
+                              className="h-auto min-h-12 w-full justify-start whitespace-normal rounded-xl border-border bg-card px-2.5 py-2 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5"
                               key={item.label}
                               onClick={() => void sendMessage(item.prompt)}
                               type="button"

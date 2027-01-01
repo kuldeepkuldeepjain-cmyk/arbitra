@@ -195,7 +195,7 @@ export function AiTechnicalAnalysisWorkspace({
       </section>
 
       <section aria-labelledby="ai-brief-title" className="rounded-xl border border-primary/25 bg-card p-4 sm:p-5">
-        <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Sparkles className="size-4" aria-hidden="true" /></span>
             <div className="min-w-0">
@@ -213,7 +213,7 @@ export function AiTechnicalAnalysisWorkspace({
         </div>
 
         {report ? (
-          <div className="mt-4 grid gap-4 border-t border-border pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.72fr)] lg:gap-5" aria-live="polite">
+          <div className="mt-4 grid gap-4 border-t border-border pt-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.85fr)] xl:gap-6" aria-live="polite">
             <div className="flex min-w-0 flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${report.tradeSignal.direction === 'Long' ? 'border-primary/25 bg-primary/10 text-primary' : report.tradeSignal.direction === 'Short' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
@@ -222,7 +222,7 @@ export function AiTechnicalAnalysisWorkspace({
                 <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.source === 'ai' ? 'AI-generated' : 'Live-data fallback'}</span>
                 {report.confluence && <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.confluence.label} confluence · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}</span>}
               </div>
-              <p className="text-sm leading-relaxed text-foreground">{report.tradeSignal.reason}</p>
+              <p className="text-sm leading-relaxed text-foreground xl:text-base xl:leading-7">{report.tradeSignal.reason}</p>
               {report.warning && <p role="status" className="rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-2.5 text-xs leading-relaxed text-foreground">{report.warning}</p>}
             </div>
 
@@ -238,7 +238,7 @@ export function AiTechnicalAnalysisWorkspace({
                     ['Invalidation', report.tradeSignal.stopLoss],
                     ['Target 1', report.tradeSignal.targets[0]],
                   ].map(([label, value], index) => (
-                    <div key={label} className="flex items-center justify-between gap-4 py-2.5 first:pt-1 last:pb-1">
+                    <div key={label} className="flex items-center justify-between gap-4 py-2.5 first:pt-1 last:pb-1 xl:py-3">
                       <dt className="text-xs leading-relaxed text-muted-foreground">{label}</dt>
                       <dd className={`min-w-0 truncate text-right font-mono text-sm font-semibold tabular-nums ${index === 1 ? 'text-destructive' : 'text-foreground'}`}>{priceFormat(typeof value === 'number' ? value : null)}</dd>
                     </div>

@@ -8,6 +8,8 @@ import { getMarketOpportunities } from '@/app/actions/arbitrage'
 import { getActivationStatus } from '@/app/actions/referral'
 import { getDepositAddresses, submitFundRequest, getMyFundRequests } from '@/app/actions/deposits'
 import { getWalletSummary, getWalletBalanceFast } from '@/app/actions/wallet'
+import { getVerifiedPortfolioMetrics } from '@/app/actions/exchanges'
+import useSWR from 'swr'
 
 import { AlgoBotLogo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
@@ -21,7 +23,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import {
-  LogOut, Zap, Wallet, TrendingUp, RefreshCw, Search,
+  LogOut, Zap, Wallet, TrendingUp, RefreshCw, Search, CircleDollarSign,
   ChevronUp, ChevronDown, Filter, X,
   Clock, CheckCircle2, XCircle, PlusCircle, ArrowRightLeft,
   Activity, BarChart3, AlertTriangle, Shield, Link2, Gift, ArrowDownCircle, Gauge,
@@ -154,6 +156,11 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
   // Wallet balance for header
   const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const [walletBalanceVisible, setWalletBalanceVisible] = useState(true)
+  const { data: portfolioMetrics, isLoading: portfolioLoading, error: portfolioError } = useSWR(
+    ['verified-portfolio-metrics', user.id],
+    () => getVerifiedPortfolioMetrics(),
+    { refreshInterval: 60_000, revalidateOnFocus: true },
+  )
   const [activationStatus, setActivationStatus] = useState<Awaited<ReturnType<typeof getActivationStatus>> | null>(null)
   const hasActiveBotAccess = paperOnly || (activationStatus?.isActivated ?? isActivated)
   const activeTabLabel = TRADER_TAB_GROUPS.flatMap(group => group.tabs).find(tab => tab.key === activeTab)?.label ?? 'Workspace'
@@ -605,15 +612,40 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   </Button>
                 </div>
               </div>
-              <div className="grid grid-cols-1 border-t border-hero-line bg-hero-surface/80 sm:grid-cols-3">
-                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-b-0 sm:border-r sm:px-5">
+              <div className="grid grid-cols-1 border-t border-hero-line bg-hero-surface/80 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-r sm:px-5 xl:border-b-0">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><Wallet className="size-4 text-brand-primary" aria-hidden="true" /></span>
                   <div className="min-w-0"><p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1 truncate font-mono text-base font-semibold tabular-nums">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>
                   <button type="button" onClick={() => setWalletBalanceVisible(visible => !visible)} aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'} className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-md text-hero-muted hover:bg-hero-background hover:text-hero-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
                     {walletBalanceVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                   </button>
                 </div>
-                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-b-0 sm:border-r sm:px-5">
+                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-b-0 xl:border-r xl:px-5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><CircleDollarSign className="size-4 text-brand-primary" aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Verified exchange value</p>
+                    <p className="mt-1 truncate font-mono text-base font-semibold tabular-nums">
+                      {portfolioLoading ? 'Loading…' : portfolioMetrics?.totalValueUsdt == null ? '—' : walletBalanceVisible ? `USDT ${portfolioMetrics.totalValueUsdt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
+                    </p>
+                    <p className="mt-1 truncate text-[10px] text-hero-muted">
+                      {portfolioError
+                        ? 'Balance verification failed'
+                        : portfolioMetrics?.status === 'no_accounts'
+                          ? 'Connect an exchange account'
+                          : portfolioMetrics?.status === 'unavailable'
+                            ? 'Unavailable in paper mode'
+                            : portfolioMetrics?.status === 'failed'
+                              ? 'Could not verify connected accounts'
+                              : portfolioMetrics?.status === 'partial'
+                                ? `${portfolioMetrics.verifiedAccountCount}/${portfolioMetrics.accountCount} accounts · ${portfolioMetrics.unpricedAssetCount} unpriced · ${portfolioMetrics.failedAccountCount} failed`
+                              : portfolioMetrics?.status === 'verified'
+                                ? `${portfolioMetrics.verifiedAccountCount} account${portfolioMetrics.verifiedAccountCount === 1 ? '' : 's'} · ${portfolioMetrics.pricedAssetCount} assets marked`
+                                : 'Verifying connected balances'}
+                    </p>
+                  </div>
+                  {portfolioMetrics?.asOf && <span className="ml-auto shrink-0 text-[10px] text-hero-muted">{new Date(portfolioMetrics.asOf).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>}
+                </div>
+                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-r xl:border-b-0 xl:px-5">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><Bot className="size-4 text-brand-primary" aria-hidden="true" /></span>
                   <div className="min-w-0"><p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Bot access</p><p className="mt-1 truncate text-sm font-semibold">{hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}</p></div>
                   <button type="button" onClick={() => setActiveTab('activation')} className="ml-auto rounded-md px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Manage</button>

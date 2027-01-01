@@ -34,8 +34,8 @@ export function TraderOverviewSignals({
     .slice(0, 3)
 
   return (
-    <section aria-labelledby="overview-signals-title" className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-lg shadow-black/10">
-      <div className="flex flex-col gap-3 border-b border-border bg-secondary/30 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <section aria-labelledby="overview-signals-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-black/10">
+      <div className="flex flex-col gap-3 border-b border-border bg-secondary/30 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <TrendingUp aria-hidden="true" className="size-4" />

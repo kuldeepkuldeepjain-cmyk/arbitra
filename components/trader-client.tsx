@@ -33,6 +33,7 @@ import {
 import { ActivationFeeModal } from '@/components/activation-fee-modal'
 import { TraderActivationPage } from '@/components/trader-activation-page'
 import { TraderAiArbitrageModal } from '@/components/trader-ai-modal'
+import { GiniAssistant } from '@/components/gini-assistant'
 import { MarketTicker } from '@/components/market-ticker'
 import { TraderOverviewSignals } from '@/components/trader-overview-signals'
 import { formatPrice, formatVolume, timeAgo, CopyButton } from '@/lib/trader-utils'
@@ -347,6 +348,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         onClose={() => setShowAiModal(false)}
         opportunities={opportunities}
       />
+      <GiniAssistant activeSection={activeTabLabel} />
 
       {/* ── Header ─────────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 shadow-sm shadow-black/10 backdrop-blur-xl">

@@ -309,32 +309,68 @@ For current market prices, trends, or indicators, call a provided market-data to
     }),
   }
 
-  try {
-    const result = streamText({
-      model: gateway('anthropic/claude-opus-5.6'),
-      system,
-      messages,
-      tools,
-      stopWhen: stepCountIs(3),
-      abortSignal: request.signal,
-      maxOutputTokens: 1200,
-      onError: ({ error }) => {
-        const details = error as { statusCode?: unknown }
-        console.error('[gini] AI response stream failed', {
-          name: error instanceof Error ? error.name : 'UnknownError',
-          statusCode: typeof details.statusCode === 'number' ? details.statusCode : undefined,
-        })
-      },
-    })
+  const modelAttempts = [
+    { id: 'openai/gpt-6.3-astra', model: gateway('openai/gpt-6.3-astra') },
+    { id: 'anthropic/claude-opus-5.6', model: gateway('anthropic/claude-opus-5.6') },
+  ]
+  const textStream = new ReadableStream<string>({
+    async start(controller) {
+      for (const attempt of modelAttempts) {
+        if (request.signal.aborted) {
+          controller.error(new Error('Request was cancelled'))
+          return
+        }
 
-    return createTextStreamResponse({
-      stream: result.textStream,
-      headers: {
-        'Cache-Control': 'no-cache, no-transform',
-        'X-Accel-Buffering': 'no',
-      },
-    })
-  } catch {
-    return jsonError('Gini is temporarily unavailable. Please try again shortly.', 503)
-  }
+        let sentText = false
+        try {
+          const result = streamText({
+            model: attempt.model,
+            system,
+            messages,
+            tools,
+            stopWhen: stepCountIs(3),
+            abortSignal: request.signal,
+            maxOutputTokens: 2048,
+          })
+
+          for await (const text of result.textStream) {
+            if (text) {
+              sentText = true
+              controller.enqueue(text)
+            }
+          }
+
+          if (sentText) {
+            controller.close()
+            return
+          }
+
+          console.error('[gini] Model returned an empty response', { model: attempt.id })
+        } catch (error) {
+          const details = error as { statusCode?: unknown; code?: unknown }
+          console.error('[gini] Model response failed', {
+            model: attempt.id,
+            name: error instanceof Error ? error.name : 'UnknownError',
+            statusCode: typeof details.statusCode === 'number' ? details.statusCode : undefined,
+            code: typeof details.code === 'string' ? details.code : undefined,
+          })
+
+          if (sentText || request.signal.aborted) {
+            controller.error(error)
+            return
+          }
+        }
+      }
+
+      controller.error(new Error('All Gini model attempts failed'))
+    },
+  })
+
+  return createTextStreamResponse({
+    stream: textStream,
+    headers: {
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
+    },
+  })
 }

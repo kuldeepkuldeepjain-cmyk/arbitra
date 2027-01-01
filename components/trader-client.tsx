@@ -544,7 +544,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
           <main className="min-w-0 flex-1 px-3 py-4 sm:px-5 sm:py-6 md:px-6 lg:py-8">
         {activeTab === 'overview' && (
-          <div className="flex flex-col gap-5 sm:gap-6">
+          <div className="flex flex-col gap-4 sm:gap-6">
             <section aria-labelledby="trader-welcome-title" className="relative overflow-hidden rounded-3xl border border-primary/20 bg-hero-background text-hero-foreground shadow-xl shadow-black/20">
               <div className="relative flex flex-col gap-4 p-4 sm:gap-7 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-9">
                 <div className="max-w-2xl">
@@ -563,8 +563,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
                   </div>
                 </div>
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
-                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 sm:w-auto">
+                <div className="flex w-full flex-col gap-2 min-[420px]:grid min-[420px]:grid-cols-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
+                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 min-[420px]:col-span-2 sm:w-auto">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
                   <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
@@ -598,7 +598,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
             <MarketTicker variant="overview" />
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
                 <TraderOverviewSignals
                   opportunities={opportunities}

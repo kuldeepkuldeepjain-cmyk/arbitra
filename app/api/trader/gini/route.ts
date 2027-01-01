@@ -310,6 +310,7 @@ For current market prices, trends, or indicators, call a provided market-data to
   }
 
   const modelAttempts = [
+    { id: 'reflection/beam-contributor', model: gateway('reflection/beam-contributor') },
     { id: 'openai/gpt-6.3-astra', model: gateway('openai/gpt-6.3-astra') },
     { id: 'anthropic/claude-opus-5.6', model: gateway('anthropic/claude-opus-5.6') },
   ]

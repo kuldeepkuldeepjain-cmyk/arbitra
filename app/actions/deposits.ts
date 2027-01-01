@@ -5,6 +5,7 @@ import { depositAddresses, fundRequests, walletTransactions, user } from '@/lib/
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { and, eq, desc } from 'drizzle-orm'
+import { readAvailableBalance } from '@/lib/wallet-ledger'
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
 
@@ -105,10 +106,6 @@ export async function submitFundRequest(
     })
     .returning()
 
-  // Invalidate cached balance — new deposit request submitted
-  const { invalidateBalanceCache } = await import('@/app/actions/wallet')
-  invalidateBalanceCache(session.user.id)
-
   return row
 }
 
@@ -137,9 +134,6 @@ export async function submitFundRequestQuick(
       status: 'pending',
     })
     .returning()
-
-  const { invalidateBalanceCache } = await import('@/app/actions/wallet')
-  invalidateBalanceCache(session.user.id)
 
   return row
 }
@@ -184,39 +178,40 @@ export async function reviewFundRequest(
   note?: string
 ) {
   const session = await requireAdmin()
-  const [row] = await db
-    .update(fundRequests)
-    .set({
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid fund request')
+  if (status !== 'confirmed' && status !== 'rejected') throw new Error('Invalid review status')
+
+  return db.transaction(async (tx) => {
+    const [fundRequest] = await tx.select().from(fundRequests)
+      .where(eq(fundRequests.id, id)).for('update').limit(1)
+    if (!fundRequest) throw new Error('Fund request not found')
+    if (fundRequest.status !== 'pending') throw new Error('Fund request has already been reviewed')
+
+    await tx.select({ id: user.id }).from(user)
+      .where(eq(user.id, fundRequest.userId)).for('update').limit(1)
+    const [updated] = await tx.update(fundRequests).set({
       status,
       note: note?.trim() || null,
       reviewedBy: session.user.id,
       reviewedAt: new Date(),
       updatedAt: new Date(),
-    })
-    .where(eq(fundRequests.id, id))
-    .returning()
+    }).where(and(eq(fundRequests.id, id), eq(fundRequests.status, 'pending'))).returning()
+    if (!updated) throw new Error('Fund request is no longer pending')
 
-  if (status === 'confirmed' && row?.userId) {
-    const existingLedgerEntry = await db.select({ id: walletTransactions.id })
-      .from(walletTransactions)
-      .where(and(eq(walletTransactions.userId, row.userId), eq(walletTransactions.refId, String(row.id)), eq(walletTransactions.refTable, 'fund_requests')))
-      .limit(1)
-
-    if (!existingLedgerEntry.length) {
-      await db.insert(walletTransactions).values({
-        userId: row.userId,
+    if (status === 'confirmed') {
+      const balanceAfter = await readAvailableBalance(tx, fundRequest.userId)
+      await tx.insert(walletTransactions).values({
+        userId: fundRequest.userId,
         type: 'deposit',
-        amount: String(row.amount),
-        balanceAfter: '0',
-        refId: String(row.id),
+        amount: String(fundRequest.amount),
+        balanceAfter: balanceAfter.toFixed(2),
+        refId: String(fundRequest.id),
         refTable: 'fund_requests',
-        description: `Confirmed ${row.network} deposit`,
+        description: `Confirmed ${fundRequest.network} deposit`,
         status: 'completed',
       })
     }
-    const { invalidateBalanceCache } = await import('@/app/actions/wallet')
-    invalidateBalanceCache(row.userId)
-  }
 
-  return row
+    return updated
+  })
 }

@@ -5,23 +5,7 @@ import { walletTransactions, walletBalances, withdrawals, fundRequests, user, re
 import { eq, desc, sum, sql, and, gte } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
-
-// ─── 30-second server-side balance cache ──────────────────────────────────────
-// Prevents repeated DB hits when the trader navigates between tabs quickly.
-const _balanceCache = new Map<string, { value: number; expiresAt: number }>()
-const CACHE_TTL_MS = 30_000
-
-function getCachedBalance(userId: string): number | null {
-  const entry = _balanceCache.get(userId)
-  if (!entry || Date.now() > entry.expiresAt) { _balanceCache.delete(userId); return null }
-  return entry.value
-}
-function setCachedBalance(userId: string, value: number) {
-  _balanceCache.set(userId, { value, expiresAt: Date.now() + CACHE_TTL_MS })
-}
-export async function invalidateBalanceCache(userId: string) {
-  _balanceCache.delete(userId)
-}
+import { readAvailableBalance } from '@/lib/wallet-ledger'
 
 async function persistWalletSnapshot(userId: string, values: {
   available?: number
@@ -59,42 +43,10 @@ async function requireAdmin() {
   return session
 }
 
-// Compute a user's live wallet balance — all queries run in parallel, result cached 30s
-export async function computeWalletBalance(userId: string): Promise<number> {
-  const cached = getCachedBalance(userId)
-  if (cached !== null) return cached
-
-  const results = await Promise.all([
-    db.select({ total: sum(fundRequests.amount) }).from(fundRequests)
-      .where(and(eq(fundRequests.userId, userId), eq(fundRequests.status, 'confirmed'))),
-    db.select({ total: sum(autoTradeLogs.dailyNet) }).from(autoTradeLogs)
-      .where(eq(autoTradeLogs.userId, userId)),
-    db.select({ total: sum(referralCommissions.amount) }).from(referralCommissions)
-      .where(sql`"userId" = ${userId} AND status IN ('pending','paid')`),
-    db.select({ total: sum(withdrawals.amount) }).from(withdrawals)
-      .where(sql`"userId" = ${userId} AND status = 'approved'`),
-    db.select({ total: sum(withdrawals.amount) }).from(withdrawals)
-      .where(sql`"userId" = ${userId} AND status = 'pending'`),
-    db.select({ isActivated: user.isActivated }).from(user).where(eq(user.id, userId)).limit(1),
-    db.select({ total: sum(walletTransactions.amount) }).from(walletTransactions)
-      .where(sql`"userId" = ${userId} AND type = 'auto_trade_principal' AND status = 'completed'`),
-  ])
-
-  const [depRes, profitRes, commRes, withRes, pendingWithRes, userRow, shiftRes] = results
-
-  const deposits      = parseFloat(String(depRes[0]?.total        ?? '0')) || 0
-  const profits       = parseFloat(String(profitRes[0]?.total     ?? '0')) || 0
-  const commissions   = parseFloat(String(commRes[0]?.total       ?? '0')) || 0
-  const withdrawn     = parseFloat(String(withRes[0]?.total       ?? '0')) || 0
-  const pendingWith   = parseFloat(String(pendingWithRes[0]?.total ?? '0')) || 0
-  const activationDebit = userRow[0]?.isActivated ? 100 : 0
-  const autoTradeShifted = Math.abs(parseFloat(String(shiftRes[0]?.total ?? '0')) || 0)
-
-  const available = deposits + profits + commissions - withdrawn - pendingWith - activationDebit - autoTradeShifted
-  const result = Math.max(0, parseFloat(available.toFixed(2)))
-  setCachedBalance(userId, result)
-  await persistWalletSnapshot(userId, { available: result })
-  return result
+async function computeWalletBalance(userId: string): Promise<number> {
+  const available = await readAvailableBalance(db, userId)
+  await persistWalletSnapshot(userId, { available })
+  return available
 }
 
 // ─── Trader: get FAST wallet balance only ────────────────────────────────────
@@ -229,6 +181,40 @@ export async function checkWithdrawalAvailable() {
   }
 }
 
+function validateWithdrawalInput(
+  amount: number,
+  network: string,
+  walletAddress: string,
+  txHash?: string,
+) {
+  if (!Number.isFinite(amount) || amount < 100 || amount > 1_000_000 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+    throw new Error('Withdrawal amount must be between $100 and $1,000,000 with at most two decimal places')
+  }
+  if (!['TRC20', 'BEP20', 'ERC20'].includes(network)) throw new Error('Unsupported withdrawal network')
+  if (typeof walletAddress !== 'string' || walletAddress.trim().length < 20 || walletAddress.length > 512) {
+    throw new Error('Invalid wallet address')
+  }
+  if (txHash !== undefined && (!txHash.trim() || txHash.length > 256)) {
+    throw new Error('Transaction Hash ID is required')
+  }
+}
+
+async function ensureWeeklyWithdrawalAvailable(query: Pick<typeof db, 'select'>, userId: string) {
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  const [recentWithdrawal] = await query
+    .select({ createdAt: withdrawals.createdAt })
+    .from(withdrawals)
+    .where(and(
+      eq(withdrawals.userId, userId),
+      sql`status IN ('pending', 'approved')`,
+      gte(withdrawals.createdAt, sevenDaysAgo),
+    ))
+    .orderBy(desc(withdrawals.createdAt))
+    .limit(1)
+
+  if (recentWithdrawal) throw new Error('Withdrawals are weekly. A recent withdrawal is already pending or approved.')
+}
+
 export async function requestWithdrawal(
   amount: number,
   network: 'TRC20' | 'BEP20' | 'ERC20',
@@ -237,32 +223,24 @@ export async function requestWithdrawal(
 ) {
   const session = await getSession()
   const userId = session.user.id
+  validateWithdrawalInput(amount, network, walletAddress, txHash)
 
-  if (amount < 100) throw new Error('Minimum withdrawal is $100')
-  if (!walletAddress.trim()) throw new Error('Wallet address is required')
-  if (!txHash.trim()) throw new Error('Transaction Hash ID is required')
+  return db.transaction(async (tx) => {
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('update').limit(1)
+    const available = await readAvailableBalance(tx, userId)
+    if (amount > available) throw new Error(`Insufficient balance. Available: USDT ${available.toFixed(2)}`)
+    await ensureWeeklyWithdrawalAvailable(tx, userId)
 
-  // Check available balance
-  const available = await computeWalletBalance(userId)
-  if (amount > available) throw new Error(`Insufficient balance. Available: USDT ${available.toFixed(2)}`)
-
-  // Check withdrawal availability
-  const withdrawalCheck = await checkWithdrawalAvailable()
-  if (!withdrawalCheck.available) throw new Error(withdrawalCheck.message)
-
-  const [row] = await db.insert(withdrawals).values({
-    userId,
-    amount: String(amount),
-    network,
-    walletAddress: walletAddress.trim(),
-    txHash: txHash.trim(),
-    status: 'pending',
-  }).returning()
-
-  // Invalidate cached balance — pending withdrawal affects available balance
-  invalidateBalanceCache(userId)
-
-  return row
+    const [row] = await tx.insert(withdrawals).values({
+      userId,
+      amount: amount.toFixed(2),
+      network,
+      walletAddress: walletAddress.trim(),
+      txHash: txHash.trim(),
+      status: 'pending',
+    }).returning()
+    return row
+  })
 }
 
 // ─── Fast withdrawal (streamlined for quick submission) ──────────────────────
@@ -274,38 +252,41 @@ export async function requestWithdrawalQuick(
 ) {
   const session = await getSession()
   const userId = session.user.id
+  validateWithdrawalInput(amount, network, walletAddress)
 
-  if (amount < 100 || amount > 1_000_000) throw new Error('Invalid amount')
-  if (!walletAddress?.trim() || walletAddress.length < 20) throw new Error('Invalid address')
+  return db.transaction(async (tx) => {
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('update').limit(1)
+    const available = await readAvailableBalance(tx, userId)
+    if (amount > available) throw new Error('Insufficient balance')
+    await ensureWeeklyWithdrawalAvailable(tx, userId)
 
-  const available = await computeWalletBalance(userId)
-  if (amount > available) throw new Error('Insufficient balance')
-
-  const withdrawalCheck = await checkWithdrawalAvailable()
-  if (!withdrawalCheck.available) throw new Error('Withdrawal not available this week')
-
-  const [row] = await db.insert(withdrawals).values({
-    userId,
-    amount: String(amount),
-    network,
-    walletAddress: walletAddress.trim(),
-    txHash: '', // Skip txHash for quick flow
-    status: 'pending',
-  }).returning()
-
-  invalidateBalanceCache(userId)
-  return row
+    const [row] = await tx.insert(withdrawals).values({
+      userId,
+      amount: amount.toFixed(2),
+      network,
+      walletAddress: walletAddress.trim(),
+      txHash: '',
+      status: 'pending',
+    }).returning()
+    return row
+  })
 }
 
 // ─── Trader: cancel pending withdrawal ────────────────────────────────────────
 
 export async function cancelWithdrawal(withdrawalId: number) {
   const session = await getSession()
-  const [row] = await db.select().from(withdrawals).where(eq(withdrawals.id, withdrawalId)).limit(1)
-  if (!row) throw new Error('Not found')
-  if (row.userId !== session.user.id) throw new Error('Forbidden')
-  if (row.status !== 'pending') throw new Error('Cannot cancel a processed withdrawal')
-  await db.update(withdrawals).set({ status: 'cancelled', updatedAt: new Date() }).where(eq(withdrawals.id, withdrawalId))
+  if (!Number.isSafeInteger(withdrawalId) || withdrawalId <= 0) throw new Error('Invalid withdrawal')
+
+  const [cancelled] = await db.update(withdrawals)
+    .set({ status: 'cancelled', updatedAt: new Date() })
+    .where(and(
+      eq(withdrawals.id, withdrawalId),
+      eq(withdrawals.userId, session.user.id),
+      eq(withdrawals.status, 'pending'),
+    ))
+    .returning({ id: withdrawals.id })
+  if (!cancelled) throw new Error('Withdrawal is not pending or does not belong to this account')
   return { success: true }
 }
 
@@ -398,47 +379,42 @@ export async function reviewWithdrawal(
   note?: string,
 ) {
   const session = await requireAdmin()
+  if (!Number.isSafeInteger(withdrawalId) || withdrawalId <= 0) throw new Error('Invalid withdrawal')
+  if (action !== 'approved' && action !== 'rejected') throw new Error('Invalid review action')
 
-  const [row] = await db.select().from(withdrawals).where(eq(withdrawals.id, withdrawalId)).limit(1)
-  if (!row) throw new Error('Not found')
-  if (row.status !== 'pending') throw new Error('Already reviewed')
-
-  if (action === 'approved') {
-    // Verify balance is still sufficient
-    const available = await computeWalletBalance(row.userId)
-    const amount = parseFloat(String(row.amount))
-    if (amount > available + amount) throw new Error('User has insufficient balance') // available already excludes pending
-  }
-
-  await db.update(withdrawals).set({
-    status: action,
-    reviewedBy: session.user.id,
-    reviewedAt: new Date(),
-    txHash: txHash?.trim() ?? undefined,
-    note: note?.trim() ?? undefined,
-    updatedAt: new Date(),
-  }).where(eq(withdrawals.id, withdrawalId))
-
-  if (action === 'approved') {
-    const existingLedgerEntry = await db.select({ id: walletTransactions.id })
-      .from(walletTransactions)
-      .where(and(eq(walletTransactions.userId, row.userId), eq(walletTransactions.refId, String(row.id)), eq(walletTransactions.refTable, 'withdrawals')))
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(withdrawals)
+      .where(eq(withdrawals.id, withdrawalId))
+      .for('update')
       .limit(1)
+    if (!row) throw new Error('Not found')
+    if (row.status !== 'pending') throw new Error('Already reviewed')
 
-    if (!existingLedgerEntry.length) {
-      await db.insert(walletTransactions).values({
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, row.userId)).for('update').limit(1)
+    const [updated] = await tx.update(withdrawals).set({
+      status: action,
+      reviewedBy: session.user.id,
+      reviewedAt: new Date(),
+      txHash: txHash?.trim() ?? undefined,
+      note: note?.trim() ?? undefined,
+      updatedAt: new Date(),
+    }).where(and(eq(withdrawals.id, withdrawalId), eq(withdrawals.status, 'pending'))).returning({ id: withdrawals.id })
+    if (!updated) throw new Error('Withdrawal is no longer pending')
+
+    if (action === 'approved') {
+      const balanceAfter = await readAvailableBalance(tx, row.userId)
+      await tx.insert(walletTransactions).values({
         userId: row.userId,
         type: 'withdrawal',
         amount: String(-Math.abs(Number(row.amount))),
-        balanceAfter: '0',
+        balanceAfter: balanceAfter.toFixed(2),
         refId: String(row.id),
         refTable: 'withdrawals',
         description: `Approved ${row.network} withdrawal`,
         status: 'completed',
       })
     }
-  }
+  })
 
-  invalidateBalanceCache(row.userId)
   return { success: true }
 }

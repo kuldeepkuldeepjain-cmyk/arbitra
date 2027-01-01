@@ -1,7 +1,7 @@
 'use server'
 
-import { db, pool } from '@/lib/db'
-import { user, activationFees, referralCommissions, referralIncomeCommissions, depositAddresses as depositAddressesTable } from '@/lib/db/schema'
+import { db } from '@/lib/db'
+import { user, activationFees, referralCommissions, depositAddresses as depositAddressesTable } from '@/lib/db/schema'
 import { eq, desc, and, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
@@ -11,64 +11,6 @@ import { getActivationExpiryDate, getActivationMonths, isActivationCurrentlyActi
 const LEVEL_COMMISSIONS: Record<number, number> = { 1: 30, 2: 10, 3: 5 }
 const ACTIVATION_FEE = 100
 
-// Income commission rates (% of bot/auto-trade profit)
-const INCOME_COMMISSION_RATES: Record<number, number> = { 1: 0.50, 2: 0.25, 3: 0.20 }
-
-/**
- * Called whenever a bot or auto-trade cycle generates profit.
- * Walks up 3 referral levels and credits each referrer their % of income.
- *
- * @param earnerUserId  - the trader who generated the income
- * @param incomeAmount  - gross profit amount in USD
- * @param sourceType    - 'bot' | 'auto_trade'
- * @param refId         - optional ID of the source record
- */
-export async function creditIncomeCommission(
-  earnerUserId: string,
-  incomeAmount: number,
-  sourceType: 'bot' | 'auto_trade',
-  refId?: string,
-) {
-  if (incomeAmount <= 0) return
-
-  // Walk the referral chain: fetch all 3 levels in one query using a CTE
-  const chainRows = await db.execute(sql`
-    WITH RECURSIVE chain AS (
-      SELECT id, "referredBy", 1 AS level
-      FROM "user" WHERE id = ${earnerUserId}
-      UNION ALL
-      SELECT u.id, u."referredBy", c.level + 1
-      FROM "user" u JOIN chain c ON u.id = c."referredBy"
-      WHERE c.level < 3
-    )
-    SELECT u.id, u."isActivated", chain.level
-    FROM chain
-    JOIN "user" u ON u.id = chain."referredBy"
-    WHERE chain."referredBy" IS NOT NULL
-    ORDER BY chain.level
-  `)
-  const rows = (chainRows as { rows?: unknown[] }).rows ?? (chainRows as unknown as unknown[])
-
-  // Insert all commissions in parallel
-  await Promise.all(rows.map((row) => {
-    const r = row as Record<string, unknown>
-    const referrerId = r.id as string
-    const isActivated = r.isActivated as boolean
-    const level = r.level as number
-    if (!isActivated) return Promise.resolve()
-    const pct = INCOME_COMMISSION_RATES[level]
-    if (!pct) return Promise.resolve()
-    const commissionAmount = (incomeAmount * pct) / 100
-    return db.execute(
-      sql`INSERT INTO referral_income_commissions
-            ("userId", "fromUserId", level, source_type, income_amount, commission_pct, amount, ref_id, status)
-          VALUES
-            (${referrerId}, ${earnerUserId}, ${level}, ${sourceType},
-             ${incomeAmount.toFixed(8)}, ${pct.toFixed(4)}, ${commissionAmount.toFixed(8)},
-             ${refId ?? null}, 'paid')`
-    )
-  }))
-}
 
 // Generate a unique 8-char alphanumeric referral code
 function generateCode(): string {

@@ -409,7 +409,9 @@ export const autoTradeLogs = pgTable('auto_trade_logs', {
   runningTotal: decimal('running_total', { precision: 18, scale: 8 }).notNull(),
   status: text('status').notNull().default('completed'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
-})
+}, (table) => [
+  uniqueIndex('auto_trade_logs_plan_trade_date_unique').on(table.planId, table.tradeDate),
+])
 
 // --- Arbitrage Exchange API Keys (admin-managed) ---
 

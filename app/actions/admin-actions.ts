@@ -37,7 +37,6 @@ export {
 } from '@/app/actions/auto-trade'
 
 export {
-  creditIncomeCommission,
   ensureReferralCode,
   getMyReferralCode,
   getMyReferralData,
@@ -50,8 +49,6 @@ export {
 } from '@/app/actions/referral'
 
 export {
-  invalidateBalanceCache,
-  computeWalletBalance,
   getWalletBalanceFast,
   getWalletSummary,
   checkWithdrawalAvailable,

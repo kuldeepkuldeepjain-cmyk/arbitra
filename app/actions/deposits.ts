@@ -4,10 +4,26 @@ import { db } from '@/lib/db'
 import { depositAddresses, fundRequests, walletTransactions, user } from '@/lib/db/schema'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
-import { and, eq, desc } from 'drizzle-orm'
+import { and, eq, desc, ne, sql } from 'drizzle-orm'
 import { readAvailableBalance } from '@/lib/wallet-ledger'
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
+const SUPPORTED_DEPOSIT_NETWORKS: Network[] = ['TRC20', 'BEP20', 'ERC20']
+
+function normalizeDepositTxHash(network: Network, value: unknown) {
+  if (!SUPPORTED_DEPOSIT_NETWORKS.includes(network)) throw new Error('Unsupported deposit network')
+  if (typeof value !== 'string') throw new Error('Transaction hash is required')
+
+  const normalized = value.trim().replace(/^0x/i, '').toLowerCase()
+  if (!/^[a-f0-9]{64}$/.test(normalized)) throw new Error('Enter a valid 64-character transaction hash')
+  return normalized
+}
+
+function validateDepositAmount(amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+    throw new Error('Deposit amount must be between $0.01 and $1,000,000 with at most two decimal places')
+  }
+}
 
 async function getSession() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -91,8 +107,8 @@ export async function submitFundRequest(
   const u = session.user as unknown as { role?: string }
   if (u.role !== 'trader' && u.role !== 'protrader') throw new Error('Trader access required')
 
-  if (amount <= 0) throw new Error('Amount must be greater than 0')
-  if (!txHash?.trim()) throw new Error('Transaction hash is required')
+  validateDepositAmount(amount)
+  const normalizedTxHash = normalizeDepositTxHash(network, txHash)
 
   const [row] = await db
     .insert(fundRequests)
@@ -100,7 +116,7 @@ export async function submitFundRequest(
       userId: session.user.id,
       network,
       amount: amount.toString(),
-      txHash: txHash.trim(),
+      txHash: normalizedTxHash,
       screenshotUrl: screenshotUrl?.trim() ?? '',
       status: 'pending',
     })
@@ -120,8 +136,8 @@ export async function submitFundRequestQuick(
   const u = session.user as unknown as { role?: string }
   if (u.role !== 'trader' && u.role !== 'protrader') throw new Error('Trader access required')
 
-  if (amount <= 0 || amount > 1_000_000) throw new Error('Invalid amount')
-  if (!txHash?.trim() || txHash.length < 10) throw new Error('Invalid tx hash')
+  validateDepositAmount(amount)
+  const normalizedTxHash = normalizeDepositTxHash(network, txHash)
 
   const [row] = await db
     .insert(fundRequests)
@@ -129,7 +145,7 @@ export async function submitFundRequestQuick(
       userId: session.user.id,
       network,
       amount: amount.toString(),
-      txHash: txHash.trim(),
+      txHash: normalizedTxHash,
       screenshotUrl: '',
       status: 'pending',
     })
@@ -186,6 +202,20 @@ export async function reviewFundRequest(
       .where(eq(fundRequests.id, id)).for('update').limit(1)
     if (!fundRequest) throw new Error('Fund request not found')
     if (fundRequest.status !== 'pending') throw new Error('Fund request has already been reviewed')
+
+    if (status === 'confirmed') {
+      const normalizedNetwork = fundRequest.network.trim().toLowerCase()
+      const normalizedTxHash = normalizeDepositTxHash(fundRequest.network as Network, fundRequest.txHash)
+      const [duplicate] = await tx.select({ id: fundRequests.id }).from(fundRequests)
+        .where(and(
+          sql`lower(btrim(${fundRequests.network})) = ${normalizedNetwork}`,
+          sql`regexp_replace(lower(btrim(${fundRequests.txHash})), '^0x', '') = ${normalizedTxHash}`,
+          eq(fundRequests.status, 'confirmed'),
+          ne(fundRequests.id, id),
+        ))
+        .limit(1)
+      if (duplicate) throw new Error('This transaction hash has already been credited')
+    }
 
     await tx.select({ id: user.id }).from(user)
       .where(eq(user.id, fundRequest.userId)).for('update').limit(1)

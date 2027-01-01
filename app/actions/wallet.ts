@@ -1,7 +1,7 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { walletTransactions, walletBalances, withdrawals, fundRequests, user, referralCommissions, autoTradeLogs } from '@/lib/db/schema'
+import { walletTransactions, walletBalances, withdrawals, fundRequests, user, referralCommissions, referralIncomeCommissions, autoTradeLogs } from '@/lib/db/schema'
 import { eq, desc, sum, sql, and, gte } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
@@ -73,7 +73,13 @@ export async function getWalletSummary() {
     db.select({ total: sum(autoTradeLogs.dailyNet) }).from(autoTradeLogs)
       .where(eq(autoTradeLogs.userId, userId)),
     db.select({ total: sum(referralCommissions.amount) }).from(referralCommissions)
-      .where(sql`"userId" = ${userId} AND status IN ('pending','paid')`),
+      .where(and(eq(referralCommissions.userId, userId), eq(referralCommissions.status, 'paid'))),
+    db.select({ total: sum(referralCommissions.amount) }).from(referralCommissions)
+      .where(and(eq(referralCommissions.userId, userId), eq(referralCommissions.status, 'pending'))),
+    db.select({ total: sum(referralIncomeCommissions.amount) }).from(referralIncomeCommissions)
+      .where(and(eq(referralIncomeCommissions.userId, userId), eq(referralIncomeCommissions.status, 'paid'))),
+    db.select({ total: sum(referralIncomeCommissions.amount) }).from(referralIncomeCommissions)
+      .where(and(eq(referralIncomeCommissions.userId, userId), eq(referralIncomeCommissions.status, 'pending'))),
     db.select({ total: sum(withdrawals.amount) }).from(withdrawals)
       .where(sql`"userId" = ${userId} AND status = 'approved'`),
     db.select({ total: sum(withdrawals.amount) }).from(withdrawals)
@@ -91,21 +97,21 @@ export async function getWalletSummary() {
   ])
 
   const [
-    depRes, pendDepRes, profitRes, commRes,
-    withApproved, withPending, uRows, shiftRes,
-    recentDeposits, recentWithdrawals, lastWithdrawalRows,
+    depRes, pendDepRes, profitRes, commRes, pendingCommRes,
+    incomeCommRes, pendingIncomeCommRes, withApproved, withPending,
+    uRows, shiftRes, recentDeposits, recentWithdrawals, lastWithdrawalRows,
   ] = results
 
   const totalDeposited    = parseFloat(String(depRes[0]?.total      ?? '0')) || 0
   const pendingDeposit    = parseFloat(String(pendDepRes[0]?.total   ?? '0')) || 0
   const tradeProfits      = parseFloat(String(profitRes[0]?.total    ?? '0')) || 0
-  const referralEarnings  = parseFloat(String(commRes[0]?.total      ?? '0')) || 0
+  const referralEarnings  = (parseFloat(String(commRes[0]?.total ?? '0')) || 0) + (parseFloat(String(incomeCommRes[0]?.total ?? '0')) || 0)
+  const pendingReferral   = (parseFloat(String(pendingCommRes[0]?.total ?? '0')) || 0) + (parseFloat(String(pendingIncomeCommRes[0]?.total ?? '0')) || 0)
   const totalWithdrawn    = parseFloat(String(withApproved[0]?.total ?? '0')) || 0
   const pendingWithdrawal = parseFloat(String(withPending[0]?.total  ?? '0')) || 0
   const u                 = uRows[0]
   const activationDebit   = u?.isActivated ? 100 : 0
   const autoTradeShifted  = Math.abs(parseFloat(String(shiftRes[0]?.total ?? '0')) || 0)
-  const pendingReferral   = 0
 
   const available = Math.max(
     0,
@@ -303,13 +309,15 @@ export async function getAllTraderBalances() {
   const results = await Promise.all(
     traders.map(async (t) => {
       // All 5 balance queries fire in parallel for each trader
-      const [depRes, profitRes, commRes, withRes, pendRes, shiftRes] = await Promise.all([
+      const [depRes, profitRes, commRes, incomeCommRes, withRes, pendRes, shiftRes] = await Promise.all([
         db.select({ total: sum(fundRequests.amount) }).from(fundRequests)
           .where(sql`"userId" = ${t.id} AND status = 'confirmed'`),
         db.select({ total: sum(autoTradeLogs.dailyNet) }).from(autoTradeLogs)
           .where(eq(autoTradeLogs.userId, t.id)),
         db.select({ total: sum(referralCommissions.amount) }).from(referralCommissions)
-          .where(sql`"userId" = ${t.id} AND status IN ('pending','paid')`),
+          .where(and(eq(referralCommissions.userId, t.id), eq(referralCommissions.status, 'paid'))),
+        db.select({ total: sum(referralIncomeCommissions.amount) }).from(referralIncomeCommissions)
+          .where(and(eq(referralIncomeCommissions.userId, t.id), eq(referralIncomeCommissions.status, 'paid'))),
         db.select({ total: sum(walletTransactions.amount) }).from(walletTransactions)
           .where(sql`"userId" = ${t.id} AND type = 'auto_trade_principal' AND status = 'completed'`),
         db.select({ total: sum(withdrawals.amount) }).from(withdrawals)
@@ -320,7 +328,7 @@ export async function getAllTraderBalances() {
 
       const totalDeposited = parseFloat(String(depRes[0]?.total ?? '0')) || 0
       const tradeProfits = parseFloat(String(profitRes[0]?.total ?? '0')) || 0
-      const referralEarnings = parseFloat(String(commRes[0]?.total ?? '0')) || 0
+      const referralEarnings = (parseFloat(String(commRes[0]?.total ?? '0')) || 0) + (parseFloat(String(incomeCommRes[0]?.total ?? '0')) || 0)
       const totalWithdrawn = parseFloat(String(withRes[0]?.total ?? '0')) || 0
       const pendingWithdrawal = parseFloat(String(pendRes[0]?.total ?? '0')) || 0
       const autoTradeShifted = Math.abs(parseFloat(String(shiftRes[0]?.total ?? '0')) || 0)

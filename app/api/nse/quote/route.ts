@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSignedInUserId } from '@/lib/upstox-session'
 import { JugaadServiceError, requestJugaadService } from '@/lib/jugaad-data-service'
+import { consumeNseQuoteBudget } from '@/lib/nse-quote-rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,6 +42,20 @@ export async function GET(request: Request) {
   const symbol = rawSymbol?.trim().toUpperCase() ?? ''
   if (!/^[A-Z0-9][A-Z0-9&.-]{0,24}$/.test(symbol)) {
     return NextResponse.json({ code: 'invalid_symbol', error: 'Enter a valid NSE equity symbol.' }, { status: 400, headers: noStore })
+  }
+
+  let rateLimit: Awaited<ReturnType<typeof consumeNseQuoteBudget>>
+  try {
+    rateLimit = await consumeNseQuoteBudget(userId)
+  } catch {
+    console.error('[nse-quote] rate limiter unavailable')
+    return NextResponse.json({ code: 'rate_limit_unavailable', error: 'Market data is temporarily unavailable.' }, { status: 503, headers: noStore })
+  }
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { code: 'rate_limited', error: 'Too many quote requests. Try again shortly.' },
+      { status: 429, headers: { ...noStore, 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+    )
   }
 
   try {

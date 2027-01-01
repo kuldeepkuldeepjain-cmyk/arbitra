@@ -184,7 +184,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           role="dialog"
         >
           <header className="relative flex h-36 shrink-0 items-end overflow-hidden border-b border-primary/20 px-4 pb-4 pt-3">
-            <div aria-label="A glowing blue genie in a futuristic control room" className="gini-artwork absolute inset-0" role="img" />
+            <div aria-label="A cinematic 3D blue genie in a futuristic observatory" className="gini-artwork absolute inset-0" role="img" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/55 to-transparent" />
             <div className="relative z-10 flex w-full items-end gap-3">
               <div className="flex min-w-0 flex-1 items-end gap-3">
@@ -390,7 +390,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         <Button
           aria-expanded={open}
           aria-label={open ? 'Close Gini trading guide' : 'Open Gini trading guide'}
-          className="gini-launcher relative size-16 rounded-full border border-primary/50 bg-background p-0 text-primary-foreground shadow-xl shadow-primary/25 hover:scale-105"
+          className="gini-launcher relative size-16 rounded-full border border-primary/50 bg-background p-0 text-primary-foreground shadow-xl shadow-primary/25"
           onClick={() => open ? closeAssistant() : setOpen(true)}
           type="button"
         >

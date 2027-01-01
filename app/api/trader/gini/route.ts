@@ -2,6 +2,7 @@ import { createTextStreamResponse, gateway, streamText, toTextStream, type Model
 import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
+import { getGiniLanguageInstruction, isGiniLanguage } from '@/lib/gini-languages'
 
 export const runtime = 'nodejs'
 
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
   }
 
   const requestedLanguage = payload.language
-  if (requestedLanguage !== 'auto' && requestedLanguage !== 'en' && requestedLanguage !== 'hi') {
+  if (!isGiniLanguage(requestedLanguage)) {
     return jsonError('Choose a supported reply language', 400)
   }
 
@@ -152,11 +153,7 @@ export async function POST(request: NextRequest) {
   const activeSection = typeof requestedSection === 'string' && VALID_SECTIONS.has(requestedSection)
     ? requestedSection
     : 'Overview'
-  const languageInstruction = requestedLanguage === 'en'
-    ? 'Answer in English.'
-    : requestedLanguage === 'hi'
-      ? 'हिंदी में उत्तर दें।'
-      : 'Detect the language used in the latest user message and reply naturally in that same language. Support multilingual and mixed-language messages; do not switch to English unless the user does.'
+  const languageInstruction = getGiniLanguageInstruction(requestedLanguage)
 
   const system = `You are Gini, the multilingual, patient in-product guide for the AlgoBot trader dashboard. Help traders understand platform features and workflows in clear, practical steps. The user is currently viewing: ${activeSection}. ${languageInstruction}
 

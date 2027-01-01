@@ -29,8 +29,13 @@ import {
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller'
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
+import {
+  getGiniSpeechLocale,
+  GINI_LANGUAGE_OPTIONS,
+  type GiniLanguage,
+} from '@/lib/gini-languages'
 
-type Language = 'auto' | 'en' | 'hi'
+type Language = GiniLanguage
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
 type SpeechRecognitionAlternativeLike = { transcript: string }
 type SpeechRecognitionResultLike = {
@@ -69,6 +74,21 @@ const GREETING: Record<Language, string> = {
   auto: 'Hi, I’m Gini. Ask me how any part of this trading dashboard works, and I’ll guide you one step at a time.',
   en: 'Hi, I’m Gini. Ask me how any part of this trading dashboard works, and I’ll guide you one step at a time.',
   hi: 'नमस्ते, मैं Gini हूँ। ट्रेडिंग डैशबोर्ड के किसी भी हिस्से के बारे में पूछें—मैं आपको आसान चरणों में मार्गदर्शन दूँगी।',
+  es: 'Hola, soy Gini. Pregúntame sobre cualquier parte de este panel de trading y te guiaré paso a paso.',
+  fr: 'Bonjour, je suis Gini. Posez-moi vos questions sur ce tableau de bord de trading et je vous guiderai étape par étape.',
+  de: 'Hallo, ich bin Gini. Fragen Sie mich zu diesem Trading-Dashboard – ich führe Sie Schritt für Schritt.',
+  pt: 'Olá, sou Gini. Pergunte-me sobre qualquer parte deste painel de trading e vou orientar você passo a passo.',
+  it: 'Ciao, sono Gini. Chiedimi qualsiasi cosa su questa dashboard di trading e ti guiderò passo dopo passo.',
+  ja: 'こんにちは、Giniです。この取引ダッシュボードの使い方について、順を追ってご案内します。',
+  ko: '안녕하세요, Gini입니다. 이 트레이딩 대시보드의 각 기능을 단계별로 안내해 드릴게요.',
+  zh: '你好，我是 Gini。你可以询问交易仪表板的任何功能，我会一步步为你介绍。',
+  ar: 'مرحبًا، أنا Gini. اسألني عن أي جزء من لوحة التداول وسأرشدك خطوة بخطوة.',
+  bn: 'নমস্কার, আমি Gini। এই ট্রেডিং ড্যাশবোর্ডের যেকোনো অংশ সম্পর্কে জিজ্ঞাসা করুন, আমি ধাপে ধাপে সাহায্য করব।',
+  id: 'Halo, saya Gini. Tanyakan apa saja tentang dasbor trading ini, dan saya akan memandu Anda langkah demi langkah.',
+  ru: 'Привет, я Gini. Спросите о любой части этой торговой панели — я объясню всё по шагам.',
+  tr: 'Merhaba, ben Gini. Bu işlem panosunun herhangi bir bölümü hakkında soru sorun; size adım adım yardımcı olayım.',
+  nl: 'Hallo, ik ben Gini. Stel me vragen over dit tradingdashboard en ik begeleid je stap voor stap.',
+  th: 'สวัสดี ฉันคือ Gini ถามฉันเกี่ยวกับส่วนต่าง ๆ ของแดชบอร์ดการเทรดนี้ได้ แล้วฉันจะแนะนำทีละขั้นตอน',
 }
 
 export function GiniAssistant({ activeSection }: { activeSection: string }) {
@@ -170,12 +190,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       .trim()
     if (!speakableText) return
 
-    const usesHindi = replyLanguage === 'hi' || (replyLanguage === 'auto' && /[\u0900-\u097F]/.test(speakableText))
-    const requestedLocale = usesHindi
-      ? 'hi-IN'
-      : replyLanguage === 'en'
-        ? 'en-US'
-        : navigator.language || 'en-US'
+    const requestedLocale = getGiniSpeechLocale(replyLanguage, speakableText, navigator.language || 'en-US')
     const speech = new SpeechSynthesisUtterance(speakableText)
     speech.lang = requestedLocale
     const voices = window.speechSynthesis.getVoices()
@@ -206,11 +221,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     recognizedTranscriptRef.current = ''
     submitRecognizedSpeechRef.current = true
     const recognition = new SpeechRecognitionApi()
-    recognition.lang = language === 'hi'
-      ? 'hi-IN'
-      : language === 'en'
-        ? 'en-US'
-        : navigator.language || 'en-US'
+    recognition.lang = getGiniSpeechLocale(language, '', navigator.language || 'en-US')
     recognition.continuous = false
     recognition.interimResults = true
     recognition.onresult = event => {
@@ -439,9 +450,9 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-2">
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Languages aria-hidden="true" />
-              Reply language
+              Voice &amp; reply language
             </span>
-            <label className="sr-only" htmlFor="gini-language">Choose Gini reply language</label>
+            <label className="sr-only" htmlFor="gini-language">Choose Gini voice and reply language</label>
             <select
               className="rounded-lg border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               id="gini-language"
@@ -449,8 +460,9 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               value={language}
             >
               <option value="auto">Auto detect</option>
-              <option value="en">English</option>
-              <option value="hi">हिन्दी</option>
+              {GINI_LANGUAGE_OPTIONS.map(option => (
+                <option key={option.code} value={option.code}>{option.label}</option>
+              ))}
             </select>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-2">
@@ -467,7 +479,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 : <VolumeX aria-hidden="true" data-icon="inline-start" />}
               Voice replies {voiceReplies ? 'on' : 'off'}
             </Button>
-            <span className="text-sm text-muted-foreground">Browser speech service · mic starts on tap</span>
+            <span className="text-sm text-muted-foreground">Voice input support varies by browser and language</span>
           </div>
 
           <MessageScrollerProvider autoScroll>
@@ -484,7 +496,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                           <MessageContent>
                             <Bubble variant="secondary">
                               <BubbleContent>
-                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
+                                <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about any dashboard feature. Answers are generated live—not canned FAQs.</p>
                               </BubbleContent>
                             </Bubble>
@@ -524,7 +536,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                           <MessageContent>
                             <Bubble align={message.role === 'user' ? 'end' : 'start'} variant={message.role === 'user' ? 'tinted' : 'secondary'}>
                               <BubbleContent>
-                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                                <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
                               </BubbleContent>
                             </Bubble>
                           </MessageContent>

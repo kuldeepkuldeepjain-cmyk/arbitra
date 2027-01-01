@@ -16,6 +16,27 @@ export const GINI_LANGUAGE_OPTIONS = [
   { code: 'tr', label: 'Türkçe', locale: 'tr-TR', instruction: 'Türkçe yanıt verin.' },
   { code: 'nl', label: 'Nederlands', locale: 'nl-NL', instruction: 'Antwoord in het Nederlands.' },
   { code: 'th', label: 'ไทย', locale: 'th-TH', instruction: 'ตอบเป็นภาษาไทย' },
+  { code: 'vi', label: 'Tiếng Việt', locale: 'vi-VN', instruction: 'Hãy trả lời bằng tiếng Việt.' },
+  { code: 'fil', label: 'Filipino', locale: 'fil-PH', instruction: 'Sumagot sa Filipino.' },
+  { code: 'ur', label: 'اردو', locale: 'ur-PK', instruction: 'اردو میں جواب دیں۔' },
+  { code: 'ta', label: 'தமிழ்', locale: 'ta-IN', instruction: 'தமிழில் பதிலளிக்கவும்.' },
+  { code: 'te', label: 'తెలుగు', locale: 'te-IN', instruction: 'తెలుగులో సమాధానం ఇవ్వండి.' },
+  { code: 'mr', label: 'मराठी', locale: 'mr-IN', instruction: 'मराठीत उत्तर द्या.' },
+  { code: 'gu', label: 'ગુજરાતી', locale: 'gu-IN', instruction: 'ગુજરાતીમાં જવાબ આપો.' },
+  { code: 'pa', label: 'ਪੰਜਾਬੀ', locale: 'pa-IN', instruction: 'ਪੰਜਾਬੀ ਵਿੱਚ ਜਵਾਬ ਦਿਓ।' },
+  { code: 'uk', label: 'Українська', locale: 'uk-UA', instruction: 'Відповідайте українською мовою.' },
+  { code: 'pl', label: 'Polski', locale: 'pl-PL', instruction: 'Odpowiadaj po polsku.' },
+  { code: 'sv', label: 'Svenska', locale: 'sv-SE', instruction: 'Svara på svenska.' },
+  { code: 'da', label: 'Dansk', locale: 'da-DK', instruction: 'Svar på dansk.' },
+  { code: 'no', label: 'Norsk', locale: 'nb-NO', instruction: 'Svar på norsk.' },
+  { code: 'el', label: 'Ελληνικά', locale: 'el-GR', instruction: 'Απαντήστε στα ελληνικά.' },
+  { code: 'he', label: 'עברית', locale: 'he-IL', instruction: 'ענה בעברית.' },
+  { code: 'ms', label: 'Bahasa Melayu', locale: 'ms-MY', instruction: 'Jawab dalam bahasa Melayu.' },
+  { code: 'sw', label: 'Kiswahili', locale: 'sw-KE', instruction: 'Jibu kwa Kiswahili.' },
+  { code: 'cs', label: 'Čeština', locale: 'cs-CZ', instruction: 'Odpovídejte česky.' },
+  { code: 'fi', label: 'Suomi', locale: 'fi-FI', instruction: 'Vastaa suomeksi.' },
+  { code: 'ro', label: 'Română', locale: 'ro-RO', instruction: 'Răspunde în română.' },
+  { code: 'hu', label: 'Magyar', locale: 'hu-HU', instruction: 'Válaszolj magyarul.' },
 ] as const
 
 export type GiniLanguage = 'auto' | (typeof GINI_LANGUAGE_OPTIONS)[number]['code']
@@ -39,18 +60,26 @@ export function getGiniSpeechLocale(language: GiniLanguage, text: string, browse
       ?? GINI_LANGUAGE_OPTIONS[0].locale
   }
 
+  const browserLanguage = browserLocale.split('-')[0]?.toLowerCase()
+  if (/[\u0900-\u097F]/.test(text)) return browserLanguage === 'mr' ? 'mr-IN' : 'hi-IN'
+  if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN'
+  if (/[\u0A80-\u0AFF]/.test(text)) return 'gu-IN'
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN'
+  if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN'
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN'
+  if (/[\u0590-\u05FF]/.test(text)) return 'he-IL'
+  if (/[\u0600-\u06FF]/.test(text)) return browserLanguage === 'ur' ? 'ur-PK' : 'ar-SA'
+
   const detectedLocale = [
-    { expression: /[\u0900-\u097F]/, locale: 'hi-IN' },
-    { expression: /[\u0980-\u09FF]/, locale: 'bn-IN' },
-    { expression: /[\u0600-\u06FF]/, locale: 'ar-SA' },
+    { expression: /[\u0370-\u03FF]/, locale: 'el-GR' },
     { expression: /[\uAC00-\uD7AF]/, locale: 'ko-KR' },
     { expression: /[\u3040-\u30FF]/, locale: 'ja-JP' },
     { expression: /[\u4E00-\u9FFF]/, locale: 'zh-CN' },
-    { expression: /[\u0400-\u04FF]/, locale: 'ru-RU' },
   ].find(languageRule => languageRule.expression.test(text))?.locale
   if (detectedLocale) return detectedLocale
+  if (/[\u0400-\u04FF]/.test(text)) return browserLanguage === 'uk' ? 'uk-UA' : 'ru-RU'
 
-  const browserLanguage = browserLocale.split('-')[0]?.toLowerCase()
-  return GINI_LANGUAGE_OPTIONS.find(option => option.code === browserLanguage)?.locale
+  const normalizedBrowserLanguage = browserLanguage === 'nb' ? 'no' : browserLanguage
+  return GINI_LANGUAGE_OPTIONS.find(option => option.code === normalizedBrowserLanguage)?.locale
     ?? GINI_LANGUAGE_OPTIONS[0].locale
 }

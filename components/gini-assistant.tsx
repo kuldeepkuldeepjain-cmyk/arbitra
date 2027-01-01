@@ -426,25 +426,25 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         <section
           aria-label="Gini read-only market analyst and dashboard guide"
           aria-modal="false"
-          className="gini-panel-enter flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary/30 bg-background shadow-2xl shadow-black/50 ring-1 ring-primary/15"
+          className="gini-panel-enter flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-primary/25 bg-card shadow-2xl shadow-primary/10 ring-1 ring-border/70"
           role="dialog"
         >
-          <header className="relative flex h-36 shrink-0 items-end overflow-hidden border-b border-primary/20 px-4 pb-4 pt-3">
+          <header className="relative flex h-32 shrink-0 items-end overflow-hidden border-b border-border/70 px-4 pb-4 pt-3">
             <div aria-label="A cinematic 3D blue genie in a futuristic observatory" className="gini-artwork absolute inset-0" role="img" />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/55 to-transparent" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/10" />
             <div className="relative z-10 flex w-full items-end gap-3">
               <div className="flex min-w-0 flex-1 items-end gap-3">
-                <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/45 bg-background/50 text-primary shadow-lg shadow-primary/20 backdrop-blur-md">
+                <div className="relative flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-background/70 text-primary shadow-lg shadow-primary/15 backdrop-blur-md">
                   <Sparkles aria-hidden="true" />
                   <Sparkles aria-hidden="true" className="gini-magic-spark absolute -right-2 -top-2 size-4" />
                   <span className="gini-online-indicator absolute -right-1 -top-1 size-3 rounded-full border-2 border-background bg-primary" />
                 </div>
                 <div className="min-w-0 pb-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-bold leading-none text-foreground">Gini</h2>
-                    <span className="rounded-full border border-primary/30 bg-background/55 px-2 py-0.5 text-sm font-medium text-primary backdrop-blur-sm">Read-only market AI</span>
+                    <h2 className="text-xl font-semibold leading-none tracking-tight text-foreground">Gini</h2>
+                    <span className="rounded-lg border border-primary/25 bg-background/75 px-2 py-1 text-sm font-medium text-primary">Read-only market guide</span>
                   </div>
-                  <p className="mt-1 truncate text-sm text-foreground/80">{activeSection} · Ask in your language</p>
+                  <p className="mt-1 truncate text-sm text-muted-foreground">{activeSection} · Ask in your language</p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1 rounded-xl border border-border/70 bg-background/55 p-1 backdrop-blur-md">
@@ -482,7 +482,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
             </span>
             <label className="sr-only" htmlFor="gini-language">Choose Gini voice and reply language</label>
             <select
-              className="rounded-lg border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/50"
               id="gini-language"
               onChange={event => setLanguage(event.target.value as Language)}
               value={language}

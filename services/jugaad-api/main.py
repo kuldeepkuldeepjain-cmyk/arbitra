@@ -3,6 +3,7 @@ from __future__ import annotations
 import hmac
 import logging
 import os
+import re
 import threading
 import time
 from datetime import date, datetime, timezone
@@ -319,3 +320,60 @@ def screening_data() -> dict[str, Any]:
     except Exception as error:
         logger.warning("Screening request failed (%s).", type(error).__name__)
         raise HTTPException(status_code=502, detail="NSE screening data is temporarily unavailable.") from error
+
+
+@app.get("/v1/quote", dependencies=[Depends(_authorized)])
+def stock_quote(symbol: str = Query(..., min_length=1, max_length=25)) -> dict[str, Any]:
+    normalized_symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9&.-]{0,24}", normalized_symbol):
+        raise HTTPException(status_code=400, detail="Enter a valid NSE equity symbol.")
+
+    def fetch_quote(client: NSELive) -> dict[str, Any]:
+        raw = client.stock_quote(normalized_symbol)
+        if not isinstance(raw, dict) or not isinstance(raw.get("priceInfo"), dict):
+            raise ValueError("NSE returned an unreadable stock quote.")
+
+        price_info = raw["priceInfo"]
+        info = raw.get("info") if isinstance(raw.get("info"), dict) else {}
+        metadata = raw.get("metadata") if isinstance(raw.get("metadata"), dict) else {}
+        day_range = price_info.get("intraDayHighLow") if isinstance(price_info.get("intraDayHighLow"), dict) else {}
+        week_range = price_info.get("weekHighLow") if isinstance(price_info.get("weekHighLow"), dict) else {}
+        trade_data: dict[str, Any] = {}
+        try:
+            trade_response = client.trade_info(normalized_symbol)
+            trade_data = trade_response if isinstance(trade_response, dict) else {}
+        except Exception as error:
+            logger.info("Optional trade details unavailable for %s (%s).", normalized_symbol, type(error).__name__)
+
+        trade_info = trade_data.get("tradeInfo") if isinstance(trade_data.get("tradeInfo"), dict) else trade_data
+        security_dp = trade_data.get("securityWiseDP") if isinstance(trade_data.get("securityWiseDP"), dict) else {}
+        last_price = _number(_first(price_info, "lastPrice", "last_price"))
+        if last_price is None or last_price <= 0:
+            raise ValueError("NSE did not return a usable last price.")
+        company_name = _first(info, "companyName", "company_name")
+
+        return {
+            "symbol": str(_first(info, "symbol") or _first(metadata, "symbol") or normalized_symbol).strip().upper(),
+            "companyName": company_name if isinstance(company_name, str) else None,
+            "lastPrice": last_price,
+            "change": _number(_first(price_info, "change", "netPrice")),
+            "percentChange": _number(_first(price_info, "pChange", "percentChange")),
+            "open": _number(_first(price_info, "open", "openPrice")),
+            "high": _number(_first(day_range, "max", "high")),
+            "low": _number(_first(day_range, "min", "low")),
+            "previousClose": _number(_first(price_info, "previousClose", "close")),
+            "vwap": _number(_first(price_info, "vwap")),
+            "volume": _number(_first(trade_info, "totalTradedVolume", "quantityTraded") or _first(security_dp, "quantityTraded")),
+            "value": _number(_first(trade_info, "totalTradedValue", "totalTradedValueInLakhs")),
+            "weekHigh": _number(_first(week_range, "max", "high")),
+            "weekLow": _number(_first(week_range, "min", "low")),
+            "fetchedAt": datetime.now(timezone.utc).isoformat(),
+        }
+
+    try:
+        return _cached(f"quote:{normalized_symbol}", 15, fetch_quote)
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.warning("Quote request failed for %s (%s).", normalized_symbol, type(error).__name__)
+        raise HTTPException(status_code=502, detail="NSE quote data is temporarily unavailable.") from error

@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import { Activity, AlertTriangle, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NSEStockResearch } from '@/components/nse-stock-research'
+import { NSEQuoteLookup } from '@/components/nse-quote-lookup'
 
 type ScreenedStock = {
   symbol: string
@@ -217,6 +218,7 @@ export function NSELiveScreeningPanel() {
         </div>
 
         <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <NSEQuoteLookup onAnalyze={setSelectedSymbol} />
           {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error.message}</p>}
           {isLoading && !data ? (
             <p role="status" className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Loading the latest NSE market lists…</p>

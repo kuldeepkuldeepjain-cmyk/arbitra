@@ -458,8 +458,8 @@ body:has([data-trader-dashboard]) ::selection,
 }
 
 .gini-question-bubble > [data-slot="bubble-content"] {
-  background-color: var(--primary) !important;
-  border-color: color-mix(in srgb, var(--primary) 70%, var(--foreground)) !important;
+  background-color: color-mix(in srgb, var(--primary) 58%, var(--foreground)) !important;
+  border-color: color-mix(in srgb, var(--primary) 72%, var(--foreground)) !important;
   color: var(--primary-foreground) !important;
 }
 

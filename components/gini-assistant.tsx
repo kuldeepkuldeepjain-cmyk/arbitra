@@ -333,6 +333,11 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     abortRef.current = controller
     let streamedAssistantText = ''
     let responseCompleted = false
+    let timedOut = false
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, 75_000)
 
     try {
       const response = await fetch('/api/trader/gini', {
@@ -375,20 +380,30 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           message.id === assistantId ? { ...message, content: message.content + remaining } : message,
         ))
       }
-      responseCompleted = true
+      responseCompleted = Boolean(streamedAssistantText.trim())
+      if (!responseCompleted) {
+        setMessages(current => current.map(message =>
+          message.id === assistantId
+            ? { ...message, content: 'Gini could not generate a reply just now. Please try again.' }
+            : message,
+        ))
+      }
     } catch (error) {
       const stopped = error instanceof Error && error.name === 'AbortError'
-      const message = stopped
-        ? 'Response paused.'
-        : error instanceof Error
-          ? error.message
-          : 'Gini could not answer just now. Please try again.'
+      const message = timedOut
+        ? 'Gini took too long to respond. Please try again.'
+        : stopped
+          ? 'Response paused.'
+          : error instanceof Error && error.message !== 'Failed to fetch'
+            ? error.message
+            : 'Gini could not finish that response. Please try again.'
       setMessages(current => current.map(item =>
         item.id === assistantId
-          ? { ...item, content: item.content || message }
+          ? { ...item, content: item.content ? `${item.content}\n\n${message}` : message }
           : item,
       ))
     } finally {
+      window.clearTimeout(timeoutId)
       setStreaming(false)
       abortRef.current = null
       if (responseCompleted && voiceRepliesRef.current) {

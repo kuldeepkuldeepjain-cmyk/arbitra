@@ -1,4 +1,4 @@
-import { createTextStreamResponse, gateway, jsonSchema, stepCountIs, streamText, toTextStream, tool, type ModelMessage } from 'ai'
+import { createTextStreamResponse, gateway, jsonSchema, stepCountIs, streamText, tool, type ModelMessage } from 'ai'
 import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
@@ -318,10 +318,17 @@ For current market prices, trends, or indicators, call a provided market-data to
       stopWhen: stepCountIs(3),
       abortSignal: request.signal,
       maxOutputTokens: 1200,
+      onError: ({ error }) => {
+        const details = error as { statusCode?: unknown }
+        console.error('[gini] AI response stream failed', {
+          name: error instanceof Error ? error.name : 'UnknownError',
+          statusCode: typeof details.statusCode === 'number' ? details.statusCode : undefined,
+        })
+      },
     })
 
     return createTextStreamResponse({
-      stream: toTextStream({ stream: result.stream }),
+      stream: result.textStream,
       headers: {
         'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',

@@ -194,6 +194,62 @@ export function AiTechnicalAnalysisWorkspace({
         </div>
       </section>
 
+      <section aria-labelledby="ai-brief-title" className="rounded-xl border border-primary/25 bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Sparkles className="size-4" aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">AI analysis</p>
+              <h2 id="ai-brief-title" className="mt-0.5 text-base font-semibold text-foreground">{report ? `${symbol} market brief` : 'Build your market brief'}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {report ? `${report.focus === 'levels' ? 'Structure' : report.focus === 'risk' ? 'Risk' : report.focus === 'momentum' ? 'Momentum' : 'Balanced'} review · ${report.depth === 'quick' ? 'Quick' : 'Deep'} · ${new Date(report.generatedAt).toLocaleString()}` : 'Synthesize price action, chart structure, and risk for the selected market.'}
+              </p>
+            </div>
+          </div>
+          <Button type="button" size="sm" onClick={() => onGenerate({ focus, depth })} disabled={generating} className="shrink-0">
+            {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
+            {generating ? 'Analyzing…' : report ? 'Refresh brief' : 'Run AI analysis'}
+          </Button>
+        </div>
+
+        {report ? (
+          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4" aria-live="polite">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${report.tradeSignal.direction === 'Long' ? 'border-primary/25 bg-primary/10 text-primary' : report.tradeSignal.direction === 'Short' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
+                {report.tradeSignal.direction === 'No clear setup' ? 'No clear setup' : `${report.tradeSignal.direction} scenario`}
+              </span>
+              <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.source === 'ai' ? 'AI-generated' : 'Live-data fallback'}</span>
+              {report.confluence && <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.confluence.label} confluence · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}</span>}
+            </div>
+            <p className="text-sm leading-relaxed text-foreground">{report.tradeSignal.reason}</p>
+            {report.tradeSignal.entry !== null && report.tradeSignal.stopLoss !== null && report.tradeSignal.targets ? (
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  ['Conditional entry', report.tradeSignal.entry],
+                  ['Invalidation', report.tradeSignal.stopLoss],
+                  ['Target 1', report.tradeSignal.targets[0]],
+                ].map(([label, value], index) => (
+                  <div key={label} className="min-w-0 rounded-lg border border-border bg-background p-2.5 sm:p-3">
+                    <p className="truncate text-[10px] leading-relaxed text-muted-foreground sm:text-xs">{label}</p>
+                    <p className={`mt-1 truncate font-mono text-xs font-semibold tabular-nums sm:text-sm ${index === 1 ? 'text-destructive' : 'text-foreground'}`}>{priceFormat(typeof value === 'number' ? value : null)}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">No conditional price levels were produced for this read. Review the full synthesis before drawing conclusions.</p>
+            )}
+            {report.warning && <p role="status" className="rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-2.5 text-xs leading-relaxed text-foreground">{report.warning}</p>}
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
+              {confluence?.sufficient ? `Chart signals currently lean ${confluence.tone}; this is technical confluence, not an AI recommendation. Run a synthesis for a contextual review.` : chartLoading ? 'Loading chart evidence. You can start a synthesis once the selected market context is ready.' : 'No AI report yet. Run a synthesis to review the available evidence; no orders are placed.'}
+            </p>
+            <span className="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{chartLoading ? 'Chart loading' : 'No report yet'}</span>
+          </div>
+        )}
+      </section>
+
       <div className="grid items-start gap-3 xl:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[260px_minmax(0,1fr)_320px]">
         <aside aria-label="AI model and indicator configuration" className="flex flex-col gap-3">
           <section className="rounded-xl border border-border bg-card p-4">

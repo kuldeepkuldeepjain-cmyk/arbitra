@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { tradingBots, dcaOrders, exchangeAccounts } from '@/lib/db/schema'
-import { eq, desc, and, sql } from 'drizzle-orm'
+import { eq, desc, and, sql, inArray } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import type { DcaConfig } from '@/lib/trading-bot-constants'
@@ -114,19 +114,46 @@ export async function getBotOrders(botId: number) {
 // ─── Start bot (simulate first base order) ────────────────────────────────────
 export async function startBot(botId: number) {
   const currentUser = await requireSession()
+  if (!Number.isSafeInteger(botId) || botId <= 0) throw new Error('Invalid bot')
 
-  const [bot] = await db.select().from(tradingBots)
-    .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
-    .limit(1)
-  if (!bot) throw new Error('Bot not found')
-  if (bot.status === 'active') throw new Error('Bot is already running')
-  if (!bot.exchangeAccountId) throw new Error('Connect a live exchange account before starting this bot')
+  const { bot, previousStatus } = await db.transaction(async (tx) => {
+    const [existing] = await tx.select().from(tradingBots)
+      .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
+      .for('update')
+      .limit(1)
+    if (!existing) throw new Error('Bot not found')
+    if (!['stopped', 'paused'].includes(existing.status)) {
+      throw new Error(existing.status === 'starting' ? 'Bot start is already being reconciled' : 'Bot must be stopped or paused before starting')
+    }
+    if (!existing.exchangeAccountId) throw new Error('Connect a live exchange account before starting this bot')
+
+    const [claimed] = await tx.update(tradingBots).set({ status: 'starting', updatedAt: new Date() })
+      .where(and(
+        eq(tradingBots.id, botId),
+        eq(tradingBots.userId, currentUser.id),
+        eq(tradingBots.status, existing.status),
+      ))
+      .returning()
+    if (!claimed) throw new Error('Bot could not be claimed for start')
+    return { bot: claimed, previousStatus: existing.status }
+  })
 
   const cfg = bot.config as DcaConfig
-  const price = await fetchLiveTickerPrice(bot.exchangeAccountId, bot.symbol)
-  const qty = cfg.baseOrderSize / price
+  let price: number
+  let qty: number
+  try {
+    price = await fetchLiveTickerPrice(bot.exchangeAccountId!, bot.symbol)
+    if (!Number.isFinite(cfg.baseOrderSize) || cfg.baseOrderSize < 5) throw new Error('Bot base order size is invalid')
+    qty = cfg.baseOrderSize / price
+    if (!Number.isFinite(qty) || qty <= 0) throw new Error('Bot base order quantity is invalid')
+  } catch (error) {
+    await db.update(tradingBots).set({ status: previousStatus, updatedAt: new Date() })
+      .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id), eq(tradingBots.status, 'starting')))
+    throw error
+  }
+
   const placed = await placeTradeOrder({
-    accountId: bot.exchangeAccountId,
+    accountId: bot.exchangeAccountId!,
     symbol: bot.symbol,
     side: 'buy',
     orderType: 'market',
@@ -134,30 +161,37 @@ export async function startBot(botId: number) {
   })
   if (!placed.ok) throw new Error(placed.message)
 
-  await db.insert(dcaOrders).values({
-    botId,
-    userId: currentUser.id,
-    orderType: 'buy',
-    marketType: bot.marketType,
-    symbol: bot.symbol,
-    qty: String(qty.toFixed(8)),
-    price: String(price),
-    total: String(cfg.baseOrderSize.toFixed(2)),
-    triggerCondition: 'base_order',
-    status: 'filled',
-    filledAt: new Date(),
-  })
+  await db.transaction(async (tx) => {
+    await tx.insert(dcaOrders).values({
+      botId,
+      userId: currentUser.id,
+      orderType: 'buy',
+      marketType: bot.marketType,
+      symbol: bot.symbol,
+      qty: String(qty.toFixed(8)),
+      price: String(price),
+      total: String(cfg.baseOrderSize.toFixed(2)),
+      triggerCondition: 'base_order',
+      exchangeOrderId: placed.orderId ?? null,
+      status: 'filled',
+      filledAt: new Date(),
+    })
 
-  // Update bot
-  await db.update(tradingBots).set({
-    status: 'active',
-    totalInvested: String(cfg.baseOrderSize.toFixed(2)),
-    totalOrders: 1,
-    avgBuyPrice: String(price.toFixed(8)),
-    currentPrice: String(price.toFixed(8)),
-    startedAt: new Date(),
-    updatedAt: new Date(),
-  }).where(eq(tradingBots.id, botId))
+    const [activated] = await tx.update(tradingBots).set({
+      status: 'active',
+      totalInvested: String(cfg.baseOrderSize.toFixed(2)),
+      totalOrders: 1,
+      avgBuyPrice: String(price.toFixed(8)),
+      currentPrice: String(price.toFixed(8)),
+      startedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(and(
+      eq(tradingBots.id, botId),
+      eq(tradingBots.userId, currentUser.id),
+      eq(tradingBots.status, 'starting'),
+    )).returning({ id: tradingBots.id })
+    if (!activated) throw new Error('The exchange order was sent, but the bot state needs reconciliation before another start')
+  })
 
   return { success: true, price }
 }
@@ -165,133 +199,159 @@ export async function startBot(botId: number) {
 // ─── Simulate a safety order (price dip triggers DCA buy) ─────────────────────
 export async function triggerSafetyOrder(botId: number) {
   const currentUser = await requireSession()
+  if (!Number.isSafeInteger(botId) || botId <= 0) throw new Error('Invalid bot')
 
-  const [bot] = await db.select().from(tradingBots)
-    .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
-    .limit(1)
-  if (!bot) throw new Error('Bot not found')
-  if (bot.status !== 'active') throw new Error('Bot must be active to trigger safety orders')
+  return db.transaction(async (tx) => {
+    const [bot] = await tx.select().from(tradingBots)
+      .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
+      .for('update')
+      .limit(1)
+    if (!bot) throw new Error('Bot not found')
+    if (bot.status !== 'active') throw new Error('Bot must be active to trigger safety orders')
 
-  const cfg = bot.config as DcaConfig
-  const safetyOrdersFilled = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(dcaOrders)
-    .where(and(eq(dcaOrders.botId, botId), eq(dcaOrders.orderType, 'buy')))
+    const cfg = bot.config as DcaConfig
+    const [safetyOrdersFilled] = await tx.select({ count: sql<number>`count(*)` })
+      .from(dcaOrders)
+      .where(and(
+        eq(dcaOrders.botId, botId),
+        eq(dcaOrders.orderType, 'buy'),
+        eq(dcaOrders.status, 'filled'),
+      ))
 
-  const filledCount = Number(safetyOrdersFilled[0]?.count ?? 0)
-  const safetyOrderIndex = filledCount - 1 // 0-indexed safety orders (first was base)
+    const filledCount = Number(safetyOrdersFilled?.count ?? 0)
+    const safetyOrderIndex = filledCount - 1
+    if (safetyOrderIndex < 0) throw new Error('The bot has no filled base order')
+    if (safetyOrderIndex >= cfg.maxSafetyOrders) {
+      throw new Error(`Maximum safety orders (${cfg.maxSafetyOrders}) already reached`)
+    }
 
-  if (safetyOrderIndex >= cfg.maxSafetyOrders) {
-    throw new Error(`Maximum safety orders (${cfg.maxSafetyOrders}) already reached`)
-  }
+    const currentPrice = Number(bot.currentPrice)
+    const dropPct = cfg.priceDeviationPct * (safetyOrderIndex + 1)
+    const newPrice = currentPrice * (1 - dropPct / 100)
+    const volumeMultiplier = Math.pow(cfg.safetyOrderVolumePct ?? 1, safetyOrderIndex)
+    const orderSize = cfg.safetyOrderSize * volumeMultiplier
+    const qty = orderSize / newPrice
+    if (!Number.isFinite(newPrice) || newPrice <= 0 || !Number.isFinite(qty) || qty <= 0) {
+      throw new Error('Safety order configuration produced an invalid price or quantity')
+    }
 
-  // Simulate price drop
-  const currentPrice = parseFloat(String(bot.currentPrice))
-  const dropPct = cfg.priceDeviationPct * (safetyOrderIndex + 1)
-  const newPrice = currentPrice * (1 - dropPct / 100)
-  const volumeMultiplier = Math.pow(cfg.safetyOrderVolumePct ?? 1, safetyOrderIndex)
-  const orderSize = cfg.safetyOrderSize * volumeMultiplier
-  const qty = orderSize / newPrice
+    await tx.insert(dcaOrders).values({
+      botId,
+      userId: currentUser.id,
+      orderType: 'buy',
+      marketType: bot.marketType,
+      symbol: bot.symbol,
+      qty: String(qty.toFixed(8)),
+      price: String(newPrice.toFixed(8)),
+      total: String(orderSize.toFixed(2)),
+      triggerCondition: `safety_order_${safetyOrderIndex + 1}_at_-${dropPct.toFixed(1)}%`,
+      status: 'filled',
+      filledAt: new Date(),
+    })
 
-  await db.insert(dcaOrders).values({
-    botId,
-    userId: currentUser.id,
-    orderType: 'buy',
-    marketType: bot.marketType,
-    symbol: bot.symbol,
-    qty: String(qty.toFixed(8)),
-    price: String(newPrice.toFixed(8)),
-    total: String(orderSize.toFixed(2)),
-    triggerCondition: `safety_order_${safetyOrderIndex + 1}_at_-${dropPct.toFixed(1)}%`,
-    status: 'filled',
-    filledAt: new Date(),
+    const totalInvested = Number(bot.totalInvested) + orderSize
+    const totalQty = (Number(bot.totalInvested) / Number(bot.avgBuyPrice)) + qty
+    const newAvgPrice = totalInvested / totalQty
+    const [updated] = await tx.update(tradingBots).set({
+      totalInvested: String(totalInvested.toFixed(2)),
+      totalOrders: bot.totalOrders + 1,
+      avgBuyPrice: String(newAvgPrice.toFixed(8)),
+      currentPrice: String(newPrice.toFixed(8)),
+      unrealizedPnl: String(((newPrice - newAvgPrice) * totalQty).toFixed(2)),
+      updatedAt: new Date(),
+    }).where(and(
+      eq(tradingBots.id, botId),
+      eq(tradingBots.userId, currentUser.id),
+      eq(tradingBots.status, 'active'),
+    )).returning({ id: tradingBots.id })
+    if (!updated) throw new Error('Bot state changed before the safety order could be recorded')
+
+    return { success: true, newPrice, orderSize, safetyOrderIndex: safetyOrderIndex + 1 }
   })
-
-  // Recalculate average buy price
-  const totalInvested = parseFloat(String(bot.totalInvested)) + orderSize
-  const totalQty = (parseFloat(String(bot.totalInvested)) / parseFloat(String(bot.avgBuyPrice))) + qty
-  const newAvgPrice = totalInvested / totalQty
-
-  await db.update(tradingBots).set({
-    totalInvested: String(totalInvested.toFixed(2)),
-    totalOrders: (bot.totalOrders + 1),
-    avgBuyPrice: String(newAvgPrice.toFixed(8)),
-    currentPrice: String(newPrice.toFixed(8)),
-    unrealizedPnl: String(((newPrice - newAvgPrice) * totalQty).toFixed(2)),
-    updatedAt: new Date(),
-  }).where(eq(tradingBots.id, botId))
-
-  return { success: true, newPrice, orderSize, safetyOrderIndex: safetyOrderIndex + 1 }
 }
 
 // ─── Simulate take-profit ──────────────────────────────────────────────────────
 export async function simulateTakeProfit(botId: number) {
   const currentUser = await requireSession()
+  if (!Number.isSafeInteger(botId) || botId <= 0) throw new Error('Invalid bot')
 
-  const [bot] = await db.select().from(tradingBots)
-    .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
-    .limit(1)
-  if (!bot) throw new Error('Bot not found')
-  if (bot.status !== 'active') throw new Error('Bot must be active')
+  return db.transaction(async (tx) => {
+    const [bot] = await tx.select().from(tradingBots)
+      .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
+      .for('update')
+      .limit(1)
+    if (!bot) throw new Error('Bot not found')
+    if (bot.status !== 'active') throw new Error('Bot must be active')
 
-  const cfg = bot.config as DcaConfig
-  const avgPrice = parseFloat(String(bot.avgBuyPrice))
-  const totalInvested = parseFloat(String(bot.totalInvested))
-  const takeProfitPrice = avgPrice * (1 + cfg.takeProfitPct / 100)
-  const totalQty = totalInvested / avgPrice
-  const saleTotal = totalQty * takeProfitPrice
-  const profit = saleTotal - totalInvested
+    const cfg = bot.config as DcaConfig
+    const avgPrice = Number(bot.avgBuyPrice)
+    const totalInvested = Number(bot.totalInvested)
+    if (!Number.isFinite(avgPrice) || avgPrice <= 0 || !Number.isFinite(totalInvested) || totalInvested <= 0) {
+      throw new Error('Bot has no valid open position')
+    }
+    const takeProfitPrice = avgPrice * (1 + cfg.takeProfitPct / 100)
+    const totalQty = totalInvested / avgPrice
+    const saleTotal = totalQty * takeProfitPrice
+    const profit = saleTotal - totalInvested
 
-  await db.insert(dcaOrders).values({
-    botId,
-    userId: currentUser.id,
-    orderType: 'take_profit',
-    marketType: bot.marketType,
-    symbol: bot.symbol,
-    qty: String(totalQty.toFixed(8)),
-    price: String(takeProfitPrice.toFixed(8)),
-    total: String(saleTotal.toFixed(2)),
-    triggerCondition: `take_profit_at_+${cfg.takeProfitPct}%`,
-    status: 'filled',
-    filledAt: new Date(),
+    await tx.insert(dcaOrders).values({
+      botId,
+      userId: currentUser.id,
+      orderType: 'take_profit',
+      marketType: bot.marketType,
+      symbol: bot.symbol,
+      qty: String(totalQty.toFixed(8)),
+      price: String(takeProfitPrice.toFixed(8)),
+      total: String(saleTotal.toFixed(2)),
+      triggerCondition: `take_profit_at_+${cfg.takeProfitPct}%`,
+      status: 'filled',
+      filledAt: new Date(),
+    })
+
+    const [stopped] = await tx.update(tradingBots).set({
+      status: 'stopped',
+      totalOrders: bot.totalOrders + 1,
+      currentPrice: String(takeProfitPrice.toFixed(8)),
+      realizedPnl: String((Number(bot.realizedPnl) + profit).toFixed(2)),
+      unrealizedPnl: '0',
+      totalInvested: '0',
+      avgBuyPrice: '0',
+      stoppedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(and(
+      eq(tradingBots.id, botId),
+      eq(tradingBots.userId, currentUser.id),
+      eq(tradingBots.status, 'active'),
+    )).returning({ id: tradingBots.id })
+    if (!stopped) throw new Error('Bot state changed before take profit was recorded')
+
+    return { success: true, profit, takeProfitPrice }
   })
-
-  await db.update(tradingBots).set({
-    status: 'stopped',
-    totalOrders: bot.totalOrders + 1,
-    currentPrice: String(takeProfitPrice.toFixed(8)),
-    realizedPnl: String((parseFloat(String(bot.realizedPnl)) + profit).toFixed(2)),
-    unrealizedPnl: '0',
-    totalInvested: '0',
-    avgBuyPrice: '0',
-    stoppedAt: new Date(),
-    updatedAt: new Date(),
-  }).where(eq(tradingBots.id, botId))
-
-  // Credit income commissions to referral chain (non-blocking)
-  if (profit > 0) {
-    const { creditIncomeCommission } = await import('@/app/actions/referral')
-    creditIncomeCommission(currentUser.id, profit, 'bot', String(botId)).catch(() => {})
-  }
-
-  return { success: true, profit, takeProfitPrice }
 }
 
 // ─── Stop / pause bot ──────────────────────────────────────────────────────────
 export async function stopBot(botId: number, action: 'pause' | 'stop') {
   const currentUser = await requireSession()
+  if (!Number.isSafeInteger(botId) || botId <= 0) throw new Error('Invalid bot')
+  if (action !== 'pause' && action !== 'stop') throw new Error('Invalid bot action')
 
-  const [bot] = await db.select({ id: tradingBots.id, userId: tradingBots.userId })
-    .from(tradingBots)
-    .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
-    .limit(1)
-  if (!bot) throw new Error('Bot not found')
-
-  await db.update(tradingBots).set({
+  const [updated] = await db.update(tradingBots).set({
     status: action === 'pause' ? 'paused' : 'stopped',
     stoppedAt: action === 'stop' ? new Date() : undefined,
     updatedAt: new Date(),
-  }).where(eq(tradingBots.id, botId))
+  }).where(and(
+    eq(tradingBots.id, botId),
+    eq(tradingBots.userId, currentUser.id),
+    inArray(tradingBots.status, ['active', 'paused', 'stopped', 'error']),
+  )).returning({ id: tradingBots.id })
+
+  if (!updated) {
+    const [bot] = await db.select({ status: tradingBots.status }).from(tradingBots)
+      .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
+      .limit(1)
+    if (!bot) throw new Error('Bot not found')
+    throw new Error(bot.status === 'starting' ? 'Cannot change bot state while an exchange order is being reconciled' : 'Bot state could not be changed')
+  }
 
   return { success: true }
 }
@@ -307,7 +367,12 @@ export async function deleteBot(botId: number) {
   if (!bot) throw new Error('Bot not found')
   if (bot.status === 'active') throw new Error('Stop the bot before deleting')
 
-  await db.delete(tradingBots).where(eq(tradingBots.id, botId))
+  const [deleted] = await db.delete(tradingBots).where(and(
+    eq(tradingBots.id, botId),
+    eq(tradingBots.userId, currentUser.id),
+    inArray(tradingBots.status, ['stopped', 'paused', 'error']),
+  )).returning({ id: tradingBots.id })
+  if (!deleted) throw new Error('Bot cannot be deleted while it is active or starting')
   return { success: true }
 }
 
@@ -319,13 +384,18 @@ export async function updateBotConfig(botId: number, config: Partial<DcaConfig>)
     .where(and(eq(tradingBots.id, botId), eq(tradingBots.userId, currentUser.id)))
     .limit(1)
   if (!bot) throw new Error('Bot not found')
-  if (bot.status === 'active') throw new Error('Pause or stop the bot before editing config')
+  if (bot.status === 'active' || bot.status === 'starting') throw new Error('Pause or stop the bot before editing config')
 
   const merged = { ...(bot.config as DcaConfig), ...config }
-  await db.update(tradingBots).set({
+  const [updated] = await db.update(tradingBots).set({
     config: merged as Record<string, unknown>,
     updatedAt: new Date(),
-  }).where(eq(tradingBots.id, botId))
+  }).where(and(
+    eq(tradingBots.id, botId),
+    eq(tradingBots.userId, currentUser.id),
+    inArray(tradingBots.status, ['stopped', 'paused', 'error']),
+  )).returning({ id: tradingBots.id })
+  if (!updated) throw new Error('Bot state changed before the configuration could be saved')
 
   return { success: true }
 }

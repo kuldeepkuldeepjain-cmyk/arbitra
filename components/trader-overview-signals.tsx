@@ -34,8 +34,8 @@ export function TraderOverviewSignals({
     .slice(0, 3)
 
   return (
-    <section aria-labelledby="overview-signals-title" className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <section aria-labelledby="overview-signals-title" className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-lg shadow-black/10">
+      <div className="flex flex-col gap-3 border-b border-border bg-secondary/30 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <TrendingUp aria-hidden="true" className="size-4" />
@@ -47,8 +47,8 @@ export function TraderOverviewSignals({
         </div>
         <div className="flex items-center gap-2">
           {hasScanned && lastUpdated && (
-            <span className="text-xs text-muted-foreground">
-              Updated {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-2.5 py-1 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-trading-positive" />Updated {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
           <Button type="button" variant="ghost" size="sm" onClick={onOpenMarkets} className="shrink-0">
@@ -98,7 +98,7 @@ export function TraderOverviewSignals({
                 key={signal.id}
                 type="button"
                 onClick={onOpenMarkets}
-                className="group flex w-full flex-col gap-3 px-4 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:px-6"
+                className="group flex w-full flex-col gap-3 px-4 py-4 text-left transition-colors hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:px-6"
                 aria-label={`Review ${signal.symbol} opportunity, estimated net profit ${signal.netProfit.toFixed(2)} percent`}
               >
                 <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -115,7 +115,10 @@ export function TraderOverviewSignals({
                 <span className="flex items-center justify-between gap-4 sm:justify-end">
                   <span className="text-left sm:text-right">
                     <span className="block font-mono text-sm font-semibold text-primary">+{signal.netProfit.toFixed(2)}%</span>
-                    <span className="block text-[11px] text-muted-foreground">estimated net · {signal.risk.toLowerCase()} risk</span>
+                    <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2 py-0.5 text-[10px] text-muted-foreground">
+                      <span className={`size-1.5 rounded-full ${signal.risk === 'Low' ? 'bg-trading-positive' : signal.risk === 'Medium' ? 'bg-trading-warning' : 'bg-trading-negative'}`} />
+                      Est. net · {signal.risk.toLowerCase()} risk
+                    </span>
                   </span>
                   <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition group-hover:text-primary" />
                 </span>

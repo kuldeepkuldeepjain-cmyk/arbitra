@@ -3,7 +3,7 @@
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { arbitrageBotTrades, arbitrageConfig, exchangeAccounts } from '@/lib/db/schema'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { fetchPricesViaCcxt } from '@/lib/services/ccxt-fetcher'
 import { EXCHANGE_TAKER_FEE, NETWORK_TRANSFER_MINS } from '@/lib/arb-bot-utils'
@@ -232,14 +232,17 @@ export async function saveTraderSniperConfig(input: Partial<TraderSniperConfig>)
     if (buyAccount.exchange === sellAccount.exchange) throw new Error('Choose accounts on two different exchanges.')
   }
 
-  await db.insert(arbitrageConfig).values({
-    configKey: userConfigKey(userId),
-    configValue: next,
-    updatedBy: userId,
-    updatedAt: new Date(),
-  }).onConflictDoUpdate({
-    target: arbitrageConfig.configKey,
-    set: { configValue: next, updatedBy: userId, updatedAt: new Date() },
+  await db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`)
+    await tx.insert(arbitrageConfig).values({
+      configKey: userConfigKey(userId),
+      configValue: next,
+      updatedBy: userId,
+      updatedAt: new Date(),
+    }).onConflictDoUpdate({
+      target: arbitrageConfig.configKey,
+      set: { configValue: next, updatedBy: userId, updatedAt: new Date() },
+    })
   })
 
   return next
@@ -311,5 +314,6 @@ export async function runTraderSniperAutoBuy() {
     minNetProfitUsd: config.minNetProfitUsd,
     requestId: randomUUID(),
     liveOrderConfirmation: true,
+    autoBuyExecution: true,
   })
 }

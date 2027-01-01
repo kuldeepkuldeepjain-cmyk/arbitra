@@ -1,10 +1,12 @@
 'use server'
 
 import { db } from '@/lib/db'
-import { autoTradePlans, autoTradeLogs, user } from '@/lib/db/schema'
-import { eq, desc, and } from 'drizzle-orm'
+import { autoTradePlans, autoTradeLogs, user, walletTransactions } from '@/lib/db/schema'
+import { eq, desc, and, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
+import { readAvailableBalance } from '@/lib/wallet-ledger'
+import { creditAutoTradeIncomeCommission } from '@/lib/referral-income'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -86,36 +88,47 @@ export async function createAutoTradePlan(
   note?: string,
 ) {
   const session = await getAdminSession()
-
-  // Only one active plan per trader
-  const existing = await db
-    .select()
-    .from(autoTradePlans)
-    .where(and(eq(autoTradePlans.userId, targetUserId), eq(autoTradePlans.status, 'active')))
-    .limit(1)
-  if (existing.length) throw new Error('Trader already has an active auto-trade plan')
-
-  const GROSS = 10, FEE = 2, NET = 8
-
-  const [plan] = await db.insert(autoTradePlans).values({
-    userId: targetUserId,
-    createdBy: session.user.id,
-    principal: String(principal),
-    grossReturnPct: String(GROSS),
-    feePct: String(FEE),
-    netReturnPct: String(NET),
-    status: 'active',
-    startDate,
-    note: note ?? null,
-  }).returning()
-
-  // Pre-generate daily logs from startDate → today
-  const rows = generateDailyLogs(plan.id, targetUserId, principal, GROSS, FEE, NET, startDate)
-  if (rows.length) {
-    await db.insert(autoTradeLogs).values(rows)
+  if (!Number.isFinite(principal) || principal <= 0 || principal > 1_000_000 || Math.abs(principal * 100 - Math.round(principal * 100)) > 1e-7) {
+    throw new Error('Invalid plan principal')
+  }
+  const parsedStartDate = new Date(`${startDate}T00:00:00Z`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || Number.isNaN(parsedStartDate.getTime()) || parsedStartDate.toISOString().slice(0, 10) !== startDate) {
+    throw new Error('Invalid start date')
   }
 
-  return plan
+  return db.transaction(async (tx) => {
+    const [target] = await tx.select({ id: user.id }).from(user)
+      .where(eq(user.id, targetUserId)).for('update').limit(1)
+    if (!target) throw new Error('Trader not found')
+
+    const existing = await tx.select({ id: autoTradePlans.id }).from(autoTradePlans)
+      .where(and(eq(autoTradePlans.userId, targetUserId), eq(autoTradePlans.status, 'active')))
+      .limit(1)
+    if (existing.length) throw new Error('Trader already has an active auto-trade plan')
+
+    const GROSS = 10, FEE = 2, NET = 8
+    const [plan] = await tx.insert(autoTradePlans).values({
+      userId: targetUserId,
+      createdBy: session.user.id,
+      principal: principal.toFixed(2),
+      grossReturnPct: String(GROSS),
+      feePct: String(FEE),
+      netReturnPct: String(NET),
+      status: 'active',
+      startDate,
+      note: note ?? null,
+    }).returning()
+
+    const rows = generateDailyLogs(plan.id, targetUserId, principal, GROSS, FEE, NET, startDate)
+    if (rows.length) {
+      const insertedLogs = await tx.insert(autoTradeLogs).values(rows).returning({ id: autoTradeLogs.id })
+      for (const log of insertedLogs) {
+        await creditAutoTradeIncomeCommission(tx, targetUserId, plan.id, log.id)
+      }
+    }
+
+    return plan
+  })
 }
 
 export async function updateAutoTradePlanStatus(
@@ -123,9 +136,30 @@ export async function updateAutoTradePlanStatus(
   status: 'active' | 'paused' | 'completed',
 ) {
   await getAdminSession()
-  await db.update(autoTradePlans)
-    .set({ status, updatedAt: new Date() })
-    .where(eq(autoTradePlans.id, planId))
+  if (!Number.isSafeInteger(planId) || planId <= 0) throw new Error('Invalid auto-trade plan')
+  if (!['active', 'paused', 'completed'].includes(status)) throw new Error('Invalid plan status')
+
+  await db.transaction(async (tx) => {
+    const [plan] = await tx.select().from(autoTradePlans)
+      .where(eq(autoTradePlans.id, planId)).for('update').limit(1)
+    if (!plan) throw new Error('Auto-trade plan not found')
+
+    await tx.select({ id: user.id }).from(user)
+      .where(eq(user.id, plan.userId)).for('update').limit(1)
+    if (status === 'active') {
+      const [otherActivePlan] = await tx.select({ id: autoTradePlans.id }).from(autoTradePlans)
+        .where(and(
+          eq(autoTradePlans.userId, plan.userId),
+          eq(autoTradePlans.status, 'active'),
+          sql`${autoTradePlans.id} <> ${planId}`,
+        ))
+        .limit(1)
+      if (otherActivePlan) throw new Error('Trader already has an active auto-trade plan')
+    }
+
+    await tx.update(autoTradePlans).set({ status, updatedAt: new Date() })
+      .where(eq(autoTradePlans.id, planId))
+  })
   return { success: true }
 }
 
@@ -152,47 +186,40 @@ export async function getAllAutoTradePlans() {
 async function syncTodayLog(plan: typeof autoTradePlans.$inferSelect) {
   const today = new Date().toISOString().split('T')[0]
 
-  // Run both checks in parallel: today's log existence + last running total
-  const [existingRows, lastRows] = await Promise.all([
-    db.select({ id: autoTradeLogs.id }).from(autoTradeLogs)
-      .where(and(eq(autoTradeLogs.planId, plan.id), eq(autoTradeLogs.tradeDate, today)))
-      .limit(1),
-    db.select({ runningTotal: autoTradeLogs.runningTotal }).from(autoTradeLogs)
-      .where(eq(autoTradeLogs.planId, plan.id))
+  await db.transaction(async (tx) => {
+    const [lockedPlan] = await tx.select().from(autoTradePlans)
+      .where(eq(autoTradePlans.id, plan.id)).for('update').limit(1)
+    if (!lockedPlan || lockedPlan.status !== 'active') return
+
+    const [last] = await tx.select({ runningTotal: autoTradeLogs.runningTotal })
+      .from(autoTradeLogs)
+      .where(eq(autoTradeLogs.planId, lockedPlan.id))
       .orderBy(desc(autoTradeLogs.tradeDate))
-      .limit(1),
-  ])
-  if (existingRows.length) return
-  const last = lastRows[0]
+      .limit(1)
 
-  const principal = parseFloat(String(plan.principal))
-  const grossPct = parseFloat(String(plan.grossReturnPct))
-  const feePct = parseFloat(String(plan.feePct))
-  const feeShare = feePct / grossPct
-  const dailyRate = dailyGrossRate(grossPct)
+    const principal = Number(lockedPlan.principal)
+    const grossPct = Number(lockedPlan.grossReturnPct)
+    const feePct = Number(lockedPlan.feePct)
+    const gross = Number((principal * dailyGrossRate(grossPct)).toFixed(8))
+    const fee = Number((gross * (feePct / grossPct)).toFixed(8))
+    const net = Number((gross - fee).toFixed(8))
+    const running = Number(((last ? Number(last.runningTotal) : 0) + net).toFixed(8))
 
-  const gross = parseFloat((principal * dailyRate).toFixed(8))
-  const fee = parseFloat((gross * feeShare).toFixed(8))
-  const net = parseFloat((gross - fee).toFixed(8))
-  const prevTotal = last ? parseFloat(String(last.runningTotal)) : 0
-  const running = parseFloat((prevTotal + net).toFixed(8))
+    const [log] = await tx.insert(autoTradeLogs).values({
+      planId: lockedPlan.id,
+      userId: lockedPlan.userId,
+      tradeDate: today,
+      dailyGross: String(gross),
+      dailyFee: String(fee),
+      dailyNet: String(net),
+      runningTotal: String(running),
+      status: 'completed',
+    }).onConflictDoNothing().returning({ id: autoTradeLogs.id })
 
-  const [log] = await db.insert(autoTradeLogs).values({
-    planId: plan.id,
-    userId: plan.userId,
-    tradeDate: today,
-    dailyGross: String(gross),
-    dailyFee: String(fee),
-    dailyNet: String(net),
-    runningTotal: String(running),
-    status: 'completed',
-  }).returning({ id: autoTradeLogs.id })
-
-  // Credit income commissions to referral chain (non-blocking)
-  if (net > 0) {
-    const { creditIncomeCommission } = await import('@/app/actions/referral')
-    creditIncomeCommission(plan.userId, net, 'auto_trade', String(log?.id ?? '')).catch(() => {})
-  }
+    if (log && net > 0) {
+      await creditAutoTradeIncomeCommission(tx, lockedPlan.userId, lockedPlan.id, log.id)
+    }
+  })
 }
 
 // ─── Trader: shift wallet balance to auto-trade ───────────────────────────────
@@ -201,60 +228,60 @@ export async function selfFundAutoTrade(amount: number) {
   const session = await getAnySession()
   const userId = session.user.id
 
-  // Validate amount range
-  if (amount < 100) throw new Error('Minimum auto-trade amount is $100')
-  if (amount > 5000) throw new Error('Maximum auto-trade amount is $5,000')
-
-  // Check already has active plan
-  const existing = await db
-    .select()
-    .from(autoTradePlans)
-    .where(and(eq(autoTradePlans.userId, userId), eq(autoTradePlans.status, 'active')))
-    .limit(1)
-  if (existing.length) throw new Error('You already have an active auto-trade plan. Complete or close it first.')
-
-  // Check wallet balance (import dynamically to avoid circular deps)
-  const { computeWalletBalance } = await import('@/app/actions/wallet')
-  const available = await computeWalletBalance(userId)
-  if (amount > available) throw new Error(`Insufficient wallet balance. Available: $${available.toFixed(2)}`)
-
-  const GROSS = 10, FEE = 2, NET = 8
-  const startDate = new Date().toISOString().split('T')[0]
-
-  // Create the plan (using userId as createdBy — trader self-funded)
-  const [plan] = await db.insert(autoTradePlans).values({
-    userId,
-    createdBy: userId,
-    principal: String(amount),
-    grossReturnPct: String(GROSS),
-    feePct: String(FEE),
-    netReturnPct: String(NET),
-    status: 'active',
-    startDate,
-    note: `Self-funded from wallet balance on ${startDate}`,
-  }).returning()
-
-  // Pre-generate today's first log entry
-  const rows = generateDailyLogs(plan.id, userId, amount, GROSS, FEE, NET, startDate)
-  if (rows.length) {
-    await db.insert(autoTradeLogs).values(rows)
+  if (!Number.isFinite(amount) || amount < 100 || amount > 5000 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+    throw new Error('Auto-trade amount must be $100–$5,000 with at most two decimal places')
   }
 
-  // Reuse already-fetched balance — no second DB round-trip needed
-  const { walletTransactions } = await import('@/lib/db/schema')
-  const bal = available
-  await db.insert(walletTransactions).values({
-    userId,
-    type: 'auto_trade_principal',
-    amount: String(-amount), // debit
-    balanceAfter: String(Math.max(0, bal - amount)),
-    refId: String(plan.id),
-    refTable: 'auto_trade_plans',
-    description: `Shifted $${amount.toFixed(2)} to Auto-Trade Plan #${plan.id}`,
-    status: 'completed',
-  })
+  return db.transaction(async (tx) => {
+    const [account] = await tx.select({ id: user.id }).from(user)
+      .where(eq(user.id, userId)).for('update').limit(1)
+    if (!account) throw new Error('User not found')
 
-  return plan
+    const [existing] = await tx.select({ id: autoTradePlans.id }).from(autoTradePlans)
+      .where(and(eq(autoTradePlans.userId, userId), eq(autoTradePlans.status, 'active')))
+      .limit(1)
+    if (existing) throw new Error('You already have an active auto-trade plan. Complete or close it first.')
+
+    const available = await readAvailableBalance(tx, userId)
+    if (amount > available) throw new Error(`Insufficient wallet balance. Available: $${available.toFixed(2)}`)
+
+    const GROSS = 10, FEE = 2, NET = 8
+    const startDate = new Date().toISOString().split('T')[0]
+    const [plan] = await tx.insert(autoTradePlans).values({
+      userId,
+      createdBy: userId,
+      principal: amount.toFixed(2),
+      grossReturnPct: String(GROSS),
+      feePct: String(FEE),
+      netReturnPct: String(NET),
+      status: 'active',
+      startDate,
+      note: `Self-funded from wallet balance on ${startDate}`,
+    }).returning()
+
+    const rows = generateDailyLogs(plan.id, userId, amount, GROSS, FEE, NET, startDate)
+    let generatedProfit = 0
+    if (rows.length) {
+      generatedProfit = rows.reduce((total, row) => total + Number(row.dailyNet), 0)
+      const insertedLogs = await tx.insert(autoTradeLogs).values(rows).returning({ id: autoTradeLogs.id })
+      for (const log of insertedLogs) {
+        await creditAutoTradeIncomeCommission(tx, userId, plan.id, log.id)
+      }
+    }
+
+    await tx.insert(walletTransactions).values({
+      userId,
+      type: 'auto_trade_principal',
+      amount: String(-amount),
+      balanceAfter: Math.max(0, available + generatedProfit - amount).toFixed(2),
+      refId: String(plan.id),
+      refTable: 'auto_trade_plans',
+      description: `Shifted $${amount.toFixed(2)} to Auto-Trade Plan #${plan.id}`,
+      status: 'completed',
+    })
+
+    return plan
+  })
 }
 
 // ─── Trader actions ────────────────────────────────────────────────────────────

@@ -4,9 +4,26 @@ import { db } from '@/lib/db'
 import { depositAddresses, fundRequests, walletTransactions, user } from '@/lib/db/schema'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
-import { and, eq, desc } from 'drizzle-orm'
+import { and, eq, desc, ne, sql } from 'drizzle-orm'
+import { readAvailableBalance } from '@/lib/wallet-ledger'
 
 type Network = 'TRC20' | 'BEP20' | 'ERC20'
+const SUPPORTED_DEPOSIT_NETWORKS: Network[] = ['TRC20', 'BEP20', 'ERC20']
+
+function normalizeDepositTxHash(network: Network, value: unknown) {
+  if (!SUPPORTED_DEPOSIT_NETWORKS.includes(network)) throw new Error('Unsupported deposit network')
+  if (typeof value !== 'string') throw new Error('Transaction hash is required')
+
+  const normalized = value.trim().replace(/^0x/i, '').toLowerCase()
+  if (!/^[a-f0-9]{64}$/.test(normalized)) throw new Error('Enter a valid 64-character transaction hash')
+  return normalized
+}
+
+function validateDepositAmount(amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000 || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) {
+    throw new Error('Deposit amount must be between $0.01 and $1,000,000 with at most two decimal places')
+  }
+}
 
 async function getSession() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -90,8 +107,8 @@ export async function submitFundRequest(
   const u = session.user as unknown as { role?: string }
   if (u.role !== 'trader' && u.role !== 'protrader') throw new Error('Trader access required')
 
-  if (amount <= 0) throw new Error('Amount must be greater than 0')
-  if (!txHash?.trim()) throw new Error('Transaction hash is required')
+  validateDepositAmount(amount)
+  const normalizedTxHash = normalizeDepositTxHash(network, txHash)
 
   const [row] = await db
     .insert(fundRequests)
@@ -99,15 +116,11 @@ export async function submitFundRequest(
       userId: session.user.id,
       network,
       amount: amount.toString(),
-      txHash: txHash.trim(),
+      txHash: normalizedTxHash,
       screenshotUrl: screenshotUrl?.trim() ?? '',
       status: 'pending',
     })
     .returning()
-
-  // Invalidate cached balance — new deposit request submitted
-  const { invalidateBalanceCache } = await import('@/app/actions/wallet')
-  invalidateBalanceCache(session.user.id)
 
   return row
 }
@@ -123,8 +136,8 @@ export async function submitFundRequestQuick(
   const u = session.user as unknown as { role?: string }
   if (u.role !== 'trader' && u.role !== 'protrader') throw new Error('Trader access required')
 
-  if (amount <= 0 || amount > 1_000_000) throw new Error('Invalid amount')
-  if (!txHash?.trim() || txHash.length < 10) throw new Error('Invalid tx hash')
+  validateDepositAmount(amount)
+  const normalizedTxHash = normalizeDepositTxHash(network, txHash)
 
   const [row] = await db
     .insert(fundRequests)
@@ -132,14 +145,11 @@ export async function submitFundRequestQuick(
       userId: session.user.id,
       network,
       amount: amount.toString(),
-      txHash: txHash.trim(),
+      txHash: normalizedTxHash,
       screenshotUrl: '',
       status: 'pending',
     })
     .returning()
-
-  const { invalidateBalanceCache } = await import('@/app/actions/wallet')
-  invalidateBalanceCache(session.user.id)
 
   return row
 }
@@ -184,39 +194,54 @@ export async function reviewFundRequest(
   note?: string
 ) {
   const session = await requireAdmin()
-  const [row] = await db
-    .update(fundRequests)
-    .set({
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid fund request')
+  if (status !== 'confirmed' && status !== 'rejected') throw new Error('Invalid review status')
+
+  return db.transaction(async (tx) => {
+    const [fundRequest] = await tx.select().from(fundRequests)
+      .where(eq(fundRequests.id, id)).for('update').limit(1)
+    if (!fundRequest) throw new Error('Fund request not found')
+    if (fundRequest.status !== 'pending') throw new Error('Fund request has already been reviewed')
+
+    if (status === 'confirmed') {
+      const normalizedNetwork = fundRequest.network.trim().toLowerCase()
+      const normalizedTxHash = normalizeDepositTxHash(fundRequest.network as Network, fundRequest.txHash)
+      const [duplicate] = await tx.select({ id: fundRequests.id }).from(fundRequests)
+        .where(and(
+          sql`lower(btrim(${fundRequests.network})) = ${normalizedNetwork}`,
+          sql`regexp_replace(lower(btrim(${fundRequests.txHash})), '^0x', '') = ${normalizedTxHash}`,
+          eq(fundRequests.status, 'confirmed'),
+          ne(fundRequests.id, id),
+        ))
+        .limit(1)
+      if (duplicate) throw new Error('This transaction hash has already been credited')
+    }
+
+    await tx.select({ id: user.id }).from(user)
+      .where(eq(user.id, fundRequest.userId)).for('update').limit(1)
+    const [updated] = await tx.update(fundRequests).set({
       status,
       note: note?.trim() || null,
       reviewedBy: session.user.id,
       reviewedAt: new Date(),
       updatedAt: new Date(),
-    })
-    .where(eq(fundRequests.id, id))
-    .returning()
+    }).where(and(eq(fundRequests.id, id), eq(fundRequests.status, 'pending'))).returning()
+    if (!updated) throw new Error('Fund request is no longer pending')
 
-  if (status === 'confirmed' && row?.userId) {
-    const existingLedgerEntry = await db.select({ id: walletTransactions.id })
-      .from(walletTransactions)
-      .where(and(eq(walletTransactions.userId, row.userId), eq(walletTransactions.refId, String(row.id)), eq(walletTransactions.refTable, 'fund_requests')))
-      .limit(1)
-
-    if (!existingLedgerEntry.length) {
-      await db.insert(walletTransactions).values({
-        userId: row.userId,
+    if (status === 'confirmed') {
+      const balanceAfter = await readAvailableBalance(tx, fundRequest.userId)
+      await tx.insert(walletTransactions).values({
+        userId: fundRequest.userId,
         type: 'deposit',
-        amount: String(row.amount),
-        balanceAfter: '0',
-        refId: String(row.id),
+        amount: String(fundRequest.amount),
+        balanceAfter: balanceAfter.toFixed(2),
+        refId: String(fundRequest.id),
         refTable: 'fund_requests',
-        description: `Confirmed ${row.network} deposit`,
+        description: `Confirmed ${fundRequest.network} deposit`,
         status: 'completed',
       })
     }
-    const { invalidateBalanceCache } = await import('@/app/actions/wallet')
-    invalidateBalanceCache(row.userId)
-  }
 
-  return row
+    return updated
+  })
 }

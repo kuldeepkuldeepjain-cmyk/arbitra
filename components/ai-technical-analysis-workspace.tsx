@@ -194,6 +194,74 @@ export function AiTechnicalAnalysisWorkspace({
         </div>
       </section>
 
+      <section aria-labelledby="ai-brief-title" className="rounded-xl border border-primary/25 bg-card p-4 sm:p-5">
+        <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Sparkles className="size-4" aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">AI analysis</p>
+              <h2 id="ai-brief-title" className="mt-0.5 text-base font-semibold text-foreground">{report ? `${symbol} market brief` : 'Build your market brief'}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {report ? `${report.focus === 'levels' ? 'Structure' : report.focus === 'risk' ? 'Risk' : report.focus === 'momentum' ? 'Momentum' : 'Balanced'} review · ${report.depth === 'quick' ? 'Quick' : 'Deep'} · ${new Date(report.generatedAt).toLocaleString()}` : 'Synthesize price action, chart structure, and risk for the selected market.'}
+              </p>
+            </div>
+          </div>
+          <Button type="button" size="sm" onClick={() => onGenerate({ focus, depth })} disabled={generating} className="w-full shrink-0 sm:w-auto">
+            {generating ? <Loader data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}
+            {generating ? 'Analyzing…' : report ? 'Refresh brief' : 'Run AI analysis'}
+          </Button>
+        </div>
+
+        {report ? (
+          <div className="mt-4 grid gap-4 border-t border-border pt-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.85fr)] xl:gap-6" aria-live="polite">
+            <div className="flex min-w-0 flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${report.tradeSignal.direction === 'Long' ? 'border-primary/25 bg-primary/10 text-primary' : report.tradeSignal.direction === 'Short' ? 'border-destructive/25 bg-destructive/10 text-destructive' : 'border-border bg-muted text-muted-foreground'}`}>
+                  {report.tradeSignal.direction === 'No clear setup' ? 'No clear setup' : `${report.tradeSignal.direction} scenario`}
+                </span>
+                <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.source === 'ai' ? 'AI-generated' : 'Live-data fallback'}</span>
+                {report.confluence && <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.confluence.label} confluence · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}</span>}
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-xs font-semibold text-foreground">Signal rationale</h3>
+                <p className="text-sm leading-relaxed text-foreground xl:max-w-2xl xl:text-base xl:leading-7">{report.tradeSignal.reason}</p>
+              </div>
+              {report.warning && <p role="status" className="rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-2.5 text-xs leading-relaxed text-foreground">{report.warning}</p>}
+            </div>
+
+            <section aria-label="Conditional price levels" className="min-w-0 rounded-lg border border-border bg-background p-3 sm:p-4">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h3 className="text-xs font-semibold text-foreground">Conditional price map</h3>
+                <p className="text-[10px] leading-relaxed text-muted-foreground">Reference only · no orders placed</p>
+              </div>
+              {report.tradeSignal.entry !== null && report.tradeSignal.stopLoss !== null && report.tradeSignal.targets ? (
+                <dl className="flex flex-col divide-y divide-border">
+                  {[
+                    ['Conditional entry', report.tradeSignal.entry],
+                    ['Invalidation', report.tradeSignal.stopLoss],
+                    ['Target 1', report.tradeSignal.targets[0]],
+                  ].map(([label, value], index) => (
+                    <div key={label} className="flex items-center justify-between gap-4 py-2.5 first:pt-1 last:pb-1 xl:py-3">
+                      <dt className="text-xs leading-relaxed text-muted-foreground">{label}</dt>
+                      <dd className={`min-w-0 truncate text-right font-mono text-sm font-semibold tabular-nums ${index === 1 ? 'text-destructive' : 'text-foreground'}`}>{priceFormat(typeof value === 'number' ? value : null)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="text-xs leading-relaxed text-muted-foreground">No conditional price levels were produced for this read. Review the full synthesis before drawing conclusions.</p>
+              )}
+            </section>
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
+              {confluence?.sufficient ? `Chart signals currently lean ${confluence.tone}; this is technical confluence, not an AI recommendation. Run a synthesis for a contextual review.` : chartLoading ? 'Loading chart evidence. You can start a synthesis once the selected market context is ready.' : 'No AI report yet. Run a synthesis to review the available evidence; no orders are placed.'}
+            </p>
+            <span className="shrink-0 self-start rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground sm:self-auto">{chartLoading ? 'Chart loading' : 'No report yet'}</span>
+          </div>
+        )}
+      </section>
+
       <div className="grid items-start gap-3 xl:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[260px_minmax(0,1fr)_320px]">
         <aside aria-label="AI model and indicator configuration" className="flex flex-col gap-3">
           <section className="rounded-xl border border-border bg-card p-4">

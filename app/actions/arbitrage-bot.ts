@@ -2,10 +2,10 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { arbitrageBotTrades, exchangeAccounts } from '@/lib/db/schema'
+import { arbitrageBotTrades, arbitrageConfig, exchangeAccounts } from '@/lib/db/schema'
 import { headers } from 'next/headers'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
-import { computeProfitBreakdown, checkContractAddress, NETWORK_SUPPORTED_COINS, type BotTradeInput } from '@/lib/arb-bot-utils'
+import { computeProfitBreakdown, checkContractAddress, NETWORK_SUPPORTED_COINS, NETWORK_TRANSFER_MINS, type BotTradeInput } from '@/lib/arb-bot-utils'
 import { isPaperOnlyRuntime } from '@/lib/runtime-mode'
 import { assertExchangeEnabled } from '@/lib/exchange-constants'
 
@@ -27,6 +27,7 @@ type ManualBotTradeInput = BotTradeInput & {
   sellAccountId: number
   requestId: string
   liveOrderConfirmation: boolean
+  autoBuyExecution?: boolean
 }
 type TradeAccountOption = {
   id: number
@@ -34,6 +35,30 @@ type TradeAccountOption = {
   exchangeLabel: string
   label: string | null
   testStatus: string | null
+}
+
+function validateSavedAutoBuyConfig(value: unknown, input: ManualBotTradeInput, symbol: string) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Automatic live buying is no longer enabled in Sniper settings.')
+  }
+  const config = value as Record<string, unknown>
+  const minProfitPct = config.minNetProfitPct
+  const minProfitUsd = config.minNetProfitUsd
+  const maxTransferMin = config.maxTransferMin
+  const transferMins = NETWORK_TRANSFER_MINS[input.network] ?? Number.POSITIVE_INFINITY
+  if (
+    config.enabled !== true || config.autoScan !== true || config.autoBuyEnabled !== true ||
+    config.autoBuyBuyAccountId !== input.buyAccountId || config.autoBuySellAccountId !== input.sellAccountId ||
+    typeof config.tradeAmountUsd !== 'number' || config.tradeAmountUsd !== input.amountUsd ||
+    typeof minProfitUsd !== 'number' || minProfitUsd !== input.minNetProfitUsd ||
+    typeof minProfitPct !== 'number' || !Number.isFinite(minProfitPct) || minProfitPct < 0 || minProfitPct > 10 ||
+    typeof maxTransferMin !== 'number' || !Number.isFinite(maxTransferMin) || transferMins > maxTransferMin ||
+    !Array.isArray(config.preferredCoins) || !config.preferredCoins.includes(symbol) ||
+    !Array.isArray(config.preferredNetworks) || !config.preferredNetworks.includes(input.network)
+  ) {
+    throw new Error('Automatic buy settings changed or the signal is no longer eligible. No order was submitted.')
+  }
+  return minProfitPct
 }
 
 async function getUserId() {
@@ -147,6 +172,7 @@ export async function getBotTradeAccounts(): Promise<TradeAccountOption[]> {
 export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTradeRow> {
   const userId = await getUserId()
   if (!input || input.liveOrderConfirmation !== true) throw new Error('Explicit live-buy confirmation is required.')
+  if (input.autoBuyExecution !== undefined && typeof input.autoBuyExecution !== 'boolean') throw new Error('Invalid automatic-buy execution marker.')
   if (typeof input.requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId)) {
     throw new Error('A valid one-time request ID is required.')
   }
@@ -182,6 +208,13 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
     return previous
   }
 
+  let autoBuyMinProfitPct: number | null = null
+  if (input.autoBuyExecution) {
+    const [configRow] = await db.select({ configValue: arbitrageConfig.configValue }).from(arbitrageConfig)
+      .where(eq(arbitrageConfig.configKey, `trader_sniper_v1_${userId}`)).limit(1)
+    autoBuyMinProfitPct = validateSavedAutoBuyConfig(configRow?.configValue, input, symbol)
+  }
+
   const [buyAccount, sellAccount] = await Promise.all([
     requireLiveAccount(userId, input.buyAccountId, input.buyExchange),
     requireLiveAccount(userId, input.sellAccountId, input.sellExchange),
@@ -201,6 +234,9 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
   if (profit.netProfitUsd < minProfit) {
     throw new Error(`Live quotes estimate net profit at $${profit.netProfitUsd.toFixed(2)}, below the $${minProfit.toFixed(2)} minimum. No buy order was submitted.`)
   }
+  if (autoBuyMinProfitPct !== null && profit.netProfitPct < autoBuyMinProfitPct) {
+    throw new Error(`Fresh live quotes estimate ${profit.netProfitPct.toFixed(3)}% net profit, below the configured ${autoBuyMinProfitPct.toFixed(3)}% minimum. No buy order was submitted.`)
+  }
   const buyExchange = await createExchange(buyAccount.exchange, buyAccount)
   await buyExchange.loadMarkets()
   const buyBalance = await buyExchange.fetchBalance()
@@ -212,6 +248,7 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
   const preciseAmount = Number(buyExchange.amountToPrecision(pair, amount))
   if (!Number.isFinite(preciseAmount) || preciseAmount <= 0) throw new Error('The exchange rejected the requested trade amount precision. No buy order was submitted.')
 
+  const tradeSourceLabel = input.autoBuyExecution ? 'Sniper auto-buy' : 'Live buy'
   const values = {
     userId,
     symbol,
@@ -235,7 +272,7 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
     minNetProfitUsd: minProfit.toFixed(4),
     maxSlippagePct: (input.slippagePct ?? 0.1).toFixed(4),
     status: 'buying',
-    statusDetail: 'Submitting one live market buy. Withdrawal and selling require separate confirmations.',
+    statusDetail: `${tradeSourceLabel} submitting one live market buy. Withdrawal and selling require separate confirmations.`,
     destinationAddr,
     requestId: input.requestId,
     startedAt: new Date(),
@@ -247,6 +284,30 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
       eq(arbitrageBotTrades.requestId, input.requestId),
     )).limit(1)
     if (sameRequest) return { created: false as const, trade: sameRequest }
+
+    if (input.autoBuyExecution) {
+      const [configRow] = await tx.select({ configValue: arbitrageConfig.configValue }).from(arbitrageConfig)
+        .where(eq(arbitrageConfig.configKey, `trader_sniper_v1_${userId}`)).limit(1)
+      const latestMinProfitPct = validateSavedAutoBuyConfig(configRow?.configValue, input, symbol)
+      if (latestMinProfitPct !== autoBuyMinProfitPct) {
+        throw new Error('The automatic-buy profit settings changed during validation. Run a fresh scan before buying.')
+      }
+      const currentAccounts = await tx.select({
+        id: exchangeAccounts.id,
+        exchange: exchangeAccounts.exchange,
+      }).from(exchangeAccounts).where(and(
+        eq(exchangeAccounts.userId, userId),
+        inArray(exchangeAccounts.id, [buyAccount.id, sellAccount.id]),
+        eq(exchangeAccounts.isActive, true),
+        eq(exchangeAccounts.tradeMode, 'live'),
+        eq(exchangeAccounts.testStatus, 'ok'),
+      ))
+      const currentBuy = currentAccounts.find(account => account.id === buyAccount.id)
+      const currentSell = currentAccounts.find(account => account.id === sellAccount.id)
+      if (!currentBuy || !currentSell || currentBuy.exchange !== buyAccount.exchange || currentSell.exchange !== sellAccount.exchange) {
+        throw new Error('A selected live account changed during validation. No order was submitted.')
+      }
+    }
 
     const [activeTrade] = await tx.select({ id: arbitrageBotTrades.id }).from(arbitrageBotTrades).where(and(
       eq(arbitrageBotTrades.userId, userId),
@@ -277,7 +338,7 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
       return updateTrade(userId, created.id, {
         status: 'needs_review',
         buyOrderId: order.id ? String(order.id) : null,
-        statusDetail: 'The exchange response did not confirm a complete buy fill. Inspect the exchange order before taking any further action.',
+        statusDetail: `${tradeSourceLabel} response did not confirm a complete buy fill. Inspect the exchange order before taking any further action.`,
         errorMessage: 'Ambiguous or incomplete exchange buy response; automatic retries are disabled.',
       })
     }
@@ -287,7 +348,7 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
         buyOrderId: String(order.id),
         buyPrice: average.toFixed(8),
         amount: filled.toFixed(8),
-        statusDetail: 'The buy order was partial or is not confirmed closed. Inspect it on the exchange before continuing.',
+        statusDetail: `${tradeSourceLabel} order was partial or is not confirmed closed. Inspect it on the exchange before continuing.`,
         errorMessage: 'Partial or unsettled buy order; automatic retries are disabled.',
       })
     }
@@ -299,7 +360,7 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
         buyOrderId: String(order.id),
         buyPrice: average.toFixed(8),
         amount: filled.toFixed(8),
-        statusDetail: 'The buy fill exceeded the approved slippage or capital tolerance. No withdrawal was submitted; manage the purchased asset on the buy exchange.',
+        statusDetail: `${tradeSourceLabel} fill exceeded the approved slippage or capital tolerance. No withdrawal was submitted; manage the purchased asset on the buy exchange.`,
         errorMessage: `Observed buy slippage was ${adverseSlippagePct.toFixed(3)}%. Automatic continuation is disabled.`,
       })
     }
@@ -308,13 +369,13 @@ export async function executeBotTrade(input: ManualBotTradeInput): Promise<BotTr
       buyOrderId: String(order.id),
       buyPrice: average.toFixed(8),
       amount: filled.toFixed(8),
-      statusDetail: `Buy fill confirmed (${filled.toFixed(8)} ${symbol}). Review the destination address and network, then explicitly authorize withdrawal. No withdrawal or sell has occurred.`,
+      statusDetail: `${tradeSourceLabel} fill confirmed (${filled.toFixed(8)} ${symbol}). Review the destination address and network, then explicitly authorize withdrawal. No withdrawal or sell has occurred.`,
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown exchange error'
     return updateTrade(userId, created.id, {
       status: 'needs_review',
-      statusDetail: 'The buy request may have reached the exchange. Inspect the exchange directly before retrying; automatic retries are disabled.',
+      statusDetail: `${tradeSourceLabel} request may have reached the exchange. Inspect the exchange directly before retrying; automatic retries are disabled.`,
       errorMessage: message.slice(0, 1000),
     })
   }

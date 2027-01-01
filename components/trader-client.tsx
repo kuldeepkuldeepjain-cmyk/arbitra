@@ -340,7 +340,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
       />
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 shadow-sm shadow-black/10 backdrop-blur-xl">
         {/* Main header row */}
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4 md:px-6">
 
@@ -483,14 +483,14 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
       {/* ── Tab Navigation ─────────────────────────���───────������──── */}
       <div className="flex flex-1 flex-col">
-        <div className="border-b border-border bg-background px-3 py-2.5 lg:hidden">
+        <div className="border-b border-border bg-card/60 px-3 py-3 shadow-sm lg:hidden">
           <div className="mx-auto max-w-screen-2xl">
             <label className="sr-only" htmlFor="trader-workspace-section">Trader workspace section</label>
             <select
               id="trader-workspace-section"
               value={activeTab}
               onChange={event => handleTabChange(event.target.value as Tab)}
-              className="h-11 w-full appearance-none rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-12 w-full appearance-none rounded-xl border border-border/80 bg-background px-4 text-sm font-semibold text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {TRADER_TAB_GROUPS.map(group => (
                 <optgroup key={group.label} label={group.label}>
@@ -506,8 +506,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         </div>
 
         <div className="mx-auto flex w-full max-w-screen-2xl flex-1 items-start">
-          <aside className="hidden w-64 shrink-0 border-r border-border lg:block">
-            <nav aria-label="Trader workspace" className="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto px-3 py-4">
+          <aside className="hidden w-64 shrink-0 border-r border-border bg-card/20 lg:block">
+            <nav aria-label="Trader workspace" className="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto px-3 py-5">
               {TRADER_TAB_GROUPS.map(group => (
                 <section key={group.label} aria-label={group.label} className="mb-5 last:mb-0">
                   <h2 className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{group.label}</h2>
@@ -522,8 +522,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                           onClick={() => handleTabChange(tab.key)}
                           className={`trader-nav-button flex min-h-10 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors ${
                             isActive
-                              ? 'border-primary/25 bg-primary/10 text-primary'
-                              : 'border-transparent text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground'
+                              ? 'border-primary/25 bg-primary/10 font-semibold text-primary shadow-sm shadow-black/10'
+                              : 'border-transparent text-muted-foreground hover:border-border/80 hover:bg-secondary/80 hover:text-foreground'
                           }`}
                         >
                           <tab.icon aria-hidden="true" className="size-4 shrink-0" />
@@ -544,8 +544,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
           <main className="min-w-0 flex-1 px-3 py-4 sm:px-5 sm:py-6 md:px-6 lg:py-8">
         {activeTab === 'overview' && (
-          <div className="flex flex-col gap-5 sm:gap-6">
-            <section aria-labelledby="trader-welcome-title" className="relative overflow-hidden rounded-2xl border border-hero-line bg-hero-background text-hero-foreground shadow-lg shadow-black/20">
+          <div className="flex flex-col gap-4 sm:gap-6">
+            <section aria-labelledby="trader-welcome-title" className="relative overflow-hidden rounded-3xl border border-primary/20 bg-hero-background text-hero-foreground shadow-xl shadow-black/20">
               <div className="relative flex flex-col gap-4 p-4 sm:gap-7 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-9">
                 <div className="max-w-2xl">
                   <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface px-3 py-1.5 text-xs font-semibold tracking-wide text-hero-foreground">
@@ -563,8 +563,8 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
                   </div>
                 </div>
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
-                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 sm:w-auto">
+                <div className="flex w-full flex-col gap-2 min-[420px]:grid min-[420px]:grid-cols-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
+                  <Button onClick={startMarketScan} className="min-h-11 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 min-[420px]:col-span-2 sm:w-auto">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
                   <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
@@ -575,7 +575,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   </Button>
                 </div>
               </div>
-              <div className="grid grid-cols-2 border-t border-hero-line bg-hero-surface/60 sm:grid-cols-3">
+              <div className="grid grid-cols-2 border-t border-hero-line bg-hero-surface/80 sm:grid-cols-3">
                 <div className="flex items-center gap-3 border-b border-r border-hero-line px-4 py-4 sm:border-b-0 sm:border-r sm:px-7">
                   <Wallet className="size-4 text-brand-primary" aria-hidden="true" />
                   <div><p className="text-[11px] font-medium uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1 font-mono text-lg font-semibold">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>
@@ -598,7 +598,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
 
             <MarketTicker variant="overview" />
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
                 <TraderOverviewSignals
                   opportunities={opportunities}
@@ -625,7 +625,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     { key: 'wallet' as Tab, title: 'Wallet & activity', description: 'Review balance, deposits, and account activity', icon: Wallet, label: 'Funds' },
                     { key: 'trade' as Tab, title: 'Trade tools', description: 'Review and manually confirm orders', icon: ArrowRightLeft, label: 'Execution' },
                   ].map(({ key, title, description, icon: Icon, label }) => (
-                    <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-32 flex-col items-stretch justify-between gap-4 rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition duration-200 hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-36 sm:p-5">
+                    <button key={key} type="button" onClick={() => setActiveTab(key)} className="group flex min-h-32 flex-col items-stretch justify-between gap-4 rounded-2xl border border-border/80 bg-card/80 p-4 text-left shadow-sm transition duration-200 hover:border-primary/35 hover:bg-secondary/50 hover:shadow-lg hover:shadow-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-36 sm:p-5">
                       <span className="flex w-full items-center justify-between gap-3">
                         <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="size-4" aria-hidden="true" /></span>

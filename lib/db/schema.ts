@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { pgTable, text, timestamp, boolean, serial, decimal, integer, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core'
 
 // --- Better Auth required tables -------------------------------------------
@@ -211,7 +212,14 @@ export const fundRequests = pgTable('fund_requests', {
   reviewedAt: timestamp('reviewedAt'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
-})
+}, (table) => [
+  uniqueIndex('fund_requests_confirmed_network_hash_uq')
+    .on(
+      sql`lower(btrim(${table.network}))`,
+      sql`regexp_replace(lower(btrim(${table.txHash})), '^0x', '')`,
+    )
+    .where(sql`${table.status} = 'confirmed'`),
+])
 
 // --- Auto Trade Platform ---
 
@@ -409,7 +417,9 @@ export const autoTradeLogs = pgTable('auto_trade_logs', {
   runningTotal: decimal('running_total', { precision: 18, scale: 8 }).notNull(),
   status: text('status').notNull().default('completed'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
-})
+}, (table) => [
+  uniqueIndex('auto_trade_logs_plan_trade_date_unique').on(table.planId, table.tradeDate),
+])
 
 // --- Arbitrage Exchange API Keys (admin-managed) ---
 
@@ -445,8 +455,8 @@ export const arbitrageConfig = pgTable('arbitrage_config', {
 
 export const referralIncomeCommissions = pgTable('referral_income_commissions', {
   id:            serial('id').primaryKey(),
-  userId:        text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
-  fromUserId:    text('fromUserId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  userId:        text('userId').notNull(),
+  fromUserId:    text('fromUserId').notNull(),
   level:         integer('level').notNull(),
   sourceType:    text('source_type').notNull(),
   incomeAmount:  decimal('income_amount', { precision: 18, scale: 8 }).notNull(),
@@ -455,7 +465,21 @@ export const referralIncomeCommissions = pgTable('referral_income_commissions', 
   refId:         text('ref_id'),
   status:        text('status').notNull().default('paid'),
   createdAt:     timestamp('createdAt').notNull().defaultNow(),
-})
+}, (table) => [
+  uniqueIndex('referral_income_source_user_uq')
+    .on(table.sourceType, table.refId, table.userId)
+    .where(sql`${table.refId} IS NOT NULL`),
+  index('referral_income_user_created_idx').on(table.userId, table.createdAt),
+])
+
+export const apiRateLimits = pgTable('api_rate_limits', {
+  key: text('key').primaryKey(),
+  windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull(),
+  requestCount: integer('request_count').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('api_rate_limits_window_started_idx').on(table.windowStartedAt),
+])
 
 // --- Trader Arbitrage Bot Trades ---
 // Each row = one full arbitrage cycle: buy on exchange A → withdraw → deposit on B → sell

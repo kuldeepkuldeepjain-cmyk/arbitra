@@ -222,7 +222,10 @@ export function AiTechnicalAnalysisWorkspace({
                 <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.source === 'ai' ? 'AI-generated' : 'Live-data fallback'}</span>
                 {report.confluence && <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{report.confluence.label} confluence · {report.confluence.score > 0 ? '+' : ''}{report.confluence.score}</span>}
               </div>
-              <p className="text-sm leading-relaxed text-foreground xl:text-base xl:leading-7">{report.tradeSignal.reason}</p>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-xs font-semibold text-foreground">Signal rationale</h3>
+                <p className="text-sm leading-relaxed text-foreground xl:max-w-2xl xl:text-base xl:leading-7">{report.tradeSignal.reason}</p>
+              </div>
               {report.warning && <p role="status" className="rounded-lg border border-secondary/25 bg-secondary/10 px-3 py-2.5 text-xs leading-relaxed text-foreground">{report.warning}</p>}
             </div>
 

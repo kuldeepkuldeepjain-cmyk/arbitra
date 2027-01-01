@@ -63,6 +63,10 @@ type SpeechRecognitionWindow = Window & {
 }
 
 const QUICK_PROMPTS = [
+  {
+    label: 'Read the markets',
+    prompt: 'Use your read-only market tools to summarize current conditions for Bitcoin, Ether, Gold, and NIFTY 50. Include source and timestamps, and do not give a trade instruction.',
+  },
   { label: 'Tour the dashboard', prompt: 'Give me a quick tour of this trader dashboard and explain where to start.' },
   { label: 'Explain this section', prompt: 'Explain how to use the section I am viewing right now, step by step.' },
   { label: 'Trade safely', prompt: 'What should I double-check before I place a trade on this platform?' },
@@ -418,7 +422,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3">
       {open && (
         <section
-          aria-label="Gini trading dashboard guide"
+          aria-label="Gini read-only market analyst and dashboard guide"
           aria-modal="false"
           className="gini-panel-enter flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary/30 bg-background shadow-2xl shadow-black/50 ring-1 ring-primary/15"
           role="dialog"
@@ -435,7 +439,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 <div className="min-w-0 pb-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold leading-none text-foreground">Gini</h2>
-                    <span className="rounded-full border border-primary/30 bg-background/55 px-2 py-0.5 text-sm font-medium text-primary backdrop-blur-sm">Live AI guide</span>
+                    <span className="rounded-full border border-primary/30 bg-background/55 px-2 py-0.5 text-sm font-medium text-primary backdrop-blur-sm">Read-only market AI</span>
                   </div>
                   <p className="mt-1 truncate text-sm text-foreground/80">{activeSection} · Ask in your language</p>
                 </div>
@@ -518,7 +522,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                             <Bubble variant="secondary">
                               <BubbleContent>
                                 <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about any dashboard feature. Answers are generated live—not canned FAQs.</p>
+                                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about dashboard features or supported markets. Public quotes may be delayed; Gini cannot place trades or move funds.</p>
                               </BubbleContent>
                             </Bubble>
                           </MessageContent>
@@ -612,7 +616,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 maxLength={1500}
                 onChange={event => setInput(event.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : 'Ask Gini about your dashboard…'}
+                placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : 'Ask Gini about markets or your dashboard…'}
                 ref={inputRef}
                 rows={1}
                 value={input}

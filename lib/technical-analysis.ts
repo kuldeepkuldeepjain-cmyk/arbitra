@@ -74,6 +74,8 @@ const TIMEFRAMES: Record<AnalysisTimeframe, { interval: string; range: string; l
   '1w': { interval: '1wk', range: '5y', label: 'Weekly' },
 }
 
+export const ANALYSIS_TIMEFRAMES = Object.keys(TIMEFRAMES) as AnalysisTimeframe[]
+
 export type AssetCategory = 'crypto' | 'metal' | 'index' | 'equity'
 
 type AssetConfig = {
@@ -134,6 +136,8 @@ const CHART_ASSETS: AssetConfig[] = [
   { symbol: 'SBIN', name: 'State Bank of India', instrument: 'NSE equity · SBIN', yahooSymbol: 'SBIN.NS', category: 'equity', unit: 'INR / share' },
   { symbol: 'LT', name: 'Larsen & Toubro', instrument: 'NSE equity · LT', yahooSymbol: 'LT.NS', category: 'equity', unit: 'INR / share' },
 ]
+
+export const ANALYSIS_SYMBOLS = CHART_ASSETS.map(asset => asset.symbol)
 
 const DAILY_OVERVIEW_ASSETS: AssetConfig[] = [
   { symbol: 'BTC', name: 'Bitcoin', instrument: 'Bitcoin / U.S. Dollar', yahooSymbol: 'BTC-USD' },

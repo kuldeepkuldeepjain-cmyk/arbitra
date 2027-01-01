@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Languages,
   LoaderCircle,
-  MessageCircleMore,
   RotateCcw,
   Send,
   Sparkles,
@@ -31,9 +30,10 @@ type Language = 'auto' | 'en' | 'hi'
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
 
 const QUICK_PROMPTS = [
-  { label: 'Show me around', prompt: 'Give me a quick tour of this trader dashboard and explain where to start.' },
+  { label: 'Tour the dashboard', prompt: 'Give me a quick tour of this trader dashboard and explain where to start.' },
   { label: 'Explain this section', prompt: 'Explain how to use the section I am viewing right now, step by step.' },
   { label: 'Trade safely', prompt: 'What should I double-check before I place a trade on this platform?' },
+  { label: 'Understand arbitrage', prompt: 'Explain how to evaluate an arbitrage opportunity and the risks to check.' },
   { label: 'Connect an exchange', prompt: 'How do I connect an exchange account and what should I check first?' },
 ]
 
@@ -180,45 +180,51 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         <section
           aria-label="Gini trading dashboard guide"
           aria-modal="false"
-          className="flex h-[min(38rem,calc(100dvh-6rem))] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary/25 bg-background shadow-2xl shadow-black/50 ring-1 ring-primary/10"
+          className="gini-panel-enter flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary/30 bg-background shadow-2xl shadow-black/50 ring-1 ring-primary/15"
           role="dialog"
         >
-          <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card/90 px-4 py-3 backdrop-blur-xl">
-            <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary shadow-inner shadow-primary/10">
-              <Sparkles aria-hidden="true" />
-              <span className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-card bg-primary" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold leading-none text-foreground">Gini</h2>
-                <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-sm font-medium text-primary">AI guide</span>
+          <header className="relative flex h-36 shrink-0 items-end overflow-hidden border-b border-primary/20 px-4 pb-4 pt-3">
+            <div aria-label="A glowing blue genie in a futuristic control room" className="gini-artwork absolute inset-0" role="img" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/55 to-transparent" />
+            <div className="relative z-10 flex w-full items-end gap-3">
+              <div className="flex min-w-0 flex-1 items-end gap-3">
+                <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/45 bg-background/50 text-primary shadow-lg shadow-primary/20 backdrop-blur-md">
+                  <Sparkles aria-hidden="true" />
+                  <span className="gini-online-indicator absolute -right-1 -top-1 size-3 rounded-full border-2 border-background bg-primary" />
+                </div>
+                <div className="min-w-0 pb-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-bold leading-none text-foreground">Gini</h2>
+                    <span className="rounded-full border border-primary/30 bg-background/55 px-2 py-0.5 text-sm font-medium text-primary backdrop-blur-sm">Live AI guide</span>
+                  </div>
+                  <p className="mt-1 truncate text-sm text-foreground/80">{activeSection} · Ask in your language</p>
+                </div>
               </div>
-              <p className="mt-1 truncate text-sm text-muted-foreground">Trading terminal · {activeSection}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {messages.length > 0 && (
+              <div className="flex shrink-0 items-center gap-1 rounded-xl border border-border/70 bg-background/55 p-1 backdrop-blur-md">
+                {messages.length > 0 && (
+                  <Button
+                    aria-label="Clear conversation"
+                    disabled={streaming}
+                    onClick={clearConversation}
+                    size="icon"
+                    title="Clear conversation"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <RotateCcw aria-hidden="true" />
+                  </Button>
+                )}
                 <Button
-                  aria-label="Clear conversation"
-                  disabled={streaming}
-                  onClick={clearConversation}
+                  aria-label="Close Gini"
+                  onClick={closeAssistant}
                   size="icon"
-                  title="Clear conversation"
+                  title="Close Gini"
                   type="button"
                   variant="ghost"
                 >
-                  <RotateCcw aria-hidden="true" />
+                  <X aria-hidden="true" />
                 </Button>
-              )}
-              <Button
-                aria-label="Close Gini"
-                onClick={closeAssistant}
-                size="icon"
-                title="Close Gini"
-                type="button"
-                variant="ghost"
-              >
-                <X aria-hidden="true" />
-              </Button>
+              </div>
             </div>
           </header>
 
@@ -255,6 +261,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                             <Bubble variant="secondary">
                               <BubbleContent>
                                 <p className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about any dashboard feature. Answers are generated live—not canned FAQs.</p>
                               </BubbleContent>
                             </Bubble>
                           </MessageContent>
@@ -302,7 +309,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                     ))
                   )}
 
-                  {streaming && (
+                  {streaming && messages.at(-1)?.role === 'assistant' && !messages.at(-1)?.content && (
                     <MessageScrollerItem messageId="gini-thinking">
                       <Message align="start">
                         <MessageAvatar className="size-8 border border-primary/20 bg-primary/10 text-primary">
@@ -383,12 +390,18 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         <Button
           aria-expanded={open}
           aria-label={open ? 'Close Gini trading guide' : 'Open Gini trading guide'}
-          className="relative size-14 rounded-full border border-primary/30 bg-primary p-0 text-primary-foreground shadow-xl shadow-primary/20 hover:bg-primary/85"
+          className="gini-launcher relative size-16 rounded-full border border-primary/50 bg-background p-0 text-primary-foreground shadow-xl shadow-primary/25 hover:scale-105"
           onClick={() => open ? closeAssistant() : setOpen(true)}
           type="button"
         >
-          {open ? <X aria-hidden="true" /> : <MessageCircleMore aria-hidden="true" />}
-          {!open && <span className="absolute -right-1 -top-1 rounded-full border border-background bg-card px-1.5 py-0.5 text-sm font-bold leading-none text-primary">G</span>}
+          {open ? (
+            <X aria-hidden="true" />
+          ) : (
+            <>
+              <span aria-hidden="true" className="gini-launcher-art absolute inset-1 rounded-full" />
+              <span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full border-2 border-background bg-card px-1.5 py-0.5 text-sm font-bold leading-none text-primary">G</span>
+            </>
+          )}
         </Button>
       </div>
     </div>

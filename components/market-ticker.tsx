@@ -1,7 +1,8 @@
 'use client'
 
 import useSWR from 'swr'
-import { WifiOff } from 'lucide-react'
+import { LoaderCircle, WifiOff } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 
 type TickerEntry = {
   symbol: string
@@ -62,15 +63,32 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview' && (isLoading || entries.length === 0)) {
     return (
-      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+      <section aria-labelledby="market-pulse-title" aria-busy="true" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
+        <div className="flex flex-col gap-3 border-b border-border bg-card/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
-            <h2 id="market-pulse-title" className="mt-1 text-base font-semibold text-foreground">Live market pulse</h2>
+            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Live market pulse</h2>
           </div>
-          <span className="text-xs font-medium text-muted-foreground">Loading quotes</span>
+          <span className="inline-flex items-center gap-2 self-start rounded-full border border-border bg-background/70 px-2.5 py-1 text-xs font-medium text-muted-foreground sm:self-auto">
+            <LoaderCircle aria-hidden="true" className="size-3 motion-safe:animate-spin" />Connecting
+          </span>
         </div>
-        <p role="status" className="px-4 py-5 text-sm text-muted-foreground sm:px-5">Connecting to live USDT spot prices…</p>
+        <div aria-hidden="true" className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-5">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="min-w-0 bg-card px-4 py-4 sm:px-5 sm:py-5">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="mt-3 h-5 w-28" />
+              <Skeleton className="mt-2 h-3 w-16" />
+            </div>
+          ))}
+          <div className="col-span-2 min-w-0 bg-card px-4 py-4 sm:col-span-1 sm:px-5 sm:py-5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="mt-3 h-5 w-20" />
+            <Skeleton className="mt-2 h-3 w-32" />
+            <Skeleton className="mt-4 h-2 w-full rounded-full" />
+          </div>
+        </div>
+        <p role="status" className="sr-only">Connecting to live USDT spot prices.</p>
       </section>
     )
   }
@@ -87,11 +105,17 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
   if (isLoading || entries.length === 0) {
     const skeletonCount = variant === 'desktop' ? 4 : 8
     return (
-      <div className={variant === 'desktop' ? 'hidden lg:flex items-center gap-4 flex-1 mx-6 justify-center' : 'flex items-center gap-4 px-3 py-1.5'}>
-        {Array.from({ length: skeletonCount }).map((_, i) => (
-          <div key={i} className="flex items-center gap-1.5 shrink-0">
-            <div className="w-8 h-3 rounded bg-muted animate-pulse" />
-            <div className="w-14 h-3 rounded bg-muted animate-pulse" />
+      <div
+        role="status"
+        aria-busy="true"
+        className={variant === 'desktop' ? 'hidden lg:flex items-center gap-4 flex-1 mx-6 justify-center' : 'flex min-w-max items-center gap-3 px-3 py-1.5'}
+      >
+        <span className="sr-only">Loading live market prices.</span>
+        {Array.from({ length: skeletonCount }, (_, index) => (
+          <div key={index} aria-hidden="true" className="flex shrink-0 items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2 py-1">
+            <Skeleton className="h-3 w-8 rounded-sm" />
+            <Skeleton className="h-3 w-14 rounded-sm" />
+            <Skeleton className="h-3 w-10 rounded-sm" />
           </div>
         ))}
       </div>

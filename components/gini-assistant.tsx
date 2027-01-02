@@ -807,19 +807,21 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                         </Message>
                       </MessageScrollerItem>
                       <MessageScrollerItem className="gini-message-arrive gini-message-delay" messageId="gini-suggestions">
-                        <div className="grid grid-cols-2 gap-2 pl-8 sm:pl-10">
-                          <p className="col-span-2 text-sm font-semibold text-muted-foreground">Start with a quick question</p>
-                          {QUICK_PROMPTS.map(item => (
-                            <Button
-                              className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-border bg-card px-2.5 py-2 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5 sm:min-h-12"
-                              key={item.label}
-                              onClick={() => void sendMessage(item.prompt)}
-                              type="button"
-                              variant="outline"
-                            >
-                              {item.label}
-                            </Button>
-                          ))}
+                        <div className="pl-8 sm:pl-10">
+                          <p className="mb-2 text-sm font-semibold text-muted-foreground">Start with a quick question</p>
+                          <div aria-label="Quick prompts" className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0" role="group">
+                            {QUICK_PROMPTS.map(item => (
+                              <Button
+                                className="h-11 w-max shrink-0 justify-start whitespace-nowrap rounded-xl border-border bg-card px-3 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5 sm:h-auto sm:min-h-12 sm:w-full sm:shrink sm:whitespace-normal"
+                                key={item.label}
+                                onClick={() => void sendMessage(item.prompt)}
+                                type="button"
+                                variant="outline"
+                              >
+                                {item.label}
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       </MessageScrollerItem>
                     </>

@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { Activity, ArrowDownRight, ArrowUpRight, BrainCircuit, Loader, Play, Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Activity, ArrowDownRight, ArrowUpRight, BrainCircuit, Check, Copy, Loader, MessageCircle, MessageSquareText, Play, Sparkles } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { TechnicalCandlestickChart } from '@/components/technical-candlestick-chart'
 import { ALIGNMENT_TIMEFRAMES, loadAlignment, loadChart } from '@/components/market-confluence-panel'
 import { analyzeSmartMoney } from '@/lib/smc-analysis'
@@ -129,6 +129,13 @@ export function AiTechnicalAnalysisWorkspace({
     ema20: false,
     bollinger: false,
   })
+  const [shareCopyFeedback, setShareCopyFeedback] = useState<'copied' | 'failed' | null>(null)
+
+  useEffect(() => {
+    if (shareCopyFeedback === null) return
+    const timeout = window.setTimeout(() => setShareCopyFeedback(null), 2200)
+    return () => window.clearTimeout(timeout)
+  }, [shareCopyFeedback])
 
   const chartUrl = `/api/trader/technical-analysis?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`
   const { data: chartData, isLoading: chartLoading } = useSWR(chartUrl, loadChart, {
@@ -153,9 +160,46 @@ export function AiTechnicalAnalysisWorkspace({
   const gaugePosition = `${Math.max(0, Math.min(100, (score + 100) / 2))}%`
   const priceFormat = (value: number | null | undefined) => value == null ? '—' : formatCurrency(value, currency)
   const tickerAssets = snapshot?.assets ?? []
+  const shareableTargets = report?.tradeSignal.targets?.map((target, index) => ({ target, index })).filter(({ target }) => Number.isFinite(target)) ?? []
+  const canShareSignal = Boolean(
+    report &&
+    report.symbol === symbol &&
+    report.timeframe === timeframe &&
+    report.tradeSignal.direction !== 'No clear setup' &&
+    report.tradeSignal.entry !== null &&
+    Number.isFinite(report.tradeSignal.entry) &&
+    report.tradeSignal.stopLoss !== null &&
+    Number.isFinite(report.tradeSignal.stopLoss) &&
+    shareableTargets.length > 0,
+  )
+  const signalMessage = canShareSignal && report
+    ? [
+        'AI TRADE SCENARIO',
+        `${report.symbol} · ${report.timeframe} · ${report.tradeSignal.direction.toUpperCase()}`,
+        '',
+        `Entry: ${priceFormat(report.tradeSignal.entry)}`,
+        `Stop loss (SL): ${priceFormat(report.tradeSignal.stopLoss)}`,
+        'Targets:',
+        ...shareableTargets.map(({ target, index }) => `T${index + 1}: ${priceFormat(target)}`),
+        '',
+        `Setup context: ${report.tradeSignal.reason}`,
+        '',
+        'Informational only, not financial advice. Verify levels and risk before acting.',
+      ].join('\n')
+    : ''
 
   function toggleIndicator(key: keyof ChartIndicatorSettings) {
     setIndicators(current => ({ ...current, [key]: !current[key] }))
+  }
+
+  async function copySignalMessage() {
+    if (!signalMessage) return
+    try {
+      await navigator.clipboard.writeText(signalMessage)
+      setShareCopyFeedback('copied')
+    } catch {
+      setShareCopyFeedback('failed')
+    }
   }
 
   return (
@@ -251,6 +295,31 @@ export function AiTechnicalAnalysisWorkspace({
                 <p className="text-xs leading-relaxed text-muted-foreground">No conditional price levels were produced for this read. Review the full synthesis before drawing conclusions.</p>
               )}
             </section>
+            {canShareSignal && (
+              <section aria-labelledby="share-signal-title" className="min-w-0 rounded-lg border border-border bg-background p-3 sm:p-4 xl:col-span-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 id="share-signal-title" className="text-xs font-semibold text-foreground">Share this setup</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send or copy the signal with its entry, stop loss, and targets.</p>
+                  </div>
+                  <div role="group" aria-label="Share signal" className="flex flex-wrap gap-2">
+                    <a href={`https://wa.me/?text=${encodeURIComponent(signalMessage)}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                      <MessageCircle data-icon="inline-start" aria-hidden="true" />WhatsApp
+                    </a>
+                    <a href={`sms:?body=${encodeURIComponent(signalMessage)}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                      <MessageSquareText data-icon="inline-start" aria-hidden="true" />SMS
+                    </a>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void copySignalMessage()}>
+                      {shareCopyFeedback === 'copied' ? <Check data-icon="inline-start" aria-hidden="true" /> : <Copy data-icon="inline-start" aria-hidden="true" />}
+                      {shareCopyFeedback === 'copied' ? 'Copied' : 'Copy message'}
+                    </Button>
+                  </div>
+                </div>
+                <pre className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-3 font-sans text-xs leading-relaxed text-muted-foreground">{signalMessage}</pre>
+                {shareCopyFeedback === 'copied' && <p role="status" className="mt-2 text-xs text-primary">Message copied to clipboard.</p>}
+                {shareCopyFeedback === 'failed' && <p role="status" className="mt-2 text-xs text-muted-foreground">Clipboard access was unavailable. Select the message above to copy it.</p>}
+              </section>
+            )}
           </div>
         ) : (
           <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">

@@ -34,14 +34,14 @@ export function TraderOverviewSignals({
     .slice(0, 3)
 
   return (
-    <section aria-labelledby="overview-signals-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-black/10">
+    <section aria-labelledby="overview-signals-title" className="trader-terminal-panel trader-overview-enter overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-black/10" style={{ animationDelay: '160ms' }}>
       <div className="flex flex-col gap-3 border-b border-border bg-secondary/30 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
             <TrendingUp aria-hidden="true" className="size-4" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Spread scan</p>
             <h2 id="overview-signals-title" className="mt-1 text-base font-semibold text-foreground">Top opportunities</h2>
           </div>
         </div>
@@ -93,12 +93,13 @@ export function TraderOverviewSignals({
       {topSignals.length > 0 && !isLoading && (
         <>
           <div className="divide-y divide-border">
-            {topSignals.map((signal) => (
+            {topSignals.map((signal, index) => (
               <button
                 key={signal.id}
                 type="button"
                 onClick={onOpenMarkets}
-                className="group flex w-full flex-col gap-3 px-4 py-4 text-left transition-colors hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:px-6"
+                style={{ animationDelay: `${index * 70}ms` }}
+                className="trader-signal-row-enter group flex w-full flex-col gap-3 px-4 py-4 text-left transition-[background-color,transform,box-shadow] hover:-translate-y-px hover:bg-secondary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:px-6"
                 aria-label={`Review ${signal.symbol} opportunity, estimated net profit ${signal.netProfit.toFixed(2)} percent`}
               >
                 <span className="flex min-w-0 flex-1 items-center gap-3">

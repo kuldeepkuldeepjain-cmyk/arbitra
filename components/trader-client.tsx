@@ -584,26 +584,31 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         )}
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-4 sm:gap-6">
-            <section aria-labelledby="trader-welcome-title" className="overflow-hidden rounded-2xl border border-border bg-hero-background text-hero-foreground shadow-xl shadow-black/20">
-              <div className="flex flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:p-8">
+            <section aria-labelledby="trader-welcome-title" className="trader-overview-enter overflow-hidden rounded-xl border border-hero-line bg-hero-background text-hero-foreground shadow-lg shadow-black/15">
+              <div className="flex flex-col gap-5 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between lg:p-6">
                 <div className="max-w-2xl">
-                  <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-hero-line bg-hero-surface px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-hero-muted">
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-hero-line bg-hero-surface px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-hero-muted">
                     <Activity className="size-3.5 text-brand-primary" aria-hidden="true" />
-                    Trader workspace <span className="text-hero-line">/</span> {paperOnly ? 'Paper mode' : 'Live terminal'}
+                    Trading desk <span className="text-hero-line">/</span> {paperOnly ? 'Paper mode' : 'Live terminal'}
                   </div>
-                  <h1 id="trader-welcome-title" className="text-balance text-2xl font-semibold tracking-tight sm:text-4xl">
-                    Welcome back, {user.name?.trim().split(/\s+/)[0] || 'trader'}.
+                  <h1 id="trader-welcome-title" className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+                    Trading dashboard
                   </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-hero-muted sm:mt-3">
-                    Your account, strategies, and market signals—organized for a clearer next move.
+                  <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-hero-muted">
+                    Live market conditions, verified balances, and manual execution controls.
                   </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-hero-muted sm:mt-5">
-                    <span className="inline-flex items-center gap-2"><span className={`size-1.5 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-trading-positive'}`} />{paperOnly ? 'Isolated paper environment' : 'Manual live-trading workspace'}</span>
-                    <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-medium text-hero-muted">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface/70 px-2.5 py-1.5">
+                      <span aria-hidden="true" className={`size-1.5 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-trading-positive'}`} />
+                      {paperOnly ? 'Isolated paper environment' : 'Manual live-trading workspace'}
+                    </span>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface/70 px-2.5 py-1.5">
+                      <Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation
+                    </span>
                   </div>
                 </div>
-                <div className="flex w-full flex-col gap-2 min-[420px]:grid min-[420px]:grid-cols-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
-                  <Button onClick={startMarketScan} className="min-h-10 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 min-[420px]:col-span-2 sm:w-auto">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
+                  <Button onClick={startMarketScan} className="col-span-2 min-h-10 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 sm:col-span-1 sm:w-auto">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
                   <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-10 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
@@ -614,22 +619,22 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   </Button>
                 </div>
               </div>
-              <div className="grid grid-cols-1 border-t border-hero-line bg-hero-surface/80 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-r sm:px-5 xl:border-b-0">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><Wallet className="size-4 text-brand-primary" aria-hidden="true" /></span>
-                  <div className="min-w-0"><p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1 truncate font-mono text-base font-semibold tabular-nums">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>
+              <div role="group" aria-label="Account overview metrics" className="grid grid-cols-2 gap-px border-t border-hero-line bg-hero-line xl:grid-cols-4">
+                <div className="flex min-h-20 items-center gap-3 bg-hero-surface/80 px-4 py-3 sm:px-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-hero-line bg-hero-background"><Wallet className="size-4 text-brand-primary" aria-hidden="true" /></span>
+                  <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1.5 truncate font-mono text-lg font-semibold leading-tight tabular-nums">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>
                   <button type="button" onClick={() => setWalletBalanceVisible(visible => !visible)} aria-label={walletBalanceVisible ? 'Hide balance' : 'Show balance'} className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-md text-hero-muted hover:bg-hero-background hover:text-hero-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
                     {walletBalanceVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                   </button>
                 </div>
-                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-b-0 xl:border-r xl:px-5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><CircleDollarSign className="size-4 text-brand-primary" aria-hidden="true" /></span>
+                <div className="flex min-h-20 items-center gap-3 bg-hero-surface/80 px-4 py-3 sm:px-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-hero-line bg-hero-background"><CircleDollarSign className="size-4 text-brand-primary" aria-hidden="true" /></span>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Verified exchange value</p>
-                    <p className="mt-1 truncate font-mono text-base font-semibold tabular-nums">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-hero-muted">Verified exchange value</p>
+                    <p className="mt-1.5 truncate font-mono text-lg font-semibold leading-tight tabular-nums">
                       {portfolioLoading ? 'Loading…' : portfolioMetrics?.totalValueUsdt == null ? '—' : walletBalanceVisible ? `USDT ${portfolioMetrics.totalValueUsdt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
                     </p>
-                    <p className="mt-1 truncate text-[10px] text-hero-muted">
+                    <p className="mt-1 truncate text-[11px] leading-relaxed text-hero-muted">
                       {portfolioError
                         ? 'Balance verification failed'
                         : portfolioMetrics?.status === 'no_accounts'
@@ -647,20 +652,22 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   </div>
                   {portfolioMetrics?.asOf && <span className="ml-auto shrink-0 text-[10px] text-hero-muted">{new Date(portfolioMetrics.asOf).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>}
                 </div>
-                <div className="flex min-h-20 items-center gap-3 border-b border-hero-line px-4 py-3 sm:border-r xl:border-b-0 xl:px-5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><Bot className="size-4 text-brand-primary" aria-hidden="true" /></span>
-                  <div className="min-w-0"><p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Bot access</p><p className="mt-1 truncate text-sm font-semibold">{hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}</p></div>
+                <div className="flex min-h-20 items-center gap-3 bg-hero-surface/80 px-4 py-3 sm:px-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-hero-line bg-hero-background"><Bot className="size-4 text-brand-primary" aria-hidden="true" /></span>
+                  <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wider text-hero-muted">Bot access</p><p className="mt-1.5 truncate text-lg font-semibold leading-tight">{hasActiveBotAccess ? 'Active' : activationStatus?.latestFee?.status === 'pending' ? 'Pending review' : activationStatus?.latestFee?.status === 'confirmed' ? 'Expired' : activationStatus?.latestFee?.status === 'rejected' ? 'Action required' : 'Not activated'}</p></div>
                   <button type="button" onClick={() => setActiveTab('activation')} className="ml-auto rounded-md px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Manage</button>
                 </div>
-                <div className="flex min-h-20 items-center gap-3 px-4 py-3 sm:px-5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-line bg-hero-background"><TrendingUp className="size-4 text-brand-primary" aria-hidden="true" /></span>
-                  <div className="min-w-0"><p className="text-[10px] font-medium uppercase tracking-wider text-hero-muted">Market scan</p><p className="mt-1 truncate text-sm font-semibold">{hasScanned ? `${opportunities.length} opportunities` : 'Not started'}</p></div>
+                <div className="flex min-h-20 items-center gap-3 bg-hero-surface/80 px-4 py-3 sm:px-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-hero-line bg-hero-background"><TrendingUp className="size-4 text-brand-primary" aria-hidden="true" /></span>
+                  <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wider text-hero-muted">Market scan</p><p className="mt-1.5 truncate text-lg font-semibold leading-tight">{hasScanned ? `${opportunities.length} opportunities` : 'Not started'}</p></div>
                   <button type="button" onClick={() => setActiveTab('opportunities')} className="ml-auto rounded-md px-2 py-1.5 text-xs font-semibold text-brand-primary hover:bg-hero-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">Open</button>
                 </div>
               </div>
             </section>
 
-            <MarketTicker variant="overview" />
+            <div className="trader-overview-enter" style={{ animationDelay: '90ms' }}>
+              <MarketTicker variant="overview" />
+            </div>
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
@@ -674,7 +681,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                 />
               </div>
 
-              <section aria-labelledby="workspace-tools-title" className="min-w-0">
+              <section aria-labelledby="workspace-tools-title" className="trader-overview-enter min-w-0" style={{ animationDelay: '230ms' }}>
                 <div className="mb-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Workspace</p>
                   <h2 id="workspace-tools-title" className="mt-1 text-base font-semibold text-foreground">Quick access</h2>

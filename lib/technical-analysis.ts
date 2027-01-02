@@ -368,8 +368,25 @@ export function getAnalysisAsset(symbol: unknown) {
   return CHART_ASSETS.find(asset => asset.symbol === symbol) ?? null
 }
 
+export function getGiniMarketAsset(value: unknown): AssetConfig | null {
+  if (typeof value !== 'string') return null
+  const symbol = value.trim().toUpperCase()
+  if (!/^(?:\^)?[A-Z0-9][A-Z0-9.^=-]{0,31}$/.test(symbol)) return null
+
+  const knownAsset = CHART_ASSETS.find(asset => asset.symbol === symbol)
+  if (knownAsset) return knownAsset
+
+  return {
+    symbol,
+    name: symbol,
+    instrument: `Yahoo Finance ticker ${symbol}`,
+    yahooSymbol: symbol,
+    category: symbol.endsWith('-USD') ? 'crypto' : symbol.startsWith('^') ? 'index' : 'equity',
+  }
+}
+
 async function fetchChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {
-  const asset = getAnalysisAsset(symbol)
+  const asset = getGiniMarketAsset(symbol)
   if (!asset) throw new Error('Unsupported market symbol')
   const config = TIMEFRAMES[timeframe]
   const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(asset.yahooSymbol)}`)

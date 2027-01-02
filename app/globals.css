@@ -701,3 +701,107 @@ body:has([data-trader-dashboard]) ::selection,
     transform: none;
   }
 }
+
+.gini-hologram-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--primary) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 11%, transparent) 1px, transparent 1px);
+  background-size: 30px 30px;
+  mask-image: linear-gradient(115deg, transparent 8%, black 48%, transparent 92%);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.gini-artwork::before {
+  position: absolute;
+  inset: -30% 0 auto;
+  height: 45%;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--primary) 22%, transparent), transparent);
+  content: '';
+  opacity: 0.55;
+  pointer-events: none;
+  animation: gini-scan-pass 7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.gini-panel-enter {
+  box-shadow: 0 24px 80px -44px color-mix(in srgb, var(--primary) 52%, transparent), inset 0 1px 0 color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.gini-message-arrive {
+  animation: gini-message-arrive 380ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+.gini-message-delay {
+  animation-delay: 120ms;
+}
+
+.gini-voice-button {
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.gini-voice-active {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent), 0 0 24px -8px color-mix(in srgb, var(--primary) 75%, transparent);
+  animation: gini-voice-pulse 1.25s ease-in-out infinite;
+}
+
+.gini-audio-wave {
+  display: flex;
+  height: 20px;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 4px;
+}
+
+.gini-audio-wave span {
+  width: 3px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  animation: gini-audio-bar 720ms ease-in-out infinite alternate;
+}
+
+.gini-audio-wave span:nth-child(2),
+.gini-audio-wave span:nth-child(4) {
+  animation-delay: 140ms;
+}
+
+.gini-audio-wave span:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.gini-send-button:not(:disabled) {
+  box-shadow: 0 5px 18px -12px color-mix(in srgb, var(--primary) 85%, transparent);
+}
+
+@keyframes gini-scan-pass {
+  0%, 12% { transform: translateY(0); opacity: 0; }
+  30% { opacity: 0.85; }
+  88%, 100% { transform: translateY(310%); opacity: 0; }
+}
+
+@keyframes gini-message-arrive {
+  from { opacity: 0; transform: translateY(9px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes gini-voice-pulse {
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 9%, transparent), 0 0 28px -6px color-mix(in srgb, var(--primary) 78%, transparent); }
+}
+
+@keyframes gini-audio-bar {
+  from { transform: scaleY(0.55); opacity: 0.7; }
+  to { transform: scaleY(1.8); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gini-artwork::before,
+  .gini-message-arrive,
+  .gini-voice-active,
+  .gini-audio-wave span {
+    animation: none;
+  }
+
+  .gini-voice-button {
+    transition: none;
+  }
+}

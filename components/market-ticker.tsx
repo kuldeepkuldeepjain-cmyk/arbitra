@@ -1,7 +1,8 @@
 'use client'
 
 import useSWR from 'swr'
-import { LoaderCircle, WifiOff } from 'lucide-react'
+import { LoaderCircle, RefreshCw, WifiOff } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 type TickerEntry = {
@@ -26,7 +27,7 @@ function formatPrice(price: number) {
 
 /** Live market ticker fed by Binance's public 24hr ticker API, polled every 5s. */
 export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'overview' }) {
-  const { data, error, isLoading } = useSWR<ApiResponse>('/api/market-ticker', fetcher, {
+  const { data, error, isLoading, isValidating, mutate } = useSWR<ApiResponse>('/api/market-ticker', fetcher, {
     refreshInterval: 5000,
     revalidateOnFocus: false,
     dedupingInterval: 4000,
@@ -47,16 +48,32 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
   if (variant === 'overview' && isDown) {
     return (
       <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+        <div className="flex flex-col gap-3 border-b border-border bg-card/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
-            <h2 id="market-pulse-title" className="mt-1 text-base font-semibold text-foreground">Live market pulse</h2>
+            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Live market pulse</h2>
           </div>
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <WifiOff aria-hidden="true" className="size-3.5" />Unavailable
+          <span className="inline-flex items-center gap-2 self-start rounded-full border border-border bg-background/70 px-2.5 py-1 text-xs font-medium text-muted-foreground sm:self-auto">
+            <WifiOff aria-hidden="true" className="size-3" />Feed unavailable
           </span>
         </div>
-        <p role="status" className="px-4 py-5 text-sm text-muted-foreground sm:px-5">Live quotes are unavailable right now. The rest of your dashboard is still available.</p>
+        <div className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-5">
+          <div role="status" className="flex min-w-0 items-start gap-3">
+            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground">
+              <WifiOff className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">Market quotes are temporarily unavailable</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">The rest of your dashboard is still available.</p>
+            </div>
+          </div>
+          <Button type="button" variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => void mutate()} disabled={isValidating}>
+            {isValidating
+              ? <LoaderCircle data-icon="inline-start" aria-hidden="true" className="motion-safe:animate-spin" />
+              : <RefreshCw data-icon="inline-start" aria-hidden="true" />}
+            {isValidating ? 'Retrying…' : 'Retry quotes'}
+          </Button>
+        </div>
       </section>
     )
   }

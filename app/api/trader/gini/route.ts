@@ -1,4 +1,4 @@
-import { gateway, jsonSchema, stepCountIs, streamText, tool, type ModelMessage } from 'ai'
+import { gateway, generateSpeech, jsonSchema, stepCountIs, streamText, tool, type ModelMessage } from 'ai'
 import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
@@ -217,6 +217,43 @@ export async function POST(request: NextRequest) {
   }
 
   const payload = body as Record<string, unknown>
+  if (payload.mode === 'speech') {
+    if (Object.keys(payload).some(key => key !== 'mode' && key !== 'text')) {
+      return jsonError('Invalid speech request', 400)
+    }
+    if (typeof payload.text !== 'string' || !payload.text.trim() || payload.text.length > MAX_MESSAGE_LENGTH) {
+      return jsonError('Speech text is invalid or too long', 400)
+    }
+
+    const speechText = payload.text
+      .replace(/```[\s\S]*?```/g, ' code block omitted ')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[#*_`]/g, '')
+      .trim()
+    if (!speechText) return jsonError('Speech text is empty', 400)
+
+    try {
+      const { audio } = await generateSpeech({
+        model: gateway.speechModel('openai/tts-1-hd'),
+        text: speechText,
+        voice: 'onyx',
+        outputFormat: 'mp3',
+        speed: 0.96,
+        maxRetries: 0,
+        abortSignal: request.signal,
+      })
+      return new Response(audio.uint8Array, {
+        headers: {
+          'Cache-Control': 'private, no-store',
+          'Content-Type': 'audio/mpeg',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
+    } catch {
+      return jsonError('Gini’s voice is temporarily unavailable. Try again in a moment.', 502)
+    }
+  }
+
   const rawMessages = payload.messages
   if (
     !Array.isArray(rawMessages) ||

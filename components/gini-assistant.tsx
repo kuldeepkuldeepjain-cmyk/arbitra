@@ -6,6 +6,7 @@ import {
   Copy,
   Languages,
   LoaderCircle,
+  Pencil,
   Mic,
   MicOff,
   RefreshCw,
@@ -42,6 +43,11 @@ import {
 
 type Language = GiniLanguage
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; failed?: boolean; error?: string }
+type GiniStreamEvent =
+  | { type: 'text'; text: string }
+  | { type: 'status'; status: string }
+  | { type: 'error'; message: string }
+  | { type: 'done' }
 const MAX_MESSAGE_LENGTH = 4000
 const LENGTH_WARNING_THRESHOLD = 3600
 type SpeechRecognitionAlternativeLike = { transcript: string }
@@ -149,9 +155,12 @@ const GREETING: Record<Language, string> = {
 export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [undoEdit, setUndoEdit] = useState<{ messageId: string; messages: ChatMessage[] } | null>(null)
   const [input, setInput] = useState('')
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [language, setLanguage] = useState<Language>('auto')
   const [streaming, setStreaming] = useState(false)
+  const [activity, setActivity] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceReplies, setVoiceReplies] = useState(false)
   const [speaking, setSpeaking] = useState(false)
@@ -373,26 +382,44 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
+      let buffered = ''
+      let serverError: string | null = null
+
+      const appendText = (text: string) => {
+        if (!text) return
+        streamedAssistantText += text
+        setActivity('')
+        setMessages(current => current.map(message =>
+          message.id === assistantId ? { ...message, content: message.content + text } : message,
+        ))
+      }
+      const handleLine = (line: string) => {
+        const trimmed = line.trim()
+        if (!trimmed) return
+        let event: GiniStreamEvent
+        try {
+          event = JSON.parse(trimmed) as GiniStreamEvent
+        } catch {
+          appendText(line)
+          return
+        }
+        if (event.type === 'text') appendText(event.text)
+        else if (event.type === 'status') setActivity(event.status)
+        else if (event.type === 'error') serverError = event.message
+      }
 
       while (true) {
         const { done, value: chunk } = await reader.read()
         if (done) break
-        const decoded = decoder.decode(chunk, { stream: true })
-        if (decoded) {
-          streamedAssistantText += decoded
-          setMessages(current => current.map(message =>
-            message.id === assistantId ? { ...message, content: message.content + decoded } : message,
-          ))
-        }
+        buffered += decoder.decode(chunk, { stream: true })
+        const lines = buffered.split('\n')
+        buffered = lines.pop() ?? ''
+        for (const line of lines) handleLine(line)
       }
+      buffered += decoder.decode()
+      if (buffered) handleLine(buffered)
 
-      const remaining = decoder.decode()
-      if (remaining) {
-        streamedAssistantText += remaining
-        setMessages(current => current.map(message =>
-          message.id === assistantId ? { ...message, content: message.content + remaining } : message,
-        ))
-      }
+      if (serverError) throw new Error(serverError)
       responseCompleted = Boolean(streamedAssistantText.trim())
       if (!responseCompleted) {
         throw new Error('Gini could not generate a reply just now.')
@@ -414,6 +441,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     } finally {
       window.clearTimeout(timeoutId)
       setStreaming(false)
+      setActivity('')
       abortRef.current = null
       if (responseCompleted && voiceRepliesRef.current) {
         speakReply(streamedAssistantText, replyLanguage)
@@ -440,6 +468,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       userMessage,
     ]
 
+    setUndoEdit(null)
     setMessages(current => [
       ...current.filter(message => message.content.trim()),
       userMessage,
@@ -447,6 +476,66 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     ])
     setInput('')
     await streamAssistantReply(history, assistantId, replyLanguage)
+  }
+
+  function editMessage(message: ChatMessage) {
+    if (streaming || message.role !== 'user') return
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    setEditingMessageId(message.id)
+    setInput(message.content)
+    inputRef.current?.focus()
+  }
+
+  async function resendEditedMessage() {
+    const text = input.trim()
+    if (!text || streaming || text.length > MAX_MESSAGE_LENGTH || !editingMessageId) return
+
+    const index = messages.findIndex(message => message.id === editingMessageId)
+    const originalMessage = messages[index]
+    if (index < 0 || originalMessage?.role !== 'user') {
+      setEditingMessageId(null)
+      return
+    }
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    const replyLanguage = language
+    const editedMessage = { ...originalMessage, content: text, failed: undefined, error: undefined }
+    const assistantMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: 'assistant',
+      content: '',
+    }
+    const history = [
+      ...messages.slice(0, index).filter(message => message.content.trim()).slice(-11),
+      editedMessage,
+    ]
+
+    setUndoEdit({ messageId: originalMessage.id, messages })
+    setMessages(current => [
+      ...current.slice(0, index),
+      editedMessage,
+      assistantMessage,
+    ])
+    setInput('')
+    setEditingMessageId(null)
+    await streamAssistantReply(history, assistantMessage.id, replyLanguage)
+  }
+
+  function undoEditedMessage() {
+    if (!undoEdit || streaming) return
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    setActivity('')
+    setMessages(undoEdit.messages)
+    setInput('')
+    setEditingMessageId(null)
+    setUndoEdit(null)
   }
 
   async function regenerateResponse(assistantId: string) {
@@ -459,6 +548,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     stopListening(false)
     stopSpeechOutput()
     setSpeechNotice('')
+    setUndoEdit(null)
     const replyLanguage = language
     const history = messages.slice(0, index).filter(message => message.content.trim()).slice(-12)
 
@@ -492,6 +582,9 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     stopListening(false)
     stopSpeechOutput()
     setMessages([])
+    setUndoEdit(null)
+    setInput('')
+    setEditingMessageId(null)
     setStreaming(false)
   }
 
@@ -503,7 +596,8 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       event.keyCode !== 229
     ) {
       event.preventDefault()
-      void sendMessage(input)
+      if (editingMessageId) void resendEditedMessage()
+      else void sendMessage(input)
     }
   }
 
@@ -681,6 +775,36 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                                   )}
                                 </BubbleContent>
                               </Bubble>
+                              {!isAssistant && !streaming && (
+                                <div className="flex justify-end gap-1 pl-1">
+                                  {undoEdit?.messageId === message.id && (
+                                    <Button
+                                      aria-label="Undo edit and restore previous conversation"
+                                      className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                      onClick={undoEditedMessage}
+                                      size="sm"
+                                      title="Undo edit"
+                                      type="button"
+                                      variant="ghost"
+                                    >
+                                      <RotateCcw aria-hidden="true" data-icon="inline-start" />
+                                      Undo
+                                    </Button>
+                                  )}
+                                  <Button
+                                    aria-label="Edit your message"
+                                    className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                    onClick={() => editMessage(message)}
+                                    size="sm"
+                                    title="Edit and resend this message"
+                                    type="button"
+                                    variant="ghost"
+                                  >
+                                    <Pencil aria-hidden="true" data-icon="inline-start" />
+                                    Edit
+                                  </Button>
+                                </div>
+                              )}
                               {isAssistant && message.content && !message.error && (
                                 <div className="flex items-center gap-0.5 pl-1">
                                   <Button
@@ -746,7 +870,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                     })
                   )}
 
-                  {streaming && messages.at(-1)?.role === 'assistant' && !messages.at(-1)?.content && (
+                  {streaming && messages.at(-1)?.role === 'assistant' && (!messages.at(-1)?.content || activity) && (
                     <MessageScrollerItem messageId="gini-thinking">
                       <Message align="start">
                         <MessageAvatar className="size-8 border border-primary/20 bg-primary/10 text-primary">
@@ -755,7 +879,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                         <MessageContent>
                           <Marker className="px-1" role="status">
                             <MarkerIcon><LoaderCircle className="animate-spin motion-reduce:animate-none" /></MarkerIcon>
-                            <MarkerContent>Gini is thinking…</MarkerContent>
+                            <MarkerContent>{activity || 'Gini is thinking…'}</MarkerContent>
                           </Marker>
                         </MessageContent>
                       </Message>
@@ -775,12 +899,31 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                   : 'Gini is speaking. Turn off voice replies to stop playback.')}
               </p>
             )}
+            {editingMessageId && (
+              <div aria-live="polite" className="mb-2 flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
+                <p className="text-sm font-medium text-foreground">Editing your message</p>
+                <Button
+                  className="h-7 gap-1 px-2 text-xs"
+                  onClick={() => {
+                    setEditingMessageId(null)
+                    setInput('')
+                  }}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <X aria-hidden="true" data-icon="inline-start" />
+                  Cancel
+                </Button>
+              </div>
+            )}
             <form
               className="flex items-end gap-2"
               onSubmit={event => {
                 event.preventDefault()
                 if (streaming) return
-                void sendMessage(input)
+                if (editingMessageId) void resendEditedMessage()
+                else void sendMessage(input)
               }}
             >
               <div className="relative flex min-w-0 flex-1 flex-col">
@@ -793,7 +936,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                   maxLength={MAX_MESSAGE_LENGTH}
                   onChange={event => setInput(event.target.value)}
                   onKeyDown={handleInputKeyDown}
-                  placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, kuch bhi poochho…' : language === 'hi-en' ? 'Ask anything in Hindi or English…' : 'Ask Gini anything…'}
+                  placeholder={editingMessageId ? 'Edit your message…' : language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, kuch bhi poochho…' : language === 'hi-en' ? 'Ask anything in Hindi or English…' : 'Ask Gini anything…'}
                   ref={inputRef}
                   rows={1}
                   value={input}
@@ -811,7 +954,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 aria-label={listening ? 'Stop listening and send recognized question' : 'Ask Gini by voice'}
                 aria-pressed={listening}
                 className="size-11 shrink-0 rounded-xl"
-                disabled={streaming}
+                disabled={streaming || Boolean(editingMessageId)}
                 onClick={() => listening ? stopListening(true) : startListening()}
                 title={listening ? 'Finish voice question' : 'Ask Gini by voice'}
                 type="button"
@@ -832,10 +975,10 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 </Button>
               ) : (
                 <Button
-                  aria-label="Send message to Gini"
+                  aria-label={editingMessageId ? 'Resend edited message to Gini' : 'Send message to Gini'}
                   className="size-11 rounded-xl"
                   disabled={!input.trim()}
-                  title="Send message"
+                  title={editingMessageId ? 'Resend edited message' : 'Send message'}
                   type="submit"
                 >
                   <Send aria-hidden="true" />

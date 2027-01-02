@@ -2,7 +2,7 @@ import { gateway, generateSpeech, jsonSchema, stepCountIs, streamText, tool, typ
 import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
-import { getGiniLanguageInstruction, isGiniLanguage } from '@/lib/gini-languages'
+import { getGiniLanguageInstruction, getGiniSpeechLocale, isGiniLanguage } from '@/lib/gini-languages'
 import {
   ANALYSIS_TIMEFRAMES,
   getGiniMarketAsset,
@@ -218,9 +218,13 @@ export async function POST(request: NextRequest) {
 
   const payload = body as Record<string, unknown>
   if (payload.mode === 'speech') {
-    if (Object.keys(payload).some(key => key !== 'mode' && key !== 'text')) {
+    if (Object.keys(payload).some(key => key !== 'mode' && key !== 'text' && key !== 'language')) {
       return jsonError('Invalid speech request', 400)
     }
+    const speechLanguage = payload.language === undefined
+      ? 'auto'
+      : isGiniLanguage(payload.language) ? payload.language : null
+    if (!speechLanguage) return jsonError('Choose a supported speech language', 400)
     if (typeof payload.text !== 'string' || !payload.text.trim() || payload.text.length > MAX_MESSAGE_LENGTH) {
       return jsonError('Speech text is invalid or too long', 400)
     }
@@ -232,20 +236,36 @@ export async function POST(request: NextRequest) {
       .trim()
     if (!speechText) return jsonError('Speech text is empty', 400)
 
+    const speechLocale = getGiniSpeechLocale(speechLanguage, speechText, 'en-US')
+    const useHindiSpeechModel = speechLanguage === 'hi'
+      || speechLanguage === 'hinglish'
+      || speechLanguage === 'hi-en'
+      || (speechLanguage === 'auto' && speechLocale === 'hi-IN')
+    const spokenLanguage = speechLanguage === 'hi'
+      || (speechLanguage === 'auto' && speechLocale === 'hi-IN')
+      ? 'hi'
+      : 'auto'
+
     try {
       const { audio } = await generateSpeech({
-        model: gateway.speechModel('openai/tts-1-hd'),
+        model: gateway.speechModel(useHindiSpeechModel
+          ? 'google/gemini-3.8-flash-tts'
+          : 'openai/tts-1-hd'),
         text: speechText,
-        voice: 'onyx',
-        outputFormat: 'mp3',
-        speed: 0.96,
+        voice: useHindiSpeechModel ? 'Charon' : 'onyx',
+        outputFormat: useHindiSpeechModel ? 'wav' : 'mp3',
+        instructions: useHindiSpeechModel
+          ? 'Use a warm, clear adult male voice with natural Indian Hindi pronunciation. Speak Devanagari Hindi fluently and conversationally, at a measured pace with crisp diction. For Hinglish or bilingual text, switch naturally between Hindi and English without translating, skipping, or changing any words. Keep the delivery human and relaxed, not robotic or overly dramatic.'
+          : undefined,
+        language: useHindiSpeechModel ? spokenLanguage : undefined,
+        speed: useHindiSpeechModel ? undefined : 0.96,
         maxRetries: 0,
         abortSignal: request.signal,
       })
       return new Response(audio.uint8Array, {
         headers: {
           'Cache-Control': 'private, no-store',
-          'Content-Type': 'audio/mpeg',
+          'Content-Type': audio.format === 'wav' ? 'audio/wav' : 'audio/mpeg',
           'X-Content-Type-Options': 'nosniff',
         },
       })

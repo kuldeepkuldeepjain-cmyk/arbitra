@@ -317,7 +317,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ mode: 'speech', text: speakableText }),
+        body: JSON.stringify({ mode: 'speech', text: speakableText, language: replyLanguage }),
       })
       if (!response.ok) throw new Error('Speech generation failed')
 

@@ -42,6 +42,11 @@ import {
 
 type Language = GiniLanguage
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; failed?: boolean; error?: string }
+type GiniStreamEvent =
+  | { type: 'text'; text: string }
+  | { type: 'status'; status: string }
+  | { type: 'error'; message: string }
+  | { type: 'done' }
 const MAX_MESSAGE_LENGTH = 4000
 const LENGTH_WARNING_THRESHOLD = 3600
 type SpeechRecognitionAlternativeLike = { transcript: string }
@@ -152,6 +157,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState<Language>('auto')
   const [streaming, setStreaming] = useState(false)
+  const [activity, setActivity] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceReplies, setVoiceReplies] = useState(false)
   const [speaking, setSpeaking] = useState(false)
@@ -373,26 +379,44 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
+      let buffered = ''
+      let serverError: string | null = null
+
+      const appendText = (text: string) => {
+        if (!text) return
+        streamedAssistantText += text
+        setActivity('')
+        setMessages(current => current.map(message =>
+          message.id === assistantId ? { ...message, content: message.content + text } : message,
+        ))
+      }
+      const handleLine = (line: string) => {
+        const trimmed = line.trim()
+        if (!trimmed) return
+        let event: GiniStreamEvent
+        try {
+          event = JSON.parse(trimmed) as GiniStreamEvent
+        } catch {
+          appendText(line)
+          return
+        }
+        if (event.type === 'text') appendText(event.text)
+        else if (event.type === 'status') setActivity(event.status)
+        else if (event.type === 'error') serverError = event.message
+      }
 
       while (true) {
         const { done, value: chunk } = await reader.read()
         if (done) break
-        const decoded = decoder.decode(chunk, { stream: true })
-        if (decoded) {
-          streamedAssistantText += decoded
-          setMessages(current => current.map(message =>
-            message.id === assistantId ? { ...message, content: message.content + decoded } : message,
-          ))
-        }
+        buffered += decoder.decode(chunk, { stream: true })
+        const lines = buffered.split('\n')
+        buffered = lines.pop() ?? ''
+        for (const line of lines) handleLine(line)
       }
+      buffered += decoder.decode()
+      if (buffered) handleLine(buffered)
 
-      const remaining = decoder.decode()
-      if (remaining) {
-        streamedAssistantText += remaining
-        setMessages(current => current.map(message =>
-          message.id === assistantId ? { ...message, content: message.content + remaining } : message,
-        ))
-      }
+      if (serverError) throw new Error(serverError)
       responseCompleted = Boolean(streamedAssistantText.trim())
       if (!responseCompleted) {
         throw new Error('Gini could not generate a reply just now.')
@@ -414,6 +438,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     } finally {
       window.clearTimeout(timeoutId)
       setStreaming(false)
+      setActivity('')
       abortRef.current = null
       if (responseCompleted && voiceRepliesRef.current) {
         speakReply(streamedAssistantText, replyLanguage)
@@ -746,7 +771,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                     })
                   )}
 
-                  {streaming && messages.at(-1)?.role === 'assistant' && !messages.at(-1)?.content && (
+                  {streaming && messages.at(-1)?.role === 'assistant' && (!messages.at(-1)?.content || activity) && (
                     <MessageScrollerItem messageId="gini-thinking">
                       <Message align="start">
                         <MessageAvatar className="size-8 border border-primary/20 bg-primary/10 text-primary">
@@ -755,7 +780,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                         <MessageContent>
                           <Marker className="px-1" role="status">
                             <MarkerIcon><LoaderCircle className="animate-spin motion-reduce:animate-none" /></MarkerIcon>
-                            <MarkerContent>Gini is thinking…</MarkerContent>
+                            <MarkerContent>{activity || 'Gini is thinking…'}</MarkerContent>
                           </Marker>
                         </MessageContent>
                       </Message>

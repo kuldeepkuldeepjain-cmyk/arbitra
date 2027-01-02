@@ -1,4 +1,4 @@
-import { createTextStreamResponse, gateway, jsonSchema, stepCountIs, streamText, tool, type ModelMessage } from 'ai'
+import { gateway, jsonSchema, stepCountIs, streamText, tool, type ModelMessage } from 'ai'
 import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
@@ -351,69 +351,113 @@ For a specific current market price, trend, or indicator, call a provided market
   }
 
   const modelAttempts = [
-    { id: 'reflection/beam-contributor', model: gateway('reflection/beam-contributor') },
-    { id: 'openai/gpt-6.3-astra', model: gateway('openai/gpt-6.3-astra') },
-    { id: 'anthropic/claude-opus-5.6', model: gateway('anthropic/claude-opus-5.6') },
+    { id: 'reflection/beam-contributor', model: gateway('reflection/beam-contributor'), useTools: true },
+    { id: 'openai/gpt-6.3-astra', model: gateway('openai/gpt-6.3-astra'), useTools: true },
+    { id: 'anthropic/claude-opus-5.6', model: gateway('anthropic/claude-opus-5.6'), useTools: true },
+    { id: 'reflection/beam-contributor', model: gateway('reflection/beam-contributor'), useTools: false },
   ]
-  const textStream = new ReadableStream<string>({
+  const encoder = new TextEncoder()
+  const eventStream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const attempt of modelAttempts) {
+      const send = (event: GiniStreamEvent) => {
+        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
+      }
+
+      for (const [index, attempt] of modelAttempts.entries()) {
         if (request.signal.aborted) {
-          controller.error(new Error('Request was cancelled'))
+          controller.close()
           return
+        }
+        if (index > 0) {
+          send({ type: 'status', status: attempt.useTools ? 'Trying another model…' : 'Answering without live tools…' })
         }
 
         let sentText = false
         try {
           const result = streamText({
             model: attempt.model,
-            system,
+            system: attempt.useTools
+              ? system
+              : `${system}\n\nTOOLS UNAVAILABLE: live market data and web search are not available for this reply. Answer from general knowledge and state clearly that you could not verify current prices, news, or other time-sensitive facts.`,
             messages,
-            tools,
+            tools: attempt.useTools ? tools : undefined,
             stopWhen: stepCountIs(3),
             abortSignal: request.signal,
             reasoning: 'low',
             maxOutputTokens: 4096,
           })
 
-          for await (const text of result.textStream) {
-            if (text) {
+          for await (const part of result.fullStream) {
+            if (part.type === 'text-delta') {
+              if (!part.text) continue
               sentText = true
-              controller.enqueue(text)
+              send({ type: 'text', text: part.text })
+            } else if (part.type === 'tool-call') {
+              send({ type: 'status', status: describeToolActivity(part.toolName, part.input) })
+            } else if (part.type === 'tool-result' || part.type === 'tool-error') {
+              send({ type: 'status', status: 'Writing the answer…' })
+            } else if (part.type === 'error') {
+              throw part.error instanceof Error ? part.error : new Error('Model stream error')
             }
           }
 
           if (sentText) {
+            send({ type: 'done' })
             controller.close()
             return
           }
 
-          console.error('[gini] Model returned an empty response', { model: attempt.id })
+          console.error('[gini] Model returned an empty response', { model: attempt.id, useTools: attempt.useTools })
         } catch (error) {
           const details = error as { statusCode?: unknown; code?: unknown }
           console.error('[gini] Model response failed', {
             model: attempt.id,
+            useTools: attempt.useTools,
             name: error instanceof Error ? error.name : 'UnknownError',
             statusCode: typeof details.statusCode === 'number' ? details.statusCode : undefined,
             code: typeof details.code === 'string' ? details.code : undefined,
           })
 
-          if (sentText || request.signal.aborted) {
-            controller.error(error)
+          if (request.signal.aborted) {
+            controller.close()
+            return
+          }
+          if (sentText) {
+            send({ type: 'error', message: 'Gini’s reply was cut off. Retry to get the complete answer.' })
+            controller.close()
             return
           }
         }
       }
 
-      controller.error(new Error('All Gini model attempts failed'))
+      send({ type: 'error', message: 'Gini could not reach its AI models just now. Please try again in a moment.' })
+      controller.close()
     },
   })
 
-  return createTextStreamResponse({
-    stream: textStream,
+  return new Response(eventStream, {
     headers: {
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       'X-Accel-Buffering': 'no',
     },
   })
+}
+
+type GiniStreamEvent =
+  | { type: 'text'; text: string }
+  | { type: 'status'; status: string }
+  | { type: 'error'; message: string }
+  | { type: 'done' }
+
+function describeToolActivity(toolName: string, input: unknown) {
+  if (toolName === 'webSearch') return 'Searching the web…'
+  if (toolName === 'getMarketOverview') return 'Reading the market overview…'
+  if (toolName === 'analyzeMarketChart') {
+    const symbol = typeof input === 'object' && input !== null && typeof (input as { symbol?: unknown }).symbol === 'string'
+      ? (input as { symbol: string }).symbol
+      : null
+    return symbol ? `Analyzing the ${symbol} chart…` : 'Analyzing chart data…'
+  }
+  return 'Gathering information…'
 }

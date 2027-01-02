@@ -121,9 +121,30 @@ const CHART_ASSETS: AssetConfig[] = [
   { symbol: 'AVAX', name: 'Avalanche', instrument: 'Avalanche / U.S. Dollar', yahooSymbol: 'AVAX-USD' },
   { symbol: 'LINK', name: 'Chainlink', instrument: 'Chainlink / U.S. Dollar', yahooSymbol: 'LINK-USD' },
   { symbol: 'ADA', name: 'Cardano', instrument: 'Cardano / U.S. Dollar', yahooSymbol: 'ADA-USD' },
+  { symbol: 'DOT', name: 'Polkadot', instrument: 'Polkadot / U.S. Dollar', yahooSymbol: 'DOT-USD' },
+  { symbol: 'LTC', name: 'Litecoin', instrument: 'Litecoin / U.S. Dollar', yahooSymbol: 'LTC-USD' },
   { symbol: 'GOLD', name: 'Gold', instrument: 'COMEX Gold Futures', yahooSymbol: 'GC=F', category: 'metal', unit: 'USD / troy oz' },
   { symbol: 'SILVER', name: 'Silver', instrument: 'COMEX Silver Futures', yahooSymbol: 'SI=F', category: 'metal', unit: 'USD / troy oz' },
+  { symbol: 'PLATINUM', name: 'Platinum', instrument: 'NYMEX Platinum Futures', yahooSymbol: 'PL=F', category: 'metal', unit: 'USD / troy oz' },
+  { symbol: 'PALLADIUM', name: 'Palladium', instrument: 'NYMEX Palladium Futures', yahooSymbol: 'PA=F', category: 'metal', unit: 'USD / troy oz' },
+  { symbol: 'SPX', name: 'S&P 500', instrument: 'S&P 500 Index', yahooSymbol: '^GSPC', category: 'index', unit: 'index points' },
+  { symbol: 'NASDAQ', name: 'Nasdaq Composite', instrument: 'Nasdaq Composite Index', yahooSymbol: '^IXIC', category: 'index', unit: 'index points' },
+  { symbol: 'DOW', name: 'Dow Jones Industrial Average', instrument: 'Dow Jones Industrial Average', yahooSymbol: '^DJI', category: 'index', unit: 'index points' },
   { symbol: 'NIFTY50', name: 'NIFTY 50', instrument: 'NSE Nifty 50 Index', yahooSymbol: '^NSEI', category: 'index', unit: 'index points' },
+  { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank', instrument: 'NSE equity · KOTAKBANK', yahooSymbol: 'KOTAKBANK.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'AXISBANK', name: 'Axis Bank', instrument: 'NSE equity · AXISBANK', yahooSymbol: 'AXISBANK.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'MARUTI', name: 'Maruti Suzuki India', instrument: 'NSE equity · MARUTI', yahooSymbol: 'MARUTI.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'TATAMOTORS', name: 'Tata Motors', instrument: 'NSE equity · TATAMOTORS', yahooSymbol: 'TATAMOTORS.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'TITAN', name: 'Titan Company', instrument: 'NSE equity · TITAN', yahooSymbol: 'TITAN.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'ONGC', name: 'Oil and Natural Gas Corporation', instrument: 'NSE equity · ONGC', yahooSymbol: 'ONGC.NS', category: 'equity', unit: 'INR / share' },
+  { symbol: 'AAPL', name: 'Apple', instrument: 'NASDAQ equity · AAPL', yahooSymbol: 'AAPL', category: 'equity', unit: 'USD / share' },
+  { symbol: 'MSFT', name: 'Microsoft', instrument: 'NASDAQ equity · MSFT', yahooSymbol: 'MSFT', category: 'equity', unit: 'USD / share' },
+  { symbol: 'NVDA', name: 'NVIDIA', instrument: 'NASDAQ equity · NVDA', yahooSymbol: 'NVDA', category: 'equity', unit: 'USD / share' },
+  { symbol: 'AMZN', name: 'Amazon', instrument: 'NASDAQ equity · AMZN', yahooSymbol: 'AMZN', category: 'equity', unit: 'USD / share' },
+  { symbol: 'GOOGL', name: 'Alphabet', instrument: 'NASDAQ equity · GOOGL', yahooSymbol: 'GOOGL', category: 'equity', unit: 'USD / share' },
+  { symbol: 'META', name: 'Meta Platforms', instrument: 'NASDAQ equity · META', yahooSymbol: 'META', category: 'equity', unit: 'USD / share' },
+  { symbol: 'TSLA', name: 'Tesla', instrument: 'NASDAQ equity · TSLA', yahooSymbol: 'TSLA', category: 'equity', unit: 'USD / share' },
+  { symbol: 'AMD', name: 'Advanced Micro Devices', instrument: 'NASDAQ equity · AMD', yahooSymbol: 'AMD', category: 'equity', unit: 'USD / share' },
   { symbol: 'BANKNIFTY', name: 'BANK NIFTY', instrument: 'NSE Nifty Bank Index', yahooSymbol: '^NSEBANK', category: 'index', unit: 'index points' },
   { symbol: 'FINNIFTY', name: 'NIFTY FINANCIAL SERVICES', instrument: 'NSE Nifty Financial Services Index', yahooSymbol: 'NIFTY_FIN_SERVICE.NS', category: 'index', unit: 'index points' },
   { symbol: 'SENSEX', name: 'S&P BSE SENSEX', instrument: 'BSE Sensex Index', yahooSymbol: '^BSESN', category: 'index', unit: 'index points' },
@@ -368,8 +389,25 @@ export function getAnalysisAsset(symbol: unknown) {
   return CHART_ASSETS.find(asset => asset.symbol === symbol) ?? null
 }
 
+export function getGiniMarketAsset(value: unknown): AssetConfig | null {
+  if (typeof value !== 'string') return null
+  const symbol = value.trim().toUpperCase()
+  if (!/^(?:\^)?[A-Z0-9][A-Z0-9.^=-]{0,31}$/.test(symbol)) return null
+
+  const knownAsset = CHART_ASSETS.find(asset => asset.symbol === symbol)
+  if (knownAsset) return knownAsset
+
+  return {
+    symbol,
+    name: symbol,
+    instrument: `Yahoo Finance ticker ${symbol}`,
+    yahooSymbol: symbol,
+    category: symbol.endsWith('-USD') ? 'crypto' : symbol.startsWith('^') ? 'index' : 'equity',
+  }
+}
+
 async function fetchChartMarketData(symbol: string, timeframe: AnalysisTimeframe): Promise<ChartMarketData> {
-  const asset = getAnalysisAsset(symbol)
+  const asset = getGiniMarketAsset(symbol)
   if (!asset) throw new Error('Unsupported market symbol')
   const config = TIMEFRAMES[timeframe]
   const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(asset.yahooSymbol)}`)

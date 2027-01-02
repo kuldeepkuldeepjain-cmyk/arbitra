@@ -58,6 +58,8 @@ const symbolGroups = [
       { value: 'AVAX', label: 'Avalanche · AVAX' },
       { value: 'LINK', label: 'Chainlink · LINK' },
       { value: 'ADA', label: 'Cardano · ADA' },
+      { value: 'DOT', label: 'Polkadot · DOT' },
+      { value: 'LTC', label: 'Litecoin · LTC' },
     ],
   },
   {
@@ -65,6 +67,16 @@ const symbolGroups = [
     options: [
       { value: 'GOLD', label: 'Gold · XAU futures' },
       { value: 'SILVER', label: 'Silver · XAG futures' },
+      { value: 'PLATINUM', label: 'Platinum futures' },
+      { value: 'PALLADIUM', label: 'Palladium futures' },
+    ],
+  },
+  {
+    label: 'U.S. indices',
+    options: [
+      { value: 'SPX', label: 'S&P 500' },
+      { value: 'NASDAQ', label: 'Nasdaq Composite' },
+      { value: 'DOW', label: 'Dow Jones Industrial Average' },
     ],
   },
   {
@@ -87,6 +99,25 @@ const symbolGroups = [
       { value: 'BHARTIARTL', label: 'Bharti Airtel' },
       { value: 'SBIN', label: 'State Bank of India' },
       { value: 'LT', label: 'Larsen & Toubro' },
+      { value: 'KOTAKBANK', label: 'Kotak Mahindra Bank' },
+      { value: 'AXISBANK', label: 'Axis Bank' },
+      { value: 'MARUTI', label: 'Maruti Suzuki India' },
+      { value: 'TATAMOTORS', label: 'Tata Motors' },
+      { value: 'TITAN', label: 'Titan Company' },
+      { value: 'ONGC', label: 'Oil and Natural Gas Corporation' },
+    ],
+  },
+  {
+    label: 'U.S. shares · NASDAQ',
+    options: [
+      { value: 'AAPL', label: 'Apple · AAPL' },
+      { value: 'MSFT', label: 'Microsoft · MSFT' },
+      { value: 'NVDA', label: 'NVIDIA · NVDA' },
+      { value: 'AMZN', label: 'Amazon · AMZN' },
+      { value: 'GOOGL', label: 'Alphabet · GOOGL' },
+      { value: 'META', label: 'Meta Platforms · META' },
+      { value: 'TSLA', label: 'Tesla · TSLA' },
+      { value: 'AMD', label: 'AMD · AMD' },
     ],
   },
 ]

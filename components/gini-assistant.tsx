@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from 'react'
 import {
+  Check,
+  Copy,
   Languages,
   LoaderCircle,
   Mic,
   MicOff,
+  RefreshCw,
   RotateCcw,
   Send,
   Sparkles,
+  Square,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
+import { Streamdown } from 'streamdown'
 import { Button } from '@/components/ui/button'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import {
@@ -36,7 +41,9 @@ import {
 } from '@/lib/gini-languages'
 
 type Language = GiniLanguage
-type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
+type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; failed?: boolean; error?: string }
+const MAX_MESSAGE_LENGTH = 4000
+const LENGTH_WARNING_THRESHOLD = 3600
 type SpeechRecognitionAlternativeLike = { transcript: string }
 type SpeechRecognitionResultLike = {
   readonly isFinal: boolean
@@ -63,50 +70,67 @@ type SpeechRecognitionWindow = Window & {
 }
 
 const QUICK_PROMPTS = [
-  {
-    label: 'Ask me anything',
-    prompt: 'Show me the kinds of things you can help with, including general knowledge, learning, writing, math, coding, public markets, and this dashboard. Explain how you handle facts that need live verification.',
-  },
-  {
-    label: 'Read the markets',
-    prompt: 'Use your read-only market tools to summarize current conditions for Bitcoin, Ether, Gold, and NIFTY 50. Include source and timestamps, and do not give a trade instruction.',
-  },
-  { label: 'Tour the dashboard', prompt: 'Give me a quick tour of this trader dashboard and explain where to start.' },
-  { label: 'Explain this section', prompt: 'Explain how to use the section I am viewing right now, step by step.' },
-  { label: 'Trade safely', prompt: 'What should I double-check before I place a trade on this platform?' },
-  { label: 'Understand arbitrage', prompt: 'Explain how to evaluate an arbitrage opportunity and the risks to check.' },
-  { label: 'Connect an exchange', prompt: 'How do I connect an exchange account and what should I check first?' },
+  { label: 'Explain a topic', prompt: 'Explain a useful topic I can learn today, then show how you would answer a follow-up in more depth.' },
+  { label: 'Help me write', prompt: 'Help me write a clear, professional message. First ask what it is for, then draft it.' },
+  { label: 'Solve a problem', prompt: 'Walk me through how you solve an everyday problem step by step, using a concrete example.' },
+  { label: 'Teach me code', prompt: 'Teach me one practical coding concept with a short example and a common mistake to avoid.' },
+  { label: 'Read the markets', prompt: 'Use your read-only market tools to summarize current conditions for Bitcoin, Ether, Gold, and NIFTY 50. Include source and timestamps, and do not give a trade instruction.' },
+  { label: 'Explain this section', prompt: 'Explain how to use the dashboard section I am viewing right now, step by step.' },
 ]
 
+function getFollowUpSuggestions(reply: string) {
+  if (/```|\b(code|coding|function|component|class|script|programming|typescript|javascript|python)\b/i.test(reply)) {
+    return [
+      { label: 'Walk me through the code', prompt: 'Walk me through the code in your answer step by step.' },
+      { label: 'Show another example', prompt: 'Show me another practical example of this.' },
+      { label: 'Common mistakes', prompt: 'What common mistakes should I watch out for?' },
+    ]
+  }
+
+  if (/\b(market|price|nifty|bitcoin|crypto|trend|volatility|indicator|gold|silver|asset)\b/i.test(reply)) {
+    return [
+      { label: 'Explain the indicators', prompt: 'Explain the market indicators you mentioned in simpler terms.' },
+      { label: 'Summarize key risks', prompt: 'Summarize the key risks and uncertainties in that market overview.' },
+      { label: 'What could change?', prompt: 'What new information could change this market picture?' },
+    ]
+  }
+
+  return [
+    { label: 'Explain more simply', prompt: 'Can you explain that in simpler terms?' },
+    { label: 'Show an example', prompt: 'Can you give me a concrete example?' },
+    { label: 'What next?', prompt: 'What are some useful next steps?' },
+  ]
+}
+
 const GREETING: Record<Language, string> = {
-  auto: 'Hi, I’m Gini. Aap English, हिंदी, Hinglish, or any supported language mein pooch sakte hain—I’ll reply in your language and style.',
-  en: 'Hi, I’m Gini. Ask me how any part of this trading dashboard works, and I’ll guide you one step at a time.',
-  hi: 'नमस्ते, मैं Gini हूँ। ट्रेडिंग डैशबोर्ड के किसी भी हिस्से के बारे में हिंदी या Hinglish में पूछें—मैं आसान चरणों में मार्गदर्शन दूँगी।',
-  hinglish: 'Hi, main Gini hoon. Aap dashboard ya market ke baare mein Hinglish, Hindi, ya English mein pooch sakte hain—main aapki language style mein jawab dungi.',
-  'hi-en': 'हिन्दी\nनमस्ते, मैं Gini हूँ। डैशबोर्ड या बाज़ार के बारे में पूछें—मैं जवाब हिंदी और English दोनों में दूँगी।\n\nEnglish\nHi, I’m Gini. Ask me about your dashboard or the markets, and I’ll answer in both Hindi and English.',
-  es: 'Hola, soy Gini. Pregúntame sobre cualquier parte de este panel de trading y te guiaré paso a paso.',
-  fr: 'Bonjour, je suis Gini. Posez-moi vos questions sur ce tableau de bord de trading et je vous guiderai étape par étape.',
-  de: 'Hallo, ich bin Gini. Fragen Sie mich zu diesem Trading-Dashboard – ich führe Sie Schritt für Schritt.',
-  pt: 'Olá, sou Gini. Pergunte-me sobre qualquer parte deste painel de trading e vou orientar você passo a passo.',
-  it: 'Ciao, sono Gini. Chiedimi qualsiasi cosa su questa dashboard di trading e ti guiderò passo dopo passo.',
-  ja: 'こんにちは、Giniです。この取引ダッシュボードの使い方について、順を追ってご案内します。',
-  ko: '안녕하세요, Gini입니다. 이 트레이딩 대시보드의 각 기능을 단계별로 안내해 드릴게요.',
-  zh: '你好，我是 Gini。你可以询问交易仪表板的任何功能，我会一步步为你介绍。',
-  ar: 'مرحبًا، أنا Gini. اسألني عن أي جزء من لوحة التداول وسأرشدك خطوة بخطوة.',
-  bn: 'নমস্কার, আমি Gini। এই ট্রেডিং ড্যাশবোর্ডের যেকোনো অংশ সম্পর্কে জিজ্ঞাসা করুন, আমি ধাপে ধাপে সাহায্য করব।',
-  id: 'Halo, saya Gini. Tanyakan apa saja tentang dasbor trading ini, dan saya akan memandu Anda langkah demi langkah.',
-  ru: 'Привет, я Gini. Спросите о любой части этой торговой панели — я объясню всё по шагам.',
-  tr: 'Merhaba, ben Gini. Bu işlem panosunun herhangi bir bölümü hakkında soru sorun; size adım adım yardımcı olayım.',
-  nl: 'Hallo, ik ben Gini. Stel me vragen over dit tradingdashboard en ik begeleid je stap voor stap.',
-  th: 'สวัสดี ฉันคือ Gini ถามฉันเกี่ยวกับส่วนต่าง ๆ ของแดชบอร์ดการเทรดนี้ได้ แล้วฉันจะแนะนำทีละขั้นตอน',
-  vi: 'Xin chào, tôi là Gini. Hãy hỏi tôi về bất kỳ phần nào của bảng điều khiển giao dịch này; tôi sẽ hướng dẫn bạn từng bước.',
-  fil: 'Kumusta, ako si Gini. Magtanong tungkol sa alinmang bahagi ng trading dashboard na ito at gagabayan kita nang paisa-isa.',
-  ur: 'السلام علیکم، میں Gini ہوں۔ اس ٹریڈنگ ڈیش بورڈ کے کسی بھی حصے کے بارے میں پوچھیں، میں مرحلہ وار رہنمائی کروں گی۔',
-  ta: 'வணக்கம், நான் Gini. இந்த வர்த்தக டாஷ்போர்டின் எந்தப் பகுதியைப் பற்றியும் கேளுங்கள்; படிப்படியாக வழிகாட்டுகிறேன்.',
-  te: 'నమస్కారం, నేను Gini. ఈ ట్రేడింగ్ డ్యాష్‌బోర్డ్‌లోని ఏ భాగం గురించైనా అడగండి; దశలవారీగా మార్గనిర్దేశం చేస్తాను.',
-  mr: 'नमस्कार, मी Gini. या ट्रेडिंग डॅशबोर्डच्या कोणत्याही भागाबद्दल विचारा; मी तुम्हाला टप्प्याटप्प्याने मार्गदर्शन करेन.',
-  gu: 'નમસ્તે, હું Gini છું. આ ટ્રેડિંગ ડેશબોર્ડના કોઈપણ ભાગ વિશે પૂછો; હું તમને પગલું-દર-પગલું માર્ગદર્શન આપીશ.',
-  pa: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Gini ਹਾਂ। ਇਸ ਟ੍ਰੇਡਿੰਗ ਡੈਸ਼ਬੋਰਡ ਦੇ ਕਿਸੇ ਵੀ ਹਿੱਸੇ ਬਾਰੇ ਪੁੱਛੋ, ਮੈਂ ਤੁਹਾਨੂੰ ਕਦਮ-ਦਰ-ਕਦਮ ਦੱਸਾਂਗੀ।',
+  auto: 'Hi, I’m Gini. Ask me anything in English, हिंदी, Hinglish, or another language—I’ll answer directly in your style.',
+  en: 'Hi, I’m Gini. Ask me anything: learning, writing, coding, everyday questions, public markets, or this dashboard.',
+  hi: 'नमस्ते, मैं Gini हूँ। कुछ भी पूछें—पढ़ाई, लेखन, कोडिंग, रोज़मर्रा के सवाल, बाज़ार, या यह डैशबोर्ड।',
+  hinglish: 'Hi, main Gini hoon. Kuch bhi poochho—learning, writing, coding, daily questions, markets, ya yeh dashboard.',
+  'hi-en': 'हिन्दी\nनमस्ते, मैं Gini हूँ। कोई भी सवाल पूछें—मैं हिंदी और English दोनों में जवाब दूँगी।\n\nEnglish\nHi, I’m Gini. Ask me anything, and I’ll answer in both Hindi and English.',
+  es: 'Hola, soy Gini. Pregúntame lo que quieras: aprendizaje, escritura, código, preguntas cotidianas, mercados o este panel.',
+  fr: 'Bonjour, je suis Gini. Posez-moi n’importe quelle question : apprentissage, rédaction, code, vie quotidienne, marchés ou ce tableau de bord.',
+  de: 'Hallo, ich bin Gini. Fragen Sie mich alles: Lernen, Schreiben, Code, Alltagsfragen, Märkte oder dieses Dashboard.',
+  pt: 'Olá, sou Gini. Pergunte o que quiser: aprendizado, escrita, código, perguntas do dia a dia, mercados ou este painel.',
+  it: 'Ciao, sono Gini. Chiedimi qualsiasi cosa: studio, scrittura, codice, domande quotidiane, mercati o questa dashboard.',
+  ja: 'こんにちは、Giniです。学習、文章、コード、日常の質問、市場、このダッシュボードなど、何でも聞いてください。',
+  ko: '안녕하세요, Gini입니다. 학습, 글쓰기, 코딩, 일상 질문, 시장, 이 대시보드 등 무엇이든 물어보세요.',
+  zh: '你好，我是 Gini。学习、写作、编程、日常问题、市场或这个仪表板，什么都可以问。',
+  ar: 'مرحبًا، أنا Gini. اسألني أي شيء: التعلم أو الكتابة أو البرمجة أو الأسئلة اليومية أو الأسواق أو لوحة التحكم.',
+  bn: 'নমস্কার, আমি Gini। শেখা, লেখা, কোডিং, দৈনন্দিন প্রশ্ন, বাজার বা এই ড্যাশবোর্ড—যেকোনো কিছু জিজ্ঞাসা করুন।',
+  id: 'Halo, saya Gini. Tanyakan apa saja: belajar, menulis, kode, pertanyaan sehari-hari, pasar, atau dasbor ini.',
+  ru: 'Привет, я Gini. Спросите что угодно: учёба, тексты, код, бытовые вопросы, рынки или эта панель.',
+  tr: 'Merhaba, ben Gini. Öğrenme, yazma, kod, günlük sorular, piyasalar veya bu panel hakkında her şeyi sorabilirsiniz.',
+  nl: 'Hallo, ik ben Gini. Vraag me alles: leren, schrijven, code, alledaagse vragen, markten of dit dashboard.',
+  th: 'สวัสดี ฉันคือ Gini ถามฉันได้ทุกเรื่อง ทั้งการเรียนรู้ การเขียน โค้ด คำถามทั่วไป ตลาด หรือแดชบอร์ดนี้',
+  vi: 'Xin chào, tôi là Gini. Hãy hỏi tôi bất cứ điều gì: học tập, viết, lập trình, câu hỏi hằng ngày, thị trường hoặc bảng điều khiển này.',
+  fil: 'Kumusta, ako si Gini. Magtanong ng kahit ano: pag-aaral, pagsulat, code, araw-araw na tanong, merkado, o dashboard na ito.',
+  ur: 'السلام علیکم، میں Gini ہوں۔ سیکھنے، لکھنے، کوڈنگ، روزمرہ سوالات، مارکیٹ یا اس ڈیش بورڈ کے بارے میں کچھ بھی پوچھیں۔',
+  ta: 'வணக்கம், நான் Gini. கற்றல், எழுத்து, குறியீடு, அன்றாட கேள்விகள், சந்தை அல்லது இந்த டாஷ்போர்டு—எதையும் கேளுங்கள்.',
+  te: 'నమస్కారం, నేను Gini. నేర్చుకోవడం, రాయడం, కోడింగ్, రోజువారీ ప్రశ్నలు, మార్కెట్లు లేదా ఈ డ్యాష్‌బోర్డ్—ఏదైనా అడగండి.',
+  mr: 'नमस्कार, मी Gini. शिकणे, लेखन, कोडिंग, रोजचे प्रश्न, बाजार किंवा हा डॅशबोर्ड—काहीही विचारा.',
+  gu: 'નમસ્તે, હું Gini છું. શીખવું, લખાણ, કોડિંગ, રોજિંદા પ્રશ્નો, બજાર અથવા આ ડેશબોર્ડ—કંઈ પણ પૂછો.',
+  pa: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ Gini ਹਾਂ। ਸਿੱਖਣ, ਲਿਖਣ, ਕੋਡਿੰਗ, ਰੋਜ਼ਾਨਾ ਸਵਾਲ, ਮਾਰਕੀਟ ਜਾਂ ਇਸ ਡੈਸ਼ਬੋਰਡ ਬਾਰੇ ਕੁਝ ਵੀ ਪੁੱਛੋ।',
   uk: 'Вітаю, я Gini. Запитайте мене про будь-яку частину цієї торгової панелі, і я проведу вас крок за кроком.',
   pl: 'Cześć, jestem Gini. Zapytaj mnie o dowolną część tego panelu tradingowego, a przeprowadzę Cię przez nią krok po kroku.',
   sv: 'Hej, jag är Gini. Fråga mig om vilken del som helst av den här tradingpanelen, så guidar jag dig steg för steg.',
@@ -132,16 +156,29 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const [voiceReplies, setVoiceReplies] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [speechNotice, setSpeechNotice] = useState('')
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
   const recognizedTranscriptRef = useRef('')
   const submitRecognizedSpeechRef = useRef(false)
   const voiceRepliesRef = useRef(false)
+  const copyResetRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
+
+  useEffect(() => {
+    const textarea = inputRef.current
+    if (!textarea) return
+    textarea.style.height = 'auto'
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`
+  }, [input])
+
+  useEffect(() => () => {
+    if (copyResetRef.current) window.clearTimeout(copyResetRef.current)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -302,31 +339,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     }
   }
 
-  async function sendMessage(value: string) {
-    const text = value.trim()
-    if (!text || streaming || text.length > 1500) return
-
-    stopListening(false)
-    stopSpeechOutput()
-    setSpeechNotice('')
-    const replyLanguage = language
-    const userMessage: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: text,
-    }
-    const assistantId = crypto.randomUUID()
-    const history = [
-      ...messages.filter(message => message.content.trim()).slice(-15),
-      userMessage,
-    ]
-
-    setMessages(current => [
-      ...current.filter(message => message.content.trim()),
-      userMessage,
-      { id: assistantId, role: 'assistant', content: '' },
-    ])
-    setInput('')
+  async function streamAssistantReply(history: ChatMessage[], assistantId: string, replyLanguage: Language) {
     setStreaming(true)
 
     const controller = new AbortController()
@@ -348,7 +361,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       })
 
       if (!response.ok || !response.body) {
-        let errorMessage = 'Gini could not answer just now. Please try again.'
+        let errorMessage = 'Gini could not answer just now.'
         try {
           const payload = await response.json() as { error?: string }
           if (payload.error) errorMessage = payload.error
@@ -382,24 +395,20 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       }
       responseCompleted = Boolean(streamedAssistantText.trim())
       if (!responseCompleted) {
-        setMessages(current => current.map(message =>
-          message.id === assistantId
-            ? { ...message, content: 'Gini could not generate a reply just now. Please try again.' }
-            : message,
-        ))
+        throw new Error('Gini could not generate a reply just now.')
       }
     } catch (error) {
       const stopped = error instanceof Error && error.name === 'AbortError'
-      const message = timedOut
-        ? 'Gini took too long to respond. Please try again.'
+      const errorText = timedOut
+        ? 'Gini took too long to respond.'
         : stopped
           ? 'Response paused.'
           : error instanceof Error && error.message !== 'Failed to fetch'
             ? error.message
-            : 'Gini could not finish that response. Please try again.'
+            : 'Gini could not finish that response.'
       setMessages(current => current.map(item =>
         item.id === assistantId
-          ? { ...item, content: item.content ? `${item.content}\n\n${message}` : message }
+          ? { ...item, failed: !stopped, error: stopped ? undefined : errorText }
           : item,
       ))
     } finally {
@@ -409,6 +418,65 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       if (responseCompleted && voiceRepliesRef.current) {
         speakReply(streamedAssistantText, replyLanguage)
       }
+    }
+  }
+
+  async function sendMessage(value: string) {
+    const text = value.trim()
+    if (!text || streaming || text.length > MAX_MESSAGE_LENGTH) return
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    const replyLanguage = language
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: text,
+    }
+    const assistantId = crypto.randomUUID()
+    const history = [
+      ...messages.filter(message => message.content.trim()).slice(-11),
+      userMessage,
+    ]
+
+    setMessages(current => [
+      ...current.filter(message => message.content.trim()),
+      userMessage,
+      { id: assistantId, role: 'assistant', content: '' },
+    ])
+    setInput('')
+    await streamAssistantReply(history, assistantId, replyLanguage)
+  }
+
+  async function regenerateResponse(assistantId: string) {
+    if (streaming) return
+    const index = messages.findIndex(message => message.id === assistantId)
+    if (index <= 0) return
+    const precedingUserMessage = messages[index - 1]
+    if (precedingUserMessage?.role !== 'user') return
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    const replyLanguage = language
+    const history = messages.slice(0, index).filter(message => message.content.trim()).slice(-12)
+
+    setMessages(current => current.map(message =>
+      message.id === assistantId ? { id: assistantId, role: 'assistant', content: '' } : message,
+    ))
+    await streamAssistantReply(history, assistantId, replyLanguage)
+  }
+
+  async function copyMessage(messageId: string, content: string) {
+    if (!content.trim()) return
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopiedMessageId(messageId)
+      if (copyResetRef.current) window.clearTimeout(copyResetRef.current)
+      copyResetRef.current = window.setTimeout(() => setCopiedMessageId(null), 2000)
+    } catch {
+      setSpeechNotice('Could not copy. Select and copy the text manually.')
     }
   }
 
@@ -443,7 +511,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3">
       {open && (
         <section
-          aria-label="Gini AI copilot and read-only market guide"
+          aria-label="Gini general AI assistant"
           aria-modal="false"
           className="gini-panel-enter flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-primary/25 bg-card shadow-2xl shadow-primary/10 ring-1 ring-border/70"
           role="dialog"
@@ -568,32 +636,114 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                       </MessageScrollerItem>
                     </>
                   ) : (
-                    messages.map(message => (
-                      <MessageScrollerItem
-                        key={message.id}
-                        messageId={message.id}
-                        scrollAnchor={message.role === 'user'}
-                      >
-                        <Message align={message.role === 'user' ? 'end' : 'start'}>
-                          <MessageAvatar className={message.role === 'assistant' ? 'size-8 border border-primary/20 bg-primary/10 text-primary' : 'size-8 border border-border bg-muted text-muted-foreground'}>
-                            {message.role === 'assistant'
-                              ? <Sparkles aria-hidden="true" />
-                              : <span aria-hidden="true" className="text-sm font-semibold">Y</span>}
-                          </MessageAvatar>
-                          <MessageContent>
-                            <Bubble
-                              align={message.role === 'user' ? 'end' : 'start'}
-                              className={message.role === 'assistant' ? 'gini-answer-bubble' : 'gini-question-bubble'}
-                              variant={message.role === 'user' ? 'default' : 'secondary'}
-                            >
-                              <BubbleContent>
-                                <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
-                              </BubbleContent>
-                            </Bubble>
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    ))
+                    messages.map((message, index) => {
+                      const isAssistant = message.role === 'assistant'
+                      const isLastMessage = index === messages.length - 1
+                      const canRegenerate = isAssistant && !streaming && index > 0 && messages[index - 1]?.role === 'user'
+                      return (
+                        <MessageScrollerItem
+                          key={message.id}
+                          messageId={message.id}
+                          scrollAnchor={message.role === 'user'}
+                        >
+                          <Message align={message.role === 'user' ? 'end' : 'start'}>
+                            <MessageAvatar className={isAssistant ? 'size-8 border border-primary/20 bg-primary/10 text-primary' : 'size-8 border border-border bg-muted text-muted-foreground'}>
+                              {isAssistant
+                                ? <Sparkles aria-hidden="true" />
+                                : <span aria-hidden="true" className="text-sm font-semibold">Y</span>}
+                            </MessageAvatar>
+                            <MessageContent>
+                              <Bubble
+                                align={message.role === 'user' ? 'end' : 'start'}
+                                className={isAssistant ? 'gini-answer-bubble' : 'gini-question-bubble'}
+                                variant={message.role === 'user' ? 'default' : 'secondary'}
+                              >
+                                <BubbleContent>
+                                  {message.content
+                                    ? (isAssistant
+                                      ? <Streamdown className="gini-markdown text-sm leading-relaxed [&_:is(p,li)]:my-0" parseIncompleteMarkdown>{message.content}</Streamdown>
+                                      : <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>)
+                                    : null}
+                                  {message.error && (
+                                    <div className={message.content ? 'mt-2 flex items-center gap-2' : 'flex items-center gap-2'}>
+                                      <p className="text-sm leading-relaxed text-destructive">{message.error}</p>
+                                      <Button
+                                        className="h-7 shrink-0 gap-1 px-2 text-xs"
+                                        onClick={() => void regenerateResponse(message.id)}
+                                        size="sm"
+                                        type="button"
+                                        variant="outline"
+                                      >
+                                        <RefreshCw aria-hidden="true" className="size-3.5" />
+                                        Retry
+                                      </Button>
+                                    </div>
+                                  )}
+                                </BubbleContent>
+                              </Bubble>
+                              {isAssistant && message.content && !message.error && (
+                                <div className="flex items-center gap-0.5 pl-1">
+                                  <Button
+                                    aria-label={copiedMessageId === message.id ? 'Copied' : 'Copy reply'}
+                                    className="size-7 text-muted-foreground hover:text-foreground"
+                                    onClick={() => void copyMessage(message.id, message.content)}
+                                    size="icon"
+                                    title="Copy reply"
+                                    type="button"
+                                    variant="ghost"
+                                  >
+                                    {copiedMessageId === message.id
+                                      ? <Check aria-hidden="true" className="size-3.5" />
+                                      : <Copy aria-hidden="true" className="size-3.5" />}
+                                  </Button>
+                                  {voiceReplies && (
+                                    <Button
+                                      aria-label="Read this reply aloud"
+                                      className="size-7 text-muted-foreground hover:text-foreground"
+                                      onClick={() => speakReply(message.content, language)}
+                                      size="icon"
+                                      title="Read aloud"
+                                      type="button"
+                                      variant="ghost"
+                                    >
+                                      <Volume2 aria-hidden="true" className="size-3.5" />
+                                    </Button>
+                                  )}
+                                  {canRegenerate && isLastMessage && (
+                                    <Button
+                                      aria-label="Regenerate this reply"
+                                      className="size-7 text-muted-foreground hover:text-foreground"
+                                      onClick={() => void regenerateResponse(message.id)}
+                                      size="icon"
+                                      title="Regenerate reply"
+                                      type="button"
+                                      variant="ghost"
+                                    >
+                                      <RefreshCw aria-hidden="true" className="size-3.5" />
+                                    </Button>
+                                  )}
+                                </div>
+                              )}
+                              {isAssistant && isLastMessage && !streaming && message.content && !message.error && (
+                                <div aria-label="Suggested follow-up questions" className="mt-1 flex flex-wrap gap-2 pl-1">
+                                  {getFollowUpSuggestions(message.content).map(suggestion => (
+                                    <Button
+                                      className="h-auto min-h-8 rounded-full border-primary/20 bg-background/70 px-3 py-1 text-left text-xs leading-relaxed text-muted-foreground hover:border-primary/45 hover:bg-primary/5 hover:text-foreground"
+                                      key={suggestion.label}
+                                      onClick={() => void sendMessage(suggestion.prompt)}
+                                      type="button"
+                                      variant="outline"
+                                    >
+                                      {suggestion.label}
+                                    </Button>
+                                  ))}
+                                </div>
+                              )}
+                            </MessageContent>
+                          </Message>
+                        </MessageScrollerItem>
+                      )
+                    })
                   )}
 
                   {streaming && messages.at(-1)?.role === 'assistant' && !messages.at(-1)?.content && (
@@ -633,20 +783,30 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 void sendMessage(input)
               }}
             >
-              <label className="sr-only" htmlFor="gini-message">Message Gini</label>
-              <textarea
-                aria-label="Message Gini"
-                className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-border bg-muted px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/15"
-                disabled={streaming}
-                id="gini-message"
-                maxLength={1500}
-                onChange={event => setInput(event.target.value)}
-                onKeyDown={handleInputKeyDown}
-                placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, kuch bhi poochho…' : language === 'hi-en' ? 'Ask anything in Hindi or English…' : 'Ask Gini anything…'}
-                ref={inputRef}
-                rows={1}
-                value={input}
-              />
+              <div className="relative flex min-w-0 flex-1 flex-col">
+                <label className="sr-only" htmlFor="gini-message">Message Gini</label>
+                <textarea
+                  aria-label="Message Gini"
+                  className="max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-muted px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/15"
+                  disabled={streaming}
+                  id="gini-message"
+                  maxLength={MAX_MESSAGE_LENGTH}
+                  onChange={event => setInput(event.target.value)}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, kuch bhi poochho…' : language === 'hi-en' ? 'Ask anything in Hindi or English…' : 'Ask Gini anything…'}
+                  ref={inputRef}
+                  rows={1}
+                  value={input}
+                />
+                {input.length >= LENGTH_WARNING_THRESHOLD && (
+                  <span
+                    aria-live="polite"
+                    className={`pointer-events-none absolute bottom-1.5 right-2 text-sm ${input.length >= MAX_MESSAGE_LENGTH ? 'text-destructive' : 'text-muted-foreground'}`}
+                  >
+                    {input.length}/{MAX_MESSAGE_LENGTH}
+                  </span>
+                )}
+              </div>
               <Button
                 aria-label={listening ? 'Stop listening and send recognized question' : 'Ask Gini by voice'}
                 aria-pressed={listening}
@@ -662,13 +822,13 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               {streaming ? (
                 <Button
                   aria-label="Stop Gini response"
-                  className="size-11 rounded-xl"
+                  className="size-11 shrink-0 rounded-xl"
                   onClick={() => abortRef.current?.abort()}
                   title="Stop response"
                   type="button"
                   variant="outline"
                 >
-                  <X aria-hidden="true" />
+                  <Square aria-hidden="true" className="size-4 fill-current" />
                 </Button>
               ) : (
                 <Button

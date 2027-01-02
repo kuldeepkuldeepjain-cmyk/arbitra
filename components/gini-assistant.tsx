@@ -78,6 +78,30 @@ const QUICK_PROMPTS = [
   { label: 'Explain this section', prompt: 'Explain how to use the dashboard section I am viewing right now, step by step.' },
 ]
 
+function getFollowUpSuggestions(reply: string) {
+  if (/```|\b(code|coding|function|component|class|script|programming|typescript|javascript|python)\b/i.test(reply)) {
+    return [
+      { label: 'Walk me through the code', prompt: 'Walk me through the code in your answer step by step.' },
+      { label: 'Show another example', prompt: 'Show me another practical example of this.' },
+      { label: 'Common mistakes', prompt: 'What common mistakes should I watch out for?' },
+    ]
+  }
+
+  if (/\b(market|price|nifty|bitcoin|crypto|trend|volatility|indicator|gold|silver|asset)\b/i.test(reply)) {
+    return [
+      { label: 'Explain the indicators', prompt: 'Explain the market indicators you mentioned in simpler terms.' },
+      { label: 'Summarize key risks', prompt: 'Summarize the key risks and uncertainties in that market overview.' },
+      { label: 'What could change?', prompt: 'What new information could change this market picture?' },
+    ]
+  }
+
+  return [
+    { label: 'Explain more simply', prompt: 'Can you explain that in simpler terms?' },
+    { label: 'Show an example', prompt: 'Can you give me a concrete example?' },
+    { label: 'What next?', prompt: 'What are some useful next steps?' },
+  ]
+}
+
 const GREETING: Record<Language, string> = {
   auto: 'Hi, I’m Gini. Ask me anything in English, हिंदी, Hinglish, or another language—I’ll answer directly in your style.',
   en: 'Hi, I’m Gini. Ask me anything: learning, writing, coding, everyday questions, public markets, or this dashboard.',
@@ -698,6 +722,21 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                                       <RefreshCw aria-hidden="true" className="size-3.5" />
                                     </Button>
                                   )}
+                                </div>
+                              )}
+                              {isAssistant && isLastMessage && !streaming && message.content && !message.error && (
+                                <div aria-label="Suggested follow-up questions" className="mt-1 flex flex-wrap gap-2 pl-1">
+                                  {getFollowUpSuggestions(message.content).map(suggestion => (
+                                    <Button
+                                      className="h-auto min-h-8 rounded-full border-primary/20 bg-background/70 px-3 py-1 text-left text-xs leading-relaxed text-muted-foreground hover:border-primary/45 hover:bg-primary/5 hover:text-foreground"
+                                      key={suggestion.label}
+                                      onClick={() => void sendMessage(suggestion.prompt)}
+                                      type="button"
+                                      variant="outline"
+                                    >
+                                      {suggestion.label}
+                                    </Button>
+                                  ))}
                                 </div>
                               )}
                             </MessageContent>

@@ -683,7 +683,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3">
+    <div className="gini-assistant-root fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3" data-open={open ? 'true' : 'false'}>
       {open && (
         <section
           aria-label="Gini general AI assistant"
@@ -770,7 +770,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 : <VolumeX aria-hidden="true" data-icon="inline-start" />}
               Male voice {voiceReplies ? 'on' : 'off'}
             </Button>
-            <span className="text-sm text-muted-foreground">Voice input support varies by browser and language</span>
+            <span className="gini-voice-support text-sm text-muted-foreground">Voice input support varies by browser and language</span>
           </div>
 
           <MessageScrollerProvider autoScroll>
@@ -1106,7 +1106,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         </section>
       )}
 
-      <div className="relative">
+      <div className="gini-launcher-wrap relative">
         {!open && (
           <span aria-hidden="true" className="absolute inset-0 rounded-full border border-primary/40 animate-ping motion-reduce:animate-none" />
         )}

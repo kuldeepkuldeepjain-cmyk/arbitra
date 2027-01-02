@@ -805,3 +805,32 @@ body:has([data-trader-dashboard]) ::selection,
     transition: none;
   }
 }
+
+@media (max-width: 640px) {
+  .gini-assistant-root {
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .gini-assistant-root[data-open='true'] {
+    right: max(0.75rem, env(safe-area-inset-right));
+    left: max(0.75rem, env(safe-area-inset-left));
+    align-items: stretch;
+  }
+
+  .gini-assistant-root[data-open='true'] .gini-panel-enter {
+    width: 100%;
+    height: min(42rem, calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    border-radius: 1.5rem;
+  }
+
+  .gini-assistant-root[data-open='true'] .gini-launcher-wrap,
+  .gini-voice-support {
+    display: none;
+  }
+
+  .gini-panel-enter select,
+  .gini-panel-enter textarea {
+    font-size: 16px;
+  }
+}

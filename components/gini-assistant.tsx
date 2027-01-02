@@ -155,6 +155,7 @@ const GREETING: Record<Language, string> = {
 export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [undoEdit, setUndoEdit] = useState<{ messageId: string; messages: ChatMessage[] } | null>(null)
   const [input, setInput] = useState('')
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [language, setLanguage] = useState<Language>('auto')
@@ -467,6 +468,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       userMessage,
     ]
 
+    setUndoEdit(null)
     setMessages(current => [
       ...current.filter(message => message.content.trim()),
       userMessage,
@@ -512,6 +514,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       editedMessage,
     ]
 
+    setUndoEdit({ messageId: originalMessage.id, messages })
     setMessages(current => [
       ...current.slice(0, index),
       editedMessage,
@@ -520,6 +523,19 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     setInput('')
     setEditingMessageId(null)
     await streamAssistantReply(history, assistantMessage.id, replyLanguage)
+  }
+
+  function undoEditedMessage() {
+    if (!undoEdit || streaming) return
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    setActivity('')
+    setMessages(undoEdit.messages)
+    setInput('')
+    setEditingMessageId(null)
+    setUndoEdit(null)
   }
 
   async function regenerateResponse(assistantId: string) {
@@ -532,6 +548,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     stopListening(false)
     stopSpeechOutput()
     setSpeechNotice('')
+    setUndoEdit(null)
     const replyLanguage = language
     const history = messages.slice(0, index).filter(message => message.content.trim()).slice(-12)
 
@@ -565,6 +582,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     stopListening(false)
     stopSpeechOutput()
     setMessages([])
+    setUndoEdit(null)
     setInput('')
     setEditingMessageId(null)
     setStreaming(false)
@@ -758,7 +776,21 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                                 </BubbleContent>
                               </Bubble>
                               {!isAssistant && !streaming && (
-                                <div className="flex justify-end pl-1">
+                                <div className="flex justify-end gap-1 pl-1">
+                                  {undoEdit?.messageId === message.id && (
+                                    <Button
+                                      aria-label="Undo edit and restore previous conversation"
+                                      className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                      onClick={undoEditedMessage}
+                                      size="sm"
+                                      title="Undo edit"
+                                      type="button"
+                                      variant="ghost"
+                                    >
+                                      <RotateCcw aria-hidden="true" data-icon="inline-start" />
+                                      Undo
+                                    </Button>
+                                  )}
                                   <Button
                                     aria-label="Edit your message"
                                     className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"

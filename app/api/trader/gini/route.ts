@@ -351,10 +351,8 @@ For a specific current market price, trend, or indicator, call a provided market
   }
 
   const modelAttempts = [
-    { id: 'reflection/beam-contributor', model: gateway('reflection/beam-contributor'), useTools: true },
-    { id: 'openai/gpt-6.3-astra', model: gateway('openai/gpt-6.3-astra'), useTools: true },
-    { id: 'anthropic/claude-opus-5.6', model: gateway('anthropic/claude-opus-5.6'), useTools: true },
-    { id: 'reflection/beam-contributor', model: gateway('reflection/beam-contributor'), useTools: false },
+    { id: 'zai/glm-4.7', model: gateway('zai/glm-4.7'), useTools: true },
+    { id: 'zai/glm-4.7', model: gateway('zai/glm-4.7'), useTools: false },
   ]
   const encoder = new TextEncoder()
   const eventStream = new ReadableStream<Uint8Array>({
@@ -383,7 +381,7 @@ For a specific current market price, trend, or indicator, call a provided market
             tools: attempt.useTools ? tools : undefined,
             stopWhen: stepCountIs(3),
             abortSignal: request.signal,
-            reasoning: 'low',
+            reasoning: 'none',
             maxOutputTokens: 4096,
           })
 

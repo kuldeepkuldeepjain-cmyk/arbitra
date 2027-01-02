@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from 'react'
 import {
+  Check,
+  Copy,
   Languages,
   LoaderCircle,
   Mic,
   MicOff,
+  RefreshCw,
   RotateCcw,
   Send,
   Sparkles,
+  Square,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
+import { Streamdown } from 'streamdown'
 import { Button } from '@/components/ui/button'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import {
@@ -36,7 +41,9 @@ import {
 } from '@/lib/gini-languages'
 
 type Language = GiniLanguage
-type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
+type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; failed?: boolean; error?: string }
+const MAX_MESSAGE_LENGTH = 4000
+const LENGTH_WARNING_THRESHOLD = 3600
 type SpeechRecognitionAlternativeLike = { transcript: string }
 type SpeechRecognitionResultLike = {
   readonly isFinal: boolean
@@ -125,16 +132,29 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const [voiceReplies, setVoiceReplies] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [speechNotice, setSpeechNotice] = useState('')
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null)
   const recognizedTranscriptRef = useRef('')
   const submitRecognizedSpeechRef = useRef(false)
   const voiceRepliesRef = useRef(false)
+  const copyResetRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [open])
+
+  useEffect(() => {
+    const textarea = inputRef.current
+    if (!textarea) return
+    textarea.style.height = 'auto'
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`
+  }, [input])
+
+  useEffect(() => () => {
+    if (copyResetRef.current) window.clearTimeout(copyResetRef.current)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -295,31 +315,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     }
   }
 
-  async function sendMessage(value: string) {
-    const text = value.trim()
-    if (!text || streaming || text.length > 4000) return
-
-    stopListening(false)
-    stopSpeechOutput()
-    setSpeechNotice('')
-    const replyLanguage = language
-    const userMessage: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: text,
-    }
-    const assistantId = crypto.randomUUID()
-    const history = [
-      ...messages.filter(message => message.content.trim()).slice(-11),
-      userMessage,
-    ]
-
-    setMessages(current => [
-      ...current.filter(message => message.content.trim()),
-      userMessage,
-      { id: assistantId, role: 'assistant', content: '' },
-    ])
-    setInput('')
+  async function streamAssistantReply(history: ChatMessage[], assistantId: string, replyLanguage: Language) {
     setStreaming(true)
 
     const controller = new AbortController()
@@ -341,7 +337,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       })
 
       if (!response.ok || !response.body) {
-        let errorMessage = 'Gini could not answer just now. Please try again.'
+        let errorMessage = 'Gini could not answer just now.'
         try {
           const payload = await response.json() as { error?: string }
           if (payload.error) errorMessage = payload.error
@@ -375,24 +371,20 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       }
       responseCompleted = Boolean(streamedAssistantText.trim())
       if (!responseCompleted) {
-        setMessages(current => current.map(message =>
-          message.id === assistantId
-            ? { ...message, content: 'Gini could not generate a reply just now. Please try again.' }
-            : message,
-        ))
+        throw new Error('Gini could not generate a reply just now.')
       }
     } catch (error) {
       const stopped = error instanceof Error && error.name === 'AbortError'
-      const message = timedOut
-        ? 'Gini took too long to respond. Please try again.'
+      const errorText = timedOut
+        ? 'Gini took too long to respond.'
         : stopped
           ? 'Response paused.'
           : error instanceof Error && error.message !== 'Failed to fetch'
             ? error.message
-            : 'Gini could not finish that response. Please try again.'
+            : 'Gini could not finish that response.'
       setMessages(current => current.map(item =>
         item.id === assistantId
-          ? { ...item, content: item.content ? `${item.content}\n\n${message}` : message }
+          ? { ...item, failed: !stopped, error: stopped ? undefined : errorText }
           : item,
       ))
     } finally {
@@ -402,6 +394,65 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       if (responseCompleted && voiceRepliesRef.current) {
         speakReply(streamedAssistantText, replyLanguage)
       }
+    }
+  }
+
+  async function sendMessage(value: string) {
+    const text = value.trim()
+    if (!text || streaming || text.length > MAX_MESSAGE_LENGTH) return
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    const replyLanguage = language
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: text,
+    }
+    const assistantId = crypto.randomUUID()
+    const history = [
+      ...messages.filter(message => message.content.trim()).slice(-11),
+      userMessage,
+    ]
+
+    setMessages(current => [
+      ...current.filter(message => message.content.trim()),
+      userMessage,
+      { id: assistantId, role: 'assistant', content: '' },
+    ])
+    setInput('')
+    await streamAssistantReply(history, assistantId, replyLanguage)
+  }
+
+  async function regenerateResponse(assistantId: string) {
+    if (streaming) return
+    const index = messages.findIndex(message => message.id === assistantId)
+    if (index <= 0) return
+    const precedingUserMessage = messages[index - 1]
+    if (precedingUserMessage?.role !== 'user') return
+
+    stopListening(false)
+    stopSpeechOutput()
+    setSpeechNotice('')
+    const replyLanguage = language
+    const history = messages.slice(0, index).filter(message => message.content.trim()).slice(-12)
+
+    setMessages(current => current.map(message =>
+      message.id === assistantId ? { id: assistantId, role: 'assistant', content: '' } : message,
+    ))
+    await streamAssistantReply(history, assistantId, replyLanguage)
+  }
+
+  async function copyMessage(messageId: string, content: string) {
+    if (!content.trim()) return
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopiedMessageId(messageId)
+      if (copyResetRef.current) window.clearTimeout(copyResetRef.current)
+      copyResetRef.current = window.setTimeout(() => setCopiedMessageId(null), 2000)
+    } catch {
+      setSpeechNotice('Could not copy. Select and copy the text manually.')
     }
   }
 
@@ -561,32 +612,99 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                       </MessageScrollerItem>
                     </>
                   ) : (
-                    messages.map(message => (
-                      <MessageScrollerItem
-                        key={message.id}
-                        messageId={message.id}
-                        scrollAnchor={message.role === 'user'}
-                      >
-                        <Message align={message.role === 'user' ? 'end' : 'start'}>
-                          <MessageAvatar className={message.role === 'assistant' ? 'size-8 border border-primary/20 bg-primary/10 text-primary' : 'size-8 border border-border bg-muted text-muted-foreground'}>
-                            {message.role === 'assistant'
-                              ? <Sparkles aria-hidden="true" />
-                              : <span aria-hidden="true" className="text-sm font-semibold">Y</span>}
-                          </MessageAvatar>
-                          <MessageContent>
-                            <Bubble
-                              align={message.role === 'user' ? 'end' : 'start'}
-                              className={message.role === 'assistant' ? 'gini-answer-bubble' : 'gini-question-bubble'}
-                              variant={message.role === 'user' ? 'default' : 'secondary'}
-                            >
-                              <BubbleContent>
-                                <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
-                              </BubbleContent>
-                            </Bubble>
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    ))
+                    messages.map((message, index) => {
+                      const isAssistant = message.role === 'assistant'
+                      const isLastMessage = index === messages.length - 1
+                      const canRegenerate = isAssistant && !streaming && index > 0 && messages[index - 1]?.role === 'user'
+                      return (
+                        <MessageScrollerItem
+                          key={message.id}
+                          messageId={message.id}
+                          scrollAnchor={message.role === 'user'}
+                        >
+                          <Message align={message.role === 'user' ? 'end' : 'start'}>
+                            <MessageAvatar className={isAssistant ? 'size-8 border border-primary/20 bg-primary/10 text-primary' : 'size-8 border border-border bg-muted text-muted-foreground'}>
+                              {isAssistant
+                                ? <Sparkles aria-hidden="true" />
+                                : <span aria-hidden="true" className="text-sm font-semibold">Y</span>}
+                            </MessageAvatar>
+                            <MessageContent>
+                              <Bubble
+                                align={message.role === 'user' ? 'end' : 'start'}
+                                className={isAssistant ? 'gini-answer-bubble' : 'gini-question-bubble'}
+                                variant={message.role === 'user' ? 'default' : 'secondary'}
+                              >
+                                <BubbleContent>
+                                  {message.content
+                                    ? (isAssistant
+                                      ? <Streamdown className="gini-markdown text-sm leading-relaxed [&_:is(p,li)]:my-0" parseIncompleteMarkdown>{message.content}</Streamdown>
+                                      : <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>)
+                                    : null}
+                                  {message.error && (
+                                    <div className={message.content ? 'mt-2 flex items-center gap-2' : 'flex items-center gap-2'}>
+                                      <p className="text-sm leading-relaxed text-destructive">{message.error}</p>
+                                      <Button
+                                        className="h-7 shrink-0 gap-1 px-2 text-xs"
+                                        onClick={() => void regenerateResponse(message.id)}
+                                        size="sm"
+                                        type="button"
+                                        variant="outline"
+                                      >
+                                        <RefreshCw aria-hidden="true" className="size-3.5" />
+                                        Retry
+                                      </Button>
+                                    </div>
+                                  )}
+                                </BubbleContent>
+                              </Bubble>
+                              {isAssistant && message.content && !message.error && (
+                                <div className="flex items-center gap-0.5 pl-1">
+                                  <Button
+                                    aria-label={copiedMessageId === message.id ? 'Copied' : 'Copy reply'}
+                                    className="size-7 text-muted-foreground hover:text-foreground"
+                                    onClick={() => void copyMessage(message.id, message.content)}
+                                    size="icon"
+                                    title="Copy reply"
+                                    type="button"
+                                    variant="ghost"
+                                  >
+                                    {copiedMessageId === message.id
+                                      ? <Check aria-hidden="true" className="size-3.5" />
+                                      : <Copy aria-hidden="true" className="size-3.5" />}
+                                  </Button>
+                                  {voiceReplies && (
+                                    <Button
+                                      aria-label="Read this reply aloud"
+                                      className="size-7 text-muted-foreground hover:text-foreground"
+                                      onClick={() => speakReply(message.content, language)}
+                                      size="icon"
+                                      title="Read aloud"
+                                      type="button"
+                                      variant="ghost"
+                                    >
+                                      <Volume2 aria-hidden="true" className="size-3.5" />
+                                    </Button>
+                                  )}
+                                  {canRegenerate && isLastMessage && (
+                                    <Button
+                                      aria-label="Regenerate this reply"
+                                      className="size-7 text-muted-foreground hover:text-foreground"
+                                      onClick={() => void regenerateResponse(message.id)}
+                                      size="icon"
+                                      title="Regenerate reply"
+                                      type="button"
+                                      variant="ghost"
+                                    >
+                                      <RefreshCw aria-hidden="true" className="size-3.5" />
+                                    </Button>
+                                  )}
+                                </div>
+                              )}
+                            </MessageContent>
+                          </Message>
+                        </MessageScrollerItem>
+                      )
+                    })
                   )}
 
                   {streaming && messages.at(-1)?.role === 'assistant' && !messages.at(-1)?.content && (
@@ -626,20 +744,30 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 void sendMessage(input)
               }}
             >
-              <label className="sr-only" htmlFor="gini-message">Message Gini</label>
-              <textarea
-                aria-label="Message Gini"
-                className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-border bg-muted px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/15"
-                disabled={streaming}
-                id="gini-message"
-                maxLength={4000}
-                onChange={event => setInput(event.target.value)}
-                onKeyDown={handleInputKeyDown}
-                placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, kuch bhi poochho…' : language === 'hi-en' ? 'Ask anything in Hindi or English…' : 'Ask Gini anything…'}
-                ref={inputRef}
-                rows={1}
-                value={input}
-              />
+              <div className="relative flex min-w-0 flex-1 flex-col">
+                <label className="sr-only" htmlFor="gini-message">Message Gini</label>
+                <textarea
+                  aria-label="Message Gini"
+                  className="max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-muted px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/15"
+                  disabled={streaming}
+                  id="gini-message"
+                  maxLength={MAX_MESSAGE_LENGTH}
+                  onChange={event => setInput(event.target.value)}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder={language === 'hi' ? 'Gini से कुछ भी पूछें…' : language === 'hinglish' ? 'Gini, kuch bhi poochho…' : language === 'hi-en' ? 'Ask anything in Hindi or English…' : 'Ask Gini anything…'}
+                  ref={inputRef}
+                  rows={1}
+                  value={input}
+                />
+                {input.length >= LENGTH_WARNING_THRESHOLD && (
+                  <span
+                    aria-live="polite"
+                    className={`pointer-events-none absolute bottom-1.5 right-2 text-sm ${input.length >= MAX_MESSAGE_LENGTH ? 'text-destructive' : 'text-muted-foreground'}`}
+                  >
+                    {input.length}/{MAX_MESSAGE_LENGTH}
+                  </span>
+                )}
+              </div>
               <Button
                 aria-label={listening ? 'Stop listening and send recognized question' : 'Ask Gini by voice'}
                 aria-pressed={listening}
@@ -655,13 +783,13 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               {streaming ? (
                 <Button
                   aria-label="Stop Gini response"
-                  className="size-11 rounded-xl"
+                  className="size-11 shrink-0 rounded-xl"
                   onClick={() => abortRef.current?.abort()}
                   title="Stop response"
                   type="button"
                   variant="outline"
                 >
-                  <X aria-hidden="true" />
+                  <Square aria-hidden="true" className="size-4 fill-current" />
                 </Button>
               ) : (
                 <Button

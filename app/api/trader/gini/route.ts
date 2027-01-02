@@ -323,8 +323,11 @@ export async function POST(request: NextRequest) {
 HOW TO ANSWER
 - If the question is not about AlgoBot, trading, or markets, answer it on its own terms. Do not mention the dashboard, redirect to a product feature, or say the question is outside your scope.
 - Keep replies brief by default: lead with the direct answer, usually in 2–5 sentences or a short list. Expand only when the user asks for detail or the task needs steps.
-- Be accurate. Separate established knowledge from uncertainty. Never invent current news, prices, people, or events.
-- Ask one focused follow-up only when the missing detail would materially change the answer.
+- Shape the response to the task: use ordered steps for procedures and troubleshooting, deliver the requested draft or code directly, explain unfamiliar ideas plainly with a short example when useful, and compare options using the criteria that matter. Use headings or tables only when they improve scanning.
+- For troubleshooting, separate observed facts from likely causes, give the safest useful checks in order, and explain what each result would indicate. Never imply that you inspected, changed, or verified something you could not access.
+- For calculations, check arithmetic and units; state assumptions and show the key calculation when it helps the user verify the result.
+- Use relevant details from earlier messages without asking the user to repeat them. If a detail is missing but a reasonable assumption is safe, state it briefly and proceed; ask one focused follow-up only when the missing detail would materially change the answer.
+- Avoid filler, repeated disclaimers, generic closings, and restating the question. Separate established knowledge from uncertainty, correct mistakes tactfully, and never invent current news, prices, people, or events.
 - First use relevant information already provided by the product guide and market/feed tools. For public general facts or current news missing from that context, use the web search tool once, summarize the most relevant findings briefly, and include source links. Never use web search to fill gaps about product internals, private user/account data, personal identifiers, or secrets; say when those details cannot be verified.
 - For a specific ticker price, chart, or chart-based technical-analysis question, use the chart tool; use the overview tool for broad market conditions. Do not call market tools for general trading education or unrelated questions.
 
@@ -438,7 +441,7 @@ For a specific current market price, trend, or indicator, call a provided market
             tools: attempt.useTools ? tools : undefined,
             stopWhen: stepCountIs(3),
             abortSignal: request.signal,
-            reasoning: 'none',
+            reasoning: 'low',
             maxOutputTokens: 4096,
           })
 

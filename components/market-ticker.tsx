@@ -32,6 +32,12 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
   })
 
   const entries = data?.data ?? []
+  const advancingCount = entries.filter(entry => entry.changePercent > 0).length
+  const decliningCount = entries.filter(entry => entry.changePercent < 0).length
+  const unchangedCount = entries.length - advancingCount - decliningCount
+  const averageChange = entries.length
+    ? entries.reduce((total, entry) => total + entry.changePercent, 0) / entries.length
+    : 0
   const isStale = data?.source === 'cache' || !!error
   const isDown = (Boolean(error) && entries.length === 0) || (data != null && !data.ok && entries.length === 0)
   const updatedAt = data?.updatedAt ? new Date(data.updatedAt) : null
@@ -109,7 +115,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
             {updatedAtLabel && <time dateTime={updatedAt?.toISOString()}>Updated {updatedAtLabel}</time>}
           </div>
         </div>
-        <dl className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
+        <dl className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-3 xl:grid-cols-5 sm:divide-y-0">
           {entries.slice(0, 4).map((entry) => (
             <div key={entry.symbol} className="min-w-0 px-4 py-4 sm:px-5 sm:py-5">
               <dt className="text-xs font-semibold tracking-wide text-muted-foreground">{entry.symbol}/USDT</dt>
@@ -119,6 +125,26 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
               </dd>
             </div>
           ))}
+          <div className="min-w-0 px-4 py-4 sm:px-5 sm:py-5">
+            <dt className="text-xs font-semibold tracking-wide text-muted-foreground">Basket breadth</dt>
+            <dd className={`mt-2 font-mono text-lg font-semibold tabular-nums ${averageChange >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
+              {averageChange >= 0 ? '+' : ''}{averageChange.toFixed(2)}%
+            </dd>
+            <dd className="mt-1 text-xs text-muted-foreground">Equal-weight 24h avg.</dd>
+            <dd className="mt-3">
+              <div
+                aria-label={`${advancingCount} advancing, ${decliningCount} declining, ${unchangedCount} unchanged across ${entries.length} tracked assets`}
+                className="flex h-1.5 overflow-hidden rounded-full bg-muted"
+                role="img"
+              >
+                <span className="h-full bg-trading-positive" style={{ width: `${entries.length ? (advancingCount / entries.length) * 100 : 0}%` }} />
+                <span className="h-full bg-trading-negative" style={{ width: `${entries.length ? (decliningCount / entries.length) * 100 : 0}%` }} />
+              </div>
+              <span className="mt-1.5 block text-[10px] font-medium text-muted-foreground">
+                {advancingCount} up · {decliningCount} down · {entries.length} tracked
+              </span>
+            </dd>
+          </div>
         </dl>
       </section>
     )

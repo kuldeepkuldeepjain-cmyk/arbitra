@@ -776,7 +776,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           <MessageScrollerProvider autoScroll>
             <MessageScroller className="min-h-0 flex-1">
               <MessageScrollerViewport aria-label="Conversation with Gini" role="log">
-                <MessageScrollerContent className="gap-4 px-4 py-4">
+                <MessageScrollerContent className="gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
                   {messages.length === 0 ? (
                     <>
                       <MessageScrollerItem className="gini-message-arrive" messageId="gini-welcome">
@@ -807,11 +807,11 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                         </Message>
                       </MessageScrollerItem>
                       <MessageScrollerItem className="gini-message-arrive gini-message-delay" messageId="gini-suggestions">
-                        <div className="grid grid-cols-2 gap-2 pl-10">
+                        <div className="grid grid-cols-2 gap-2 pl-8 sm:pl-10">
                           <p className="col-span-2 text-sm font-semibold text-muted-foreground">Start with a quick question</p>
                           {QUICK_PROMPTS.map(item => (
                             <Button
-                              className="h-auto min-h-12 w-full justify-start whitespace-normal rounded-xl border-border bg-card px-2.5 py-2 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5"
+                              className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-xl border-border bg-card px-2.5 py-2 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5 sm:min-h-12"
                               key={item.label}
                               onClick={() => void sendMessage(item.prompt)}
                               type="button"

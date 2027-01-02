@@ -591,25 +591,30 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                     <Activity className="size-3.5 text-brand-primary" aria-hidden="true" />
                     Trader workspace <span className="text-hero-line">/</span> {paperOnly ? 'Paper mode' : 'Live terminal'}
                   </div>
-                  <h1 id="trader-welcome-title" className="text-balance text-2xl font-semibold tracking-tight sm:text-4xl">
-                    Welcome back, {user.name?.trim().split(/\s+/)[0] || 'trader'}.
+                  <h1 id="trader-welcome-title" className="text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
+                    Welcome back, <span className="text-brand-primary">{user.name?.trim().split(/\s+/)[0] || 'trader'}</span>.
                   </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-hero-muted sm:mt-3">
                     Your account, strategies, and market signals—organized for a clearer next move.
                   </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-hero-muted sm:mt-5">
-                    <span className="inline-flex items-center gap-2"><span className={`size-1.5 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-trading-positive'}`} />{paperOnly ? 'Isolated paper environment' : 'Manual live-trading workspace'}</span>
-                    <span className="inline-flex items-center gap-2"><Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation</span>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-medium text-hero-muted sm:mt-5">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface/70 px-2.5 py-1.5">
+                      <span aria-hidden="true" className={`size-1.5 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-trading-positive'}`} />
+                      {paperOnly ? 'Isolated paper environment' : 'Manual live-trading workspace'}
+                    </span>
+                    <span className="inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface/70 px-2.5 py-1.5">
+                      <Shield className="size-3.5" aria-hidden="true" />Orders require your confirmation
+                    </span>
                   </div>
                 </div>
-                <div className="flex w-full flex-col gap-2 min-[420px]:grid min-[420px]:grid-cols-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
-                  <Button onClick={startMarketScan} className="min-h-10 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 min-[420px]:col-span-2 sm:w-auto">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
+                  <Button onClick={startMarketScan} className="col-span-2 min-h-11 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 sm:col-span-1 sm:w-auto">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-10 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
+                  <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
                     <Gauge data-icon="inline-start" />Advanced tools
                   </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-10 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
+                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
                     <PlusCircle data-icon="inline-start" />Add funds
                   </Button>
                 </div>

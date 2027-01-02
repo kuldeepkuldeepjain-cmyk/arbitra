@@ -45,7 +45,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview' && isDown) {
     return (
-      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card">
+      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
@@ -62,7 +62,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview' && (isLoading || entries.length === 0)) {
     return (
-      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card">
+      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
@@ -100,47 +100,47 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
 
   if (variant === 'overview') {
     return (
-      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-xl border border-border bg-card">
-        <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
+        <div className="flex flex-col gap-3 border-b border-border bg-card/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
-            <h2 id="market-pulse-title" className="mt-1 text-base font-semibold text-foreground">Live market pulse</h2>
+            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Live market pulse</h2>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-2 font-medium text-foreground">
-              <span aria-hidden="true" className={`size-2 rounded-full ${isStale ? 'bg-muted-foreground' : 'bg-primary'}`} />
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-2.5 py-1 font-medium text-foreground">
+              <span aria-hidden="true" className={`size-1.5 rounded-full ${isStale ? 'bg-muted-foreground' : 'bg-trading-positive'}`} />
               {isStale ? 'Cached quotes' : 'Live quotes'}
             </span>
-            <span>USDT spot · 24h change</span>
-            {updatedAtLabel && <time dateTime={updatedAt?.toISOString()}>Updated {updatedAtLabel}</time>}
+            <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">USDT spot · 24h change</span>
+            {updatedAtLabel && <time className="rounded-full border border-border bg-background/70 px-2.5 py-1" dateTime={updatedAt?.toISOString()}>Updated {updatedAtLabel}</time>}
           </div>
         </div>
-        <dl className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-3 xl:grid-cols-5 sm:divide-y-0">
+        <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-5">
           {entries.slice(0, 4).map((entry) => (
-            <div key={entry.symbol} className="min-w-0 px-4 py-4 sm:px-5 sm:py-5">
-              <dt className="text-xs font-semibold tracking-wide text-muted-foreground">{entry.symbol}/USDT</dt>
-              <dd className="mt-2 truncate font-mono text-lg font-semibold tabular-nums text-foreground">${formatPrice(entry.price)}</dd>
-              <dd className={`mt-1 font-mono text-xs font-semibold tabular-nums ${entry.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+            <div key={entry.symbol} className="min-w-0 bg-card px-4 py-4 sm:px-5 sm:py-5">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{entry.symbol}/USDT</dt>
+              <dd className="mt-2 truncate font-mono text-lg font-semibold tabular-nums text-foreground sm:text-xl">${formatPrice(entry.price)}</dd>
+              <dd className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${entry.changePercent >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
                 {entry.changePercent >= 0 ? '+' : ''}{entry.changePercent.toFixed(2)}% <span className="font-sans font-normal text-muted-foreground">24h</span>
               </dd>
             </div>
           ))}
-          <div className="min-w-0 px-4 py-4 sm:px-5 sm:py-5">
-            <dt className="text-xs font-semibold tracking-wide text-muted-foreground">Basket breadth</dt>
-            <dd className={`mt-2 font-mono text-lg font-semibold tabular-nums ${averageChange >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
+          <div className="col-span-2 min-w-0 bg-card px-4 py-4 sm:col-span-1 sm:px-5 sm:py-5">
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Basket breadth</dt>
+            <dd className={`mt-2 font-mono text-lg font-semibold tabular-nums sm:text-xl ${averageChange >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
               {averageChange >= 0 ? '+' : ''}{averageChange.toFixed(2)}%
             </dd>
-            <dd className="mt-1 text-xs text-muted-foreground">Equal-weight 24h avg.</dd>
+            <dd className="mt-1 text-xs text-muted-foreground">Equal-weight 24h average</dd>
             <dd className="mt-3">
               <div
                 aria-label={`${advancingCount} advancing, ${decliningCount} declining, ${unchangedCount} unchanged across ${entries.length} tracked assets`}
-                className="flex h-1.5 overflow-hidden rounded-full bg-muted"
+                className="flex h-2 overflow-hidden rounded-full bg-muted"
                 role="img"
               >
                 <span className="h-full bg-trading-positive" style={{ width: `${entries.length ? (advancingCount / entries.length) * 100 : 0}%` }} />
                 <span className="h-full bg-trading-negative" style={{ width: `${entries.length ? (decliningCount / entries.length) * 100 : 0}%` }} />
               </div>
-              <span className="mt-1.5 block text-[10px] font-medium text-muted-foreground">
+              <span className="mt-1.5 block text-[11px] font-medium text-muted-foreground">
                 {advancingCount} up · {decliningCount} down · {entries.length} tracked
               </span>
             </dd>
@@ -157,7 +157,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
           <div key={t.symbol} className="flex shrink-0 items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2 py-1">
             <span className="text-xs font-semibold text-muted-foreground">{t.symbol}</span>
             <span className="font-mono text-xs font-medium tabular-nums text-foreground">${formatPrice(t.price)}</span>
-            <span className={`font-mono text-[10px] font-bold tabular-nums ${t.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+            <span className={`font-mono text-[10px] font-bold tabular-nums ${t.changePercent >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
               {t.changePercent >= 0 ? '+' : ''}{t.changePercent.toFixed(2)}%
             </span>
           </div>
@@ -173,7 +173,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
         <div key={t.symbol} className="flex shrink-0 items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2 py-1">
           <span className="text-[10px] font-semibold text-muted-foreground">{t.symbol}</span>
           <span className="font-mono text-[10px] tabular-nums text-foreground">${formatPrice(t.price)}</span>
-          <span className={`font-mono text-[9px] font-bold tabular-nums ${t.changePercent >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+          <span className={`font-mono text-[9px] font-bold tabular-nums ${t.changePercent >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
             {t.changePercent >= 0 ? '+' : ''}{t.changePercent.toFixed(2)}%
           </span>
         </div>

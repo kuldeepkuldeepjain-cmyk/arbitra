@@ -174,13 +174,17 @@ export function AiTechnicalAnalysisWorkspace({
   )
   const signalMessage = canShareSignal && report
     ? [
-        `AI market scenario · ${report.symbol} · ${report.timeframe}`,
-        `Direction: ${report.tradeSignal.direction}`,
+        'AI TRADE SCENARIO',
+        `${report.symbol} · ${report.timeframe} · ${report.tradeSignal.direction.toUpperCase()}`,
+        '',
         `Entry: ${priceFormat(report.tradeSignal.entry)}`,
-        `Stop loss: ${priceFormat(report.tradeSignal.stopLoss)}`,
-        ...shareableTargets.map(({ target, index }) => `Target ${index + 1}: ${priceFormat(target)}`),
-        `Context: ${report.tradeSignal.reason}`,
-        'Informational only, not financial advice. Verify prices and risk before acting.',
+        `Stop loss (SL): ${priceFormat(report.tradeSignal.stopLoss)}`,
+        'Targets:',
+        ...shareableTargets.map(({ target, index }) => `T${index + 1}: ${priceFormat(target)}`),
+        '',
+        `Setup context: ${report.tradeSignal.reason}`,
+        '',
+        'Informational only, not financial advice. Verify levels and risk before acting.',
       ].join('\n')
     : ''
 

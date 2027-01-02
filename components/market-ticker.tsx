@@ -67,8 +67,8 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
       <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
         <div className="flex flex-col gap-3 border-b border-border bg-card/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
-            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Live market pulse</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Live market data</p>
+            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Spot market tape</h2>
           </div>
           <span className="inline-flex items-center gap-2 self-start rounded-full border border-border bg-background/70 px-2.5 py-1 text-xs font-medium text-muted-foreground sm:self-auto">
             <WifiOff aria-hidden="true" className="size-3" />Feed unavailable
@@ -100,8 +100,8 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
       <section aria-labelledby="market-pulse-title" aria-busy="true" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
         <div className="flex flex-col gap-3 border-b border-border bg-card/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
-            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Live market pulse</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Live market data</p>
+            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Spot market tape</h2>
           </div>
           <span className="inline-flex items-center gap-2 self-start rounded-full border border-border bg-background/70 px-2.5 py-1 text-xs font-medium text-muted-foreground sm:self-auto">
             <LoaderCircle aria-hidden="true" className="size-3 motion-safe:animate-spin" />Connecting
@@ -161,8 +161,8 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
       <section aria-labelledby="market-pulse-title" className="trader-terminal-panel overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/10">
         <div className="flex flex-col gap-3 border-b border-border bg-card/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
-            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Live market pulse</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Live market data</p>
+            <h2 id="market-pulse-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Spot market tape</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-2.5 py-1 font-medium text-foreground">

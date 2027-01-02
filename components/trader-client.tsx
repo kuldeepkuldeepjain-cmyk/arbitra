@@ -584,20 +584,20 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         )}
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-4 sm:gap-6">
-            <section aria-labelledby="trader-welcome-title" className="trader-overview-enter overflow-hidden rounded-2xl border border-border bg-hero-background text-hero-foreground shadow-xl shadow-black/20">
-              <div className="flex flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:p-8">
+            <section aria-labelledby="trader-welcome-title" className="trader-overview-enter overflow-hidden rounded-xl border border-hero-line bg-hero-background text-hero-foreground shadow-lg shadow-black/15">
+              <div className="flex flex-col gap-5 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between lg:p-6">
                 <div className="max-w-2xl">
-                  <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-hero-line bg-hero-surface px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-hero-muted">
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-hero-line bg-hero-surface px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-hero-muted">
                     <Activity className="size-3.5 text-brand-primary" aria-hidden="true" />
-                    Trader workspace <span className="text-hero-line">/</span> {paperOnly ? 'Paper mode' : 'Live terminal'}
+                    Trading desk <span className="text-hero-line">/</span> {paperOnly ? 'Paper mode' : 'Live terminal'}
                   </div>
-                  <h1 id="trader-welcome-title" className="text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
-                    Welcome back, <span className="text-brand-primary">{user.name?.trim().split(/\s+/)[0] || 'trader'}</span>.
+                  <h1 id="trader-welcome-title" className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+                    Trading dashboard
                   </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-hero-muted sm:mt-3">
-                    Your account, strategies, and market signals—organized for a clearer next move.
+                  <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-hero-muted">
+                    Live market conditions, verified balances, and manual execution controls.
                   </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-medium text-hero-muted sm:mt-5">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-medium text-hero-muted">
                     <span className="inline-flex items-center gap-2 rounded-full border border-hero-line bg-hero-surface/70 px-2.5 py-1.5">
                       <span aria-hidden="true" className={`size-1.5 rounded-full ${paperOnly ? 'bg-brand-primary' : 'bg-trading-positive'}`} />
                       {paperOnly ? 'Isolated paper environment' : 'Manual live-trading workspace'}
@@ -608,18 +608,18 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                   </div>
                 </div>
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap">
-                  <Button onClick={startMarketScan} className="col-span-2 min-h-11 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 sm:col-span-1 sm:w-auto">
+                  <Button onClick={startMarketScan} className="col-span-2 min-h-10 w-full bg-brand-primary text-primary-foreground shadow-sm hover:bg-brand-primary/90 sm:col-span-1 sm:w-auto">
                     <Search data-icon="inline-start" />Scan markets
                   </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
+                  <Button variant="outline" onClick={() => handleTabChange('advanced-tools')} className="min-h-10 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
                     <Gauge data-icon="inline-start" />Advanced tools
                   </Button>
-                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-11 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
+                  <Button variant="outline" onClick={() => handleTabChange('funds')} className="min-h-10 w-full border-hero-line bg-hero-surface text-hero-foreground hover:bg-hero-background sm:w-auto">
                     <PlusCircle data-icon="inline-start" />Add funds
                   </Button>
                 </div>
               </div>
-              <div role="group" aria-label="Account overview metrics" className="grid grid-cols-1 gap-px border-t border-hero-line bg-hero-line sm:grid-cols-2 xl:grid-cols-4">
+              <div role="group" aria-label="Account overview metrics" className="grid grid-cols-2 gap-px border-t border-hero-line bg-hero-line xl:grid-cols-4">
                 <div className="flex min-h-20 items-center gap-3 bg-hero-surface/80 px-4 py-3 sm:px-5">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-hero-line bg-hero-background"><Wallet className="size-4 text-brand-primary" aria-hidden="true" /></span>
                   <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wider text-hero-muted">Available balance</p><p className="mt-1.5 truncate font-mono text-lg font-semibold leading-tight tabular-nums">{walletBalance == null ? 'Loading…' : walletBalanceVisible ? `$${walletBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}</p></div>

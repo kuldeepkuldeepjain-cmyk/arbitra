@@ -41,7 +41,7 @@ export function TraderOverviewSignals({
             <TrendingUp aria-hidden="true" className="size-4" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Market snapshot</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Spread scan</p>
             <h2 id="overview-signals-title" className="mt-1 text-base font-semibold text-foreground">Top opportunities</h2>
           </div>
         </div>

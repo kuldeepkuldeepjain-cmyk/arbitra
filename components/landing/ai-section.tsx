@@ -8,6 +8,7 @@ const PROMPTS = [
   'Find BTC opportunities',
   'Compare exchange fees',
   'Explain transfer costs',
+  'View advanced chart sample',
 ]
 
 const RESPONSES: Record<string, string> = {
@@ -17,6 +18,8 @@ const RESPONSES: Record<string, string> = {
     'Check both trading and withdrawal fees. A lower trading fee can be offset by transfer costs, so compare the full round-trip cost before choosing an exchange.',
   'Explain transfer costs':
     'Include the network fee, exchange withdrawal fee, and possible slippage. These costs reduce the net spread, so confirm them before acting.',
+  'View advanced chart sample':
+    `Illustrative example only — all figures are synthetic, not live market data.\nDEMO/USD · 1d (daily)\nStructure: Price 103 is above SMA20 (101) but below SMA50 (105), so the trend read is mixed.\nMomentum and activity: RSI14 is 54 and the five-bar move is +1.2%, while relative volume is 0.8× the prior 20-bar average. Momentum is modestly positive, but activity is below its recent baseline.\nRange: ATR14 is 2.4 points (about 2.3% of price). The recent 20-bar low/high is 96/108; these are historical reference points, not guaranteed boundaries.\nSynthesis: Short-term momentum has improved, but price remains below SMA50 and volume is subdued. The evidence is mixed, not confirmation of a sustained direction.\nWhat could change the read: A later close beyond the recent range would strengthen a range-break interpretation; a move back through the opposite boundary would weaken it. This is an educational example, not a trade instruction.`,
 }
 
 interface Message {
@@ -134,7 +137,7 @@ export function AISection() {
                         m.role === 'ai'
                           ? 'rounded-tl-sm bg-muted text-foreground'
                           : 'rounded-tr-sm border border-primary/20 bg-primary/10 text-foreground'
-                      }`}
+                      } whitespace-pre-line`}
                     >
                       {m.text}
                     </div>

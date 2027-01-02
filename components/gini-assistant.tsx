@@ -317,7 +317,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ mode: 'speech', text: speakableText }),
+        body: JSON.stringify({ mode: 'speech', text: speakableText, language: replyLanguage }),
       })
       if (!response.ok) throw new Error('Speech generation failed')
 
@@ -683,7 +683,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3">
+    <div className="gini-assistant-root fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3" data-open={open ? 'true' : 'false'}>
       {open && (
         <section
           aria-label="Gini general AI assistant"
@@ -694,6 +694,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
           <header className="relative flex h-32 shrink-0 items-end overflow-hidden border-b border-border/70 px-4 pb-4 pt-3">
             <div aria-label="A cinematic 3D blue genie in a futuristic observatory" className="gini-artwork absolute inset-0" role="img" />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/10" />
+            <div aria-hidden="true" className="gini-hologram-grid absolute inset-0" />
             <div className="relative z-10 flex w-full items-end gap-3">
               <div className="flex min-w-0 flex-1 items-end gap-3">
                 <div className="relative flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-background/70 text-primary shadow-lg shadow-primary/15 backdrop-blur-md">
@@ -769,16 +770,16 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                 : <VolumeX aria-hidden="true" data-icon="inline-start" />}
               Male voice {voiceReplies ? 'on' : 'off'}
             </Button>
-            <span className="text-sm text-muted-foreground">Voice input support varies by browser and language</span>
+            <span className="gini-voice-support text-sm text-muted-foreground">Voice input support varies by browser and language</span>
           </div>
 
           <MessageScrollerProvider autoScroll>
             <MessageScroller className="min-h-0 flex-1">
               <MessageScrollerViewport aria-label="Conversation with Gini" role="log">
-                <MessageScrollerContent className="gap-4 px-4 py-4">
+                <MessageScrollerContent className="gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
                   {messages.length === 0 ? (
                     <>
-                      <MessageScrollerItem messageId="gini-welcome">
+                      <MessageScrollerItem className="gini-message-arrive" messageId="gini-welcome">
                         <Message align="start">
                           <MessageAvatar className="size-8 border border-primary/20 bg-primary/10 text-primary">
                             <Sparkles aria-hidden="true" />
@@ -805,20 +806,22 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                           </MessageContent>
                         </Message>
                       </MessageScrollerItem>
-                      <MessageScrollerItem messageId="gini-suggestions">
-                        <div className="grid grid-cols-2 gap-2 pl-10">
-                          <p className="col-span-2 text-sm font-semibold text-muted-foreground">Start with a quick question</p>
-                          {QUICK_PROMPTS.map(item => (
-                            <Button
-                              className="h-auto min-h-12 w-full justify-start whitespace-normal rounded-xl border-border bg-card px-2.5 py-2 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5"
-                              key={item.label}
-                              onClick={() => void sendMessage(item.prompt)}
-                              type="button"
-                              variant="outline"
-                            >
-                              {item.label}
-                            </Button>
-                          ))}
+                      <MessageScrollerItem className="gini-message-arrive gini-message-delay" messageId="gini-suggestions">
+                        <div className="pl-8 sm:pl-10">
+                          <p className="mb-2 text-sm font-semibold text-muted-foreground">Start with a quick question</p>
+                          <div aria-label="Quick prompts" className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0" role="group">
+                            {QUICK_PROMPTS.map(item => (
+                              <Button
+                                className="h-11 w-max shrink-0 justify-start whitespace-nowrap rounded-xl border-border bg-card px-3 text-left text-sm leading-relaxed text-foreground hover:border-primary/40 hover:bg-primary/5 sm:h-auto sm:min-h-12 sm:w-full sm:shrink sm:whitespace-normal"
+                                key={item.label}
+                                onClick={() => void sendMessage(item.prompt)}
+                                type="button"
+                                variant="outline"
+                              >
+                                {item.label}
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       </MessageScrollerItem>
                     </>
@@ -829,6 +832,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                       const canRegenerate = isAssistant && !streaming && index > 0 && messages[index - 1]?.role === 'user'
                       return (
                         <MessageScrollerItem
+                          className="gini-message-arrive"
                           key={message.id}
                           messageId={message.id}
                           scrollAnchor={message.role === 'user'}
@@ -964,7 +968,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                   )}
 
                   {streaming && messages.at(-1)?.role === 'assistant' && (!messages.at(-1)?.content || activity) && (
-                    <MessageScrollerItem messageId="gini-thinking">
+                    <MessageScrollerItem className="gini-message-arrive" messageId="gini-thinking">
                       <Message align="start">
                         <MessageAvatar className="size-8 border border-primary/20 bg-primary/10 text-primary">
                           <Sparkles aria-hidden="true" />
@@ -992,6 +996,11 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                     ? 'Listening. Speak your question; Gini will send it when you finish.'
                     : 'Gini is speaking in a natural male voice.')}
                 </p>
+                {(listening || speaking) && (
+                  <span aria-hidden="true" className="gini-audio-wave">
+                    <span /><span /><span /><span /><span />
+                  </span>
+                )}
                 {speaking && (
                   <Button
                     className="shrink-0"
@@ -1060,7 +1069,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               <Button
                 aria-label={listening ? 'Stop listening and send recognized question' : 'Ask Gini by voice'}
                 aria-pressed={listening}
-                className="size-11 shrink-0 rounded-xl"
+                className={`gini-voice-button size-11 shrink-0 rounded-xl ${listening ? 'gini-voice-active' : ''}`}
                 disabled={streaming || Boolean(editingMessageId)}
                 onClick={() => listening ? stopListening(true) : startListening()}
                 title={listening ? 'Finish voice question' : 'Ask Gini by voice'}
@@ -1083,7 +1092,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               ) : (
                 <Button
                   aria-label={editingMessageId ? 'Resend edited message to Gini' : 'Send message to Gini'}
-                  className="size-11 rounded-xl"
+                  className="gini-send-button size-11 rounded-xl"
                   disabled={!input.trim()}
                   title={editingMessageId ? 'Resend edited message' : 'Send message'}
                   type="submit"
@@ -1099,7 +1108,7 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
         </section>
       )}
 
-      <div className="relative">
+      <div className="gini-launcher-wrap relative">
         {!open && (
           <span aria-hidden="true" className="absolute inset-0 rounded-full border border-primary/40 animate-ping motion-reduce:animate-none" />
         )}

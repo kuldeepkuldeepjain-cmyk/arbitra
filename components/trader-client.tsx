@@ -584,7 +584,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
         )}
         {activeTab === 'overview' && (
           <div className="flex flex-col gap-4 sm:gap-6">
-            <section aria-labelledby="trader-welcome-title" className="overflow-hidden rounded-2xl border border-border bg-hero-background text-hero-foreground shadow-xl shadow-black/20">
+            <section aria-labelledby="trader-welcome-title" className="trader-overview-enter overflow-hidden rounded-2xl border border-border bg-hero-background text-hero-foreground shadow-xl shadow-black/20">
               <div className="flex flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:p-8">
                 <div className="max-w-2xl">
                   <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-hero-line bg-hero-surface px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-hero-muted">
@@ -665,7 +665,9 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
               </div>
             </section>
 
-            <MarketTicker variant="overview" />
+            <div className="trader-overview-enter" style={{ animationDelay: '90ms' }}>
+              <MarketTicker variant="overview" />
+            </div>
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
@@ -679,7 +681,7 @@ export function TraderClient({ user, isActivated, createdAt, paperOnly = false, 
                 />
               </div>
 
-              <section aria-labelledby="workspace-tools-title" className="min-w-0">
+              <section aria-labelledby="workspace-tools-title" className="trader-overview-enter min-w-0" style={{ animationDelay: '230ms' }}>
                 <div className="mb-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Workspace</p>
                   <h2 id="workspace-tools-title" className="mt-1 text-base font-semibold text-foreground">Quick access</h2>

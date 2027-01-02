@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { LoaderCircle, RefreshCw, WifiOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,22 @@ const fetcher = (url: string): Promise<ApiResponse> => fetch(url).then(res => re
 function formatPrice(price: number) {
   const decimals = price < 1 ? 4 : price < 100 ? 2 : 2
   return price.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+}
+
+function LiveMarketPrice({ price }: { price: number }) {
+  const previousPrice = useRef(price)
+  const [movement, setMovement] = useState<'up' | 'down' | null>(null)
+
+  useEffect(() => {
+    if (price === previousPrice.current) return
+
+    setMovement(price > previousPrice.current ? 'up' : 'down')
+    previousPrice.current = price
+    const timeout = window.setTimeout(() => setMovement(null), 850)
+    return () => window.clearTimeout(timeout)
+  }, [price])
+
+  return <span data-price-movement={movement ?? undefined}>${formatPrice(price)}</span>
 }
 
 /** Live market ticker fed by Binance's public 24hr ticker API, polled every 5s. */
@@ -149,7 +166,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-2.5 py-1 font-medium text-foreground">
-              <span aria-hidden="true" className={`size-1.5 rounded-full ${isStale ? 'bg-muted-foreground' : 'bg-trading-positive'}`} />
+              <span aria-hidden="true" className={`size-1.5 rounded-full ${isStale ? 'bg-muted-foreground' : 'market-live-indicator bg-trading-positive'}`} />
               {isStale ? 'Cached quotes' : 'Live quotes'}
             </span>
             <span className="rounded-full border border-border bg-background/70 px-2.5 py-1">USDT spot · 24h change</span>
@@ -160,7 +177,7 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
           {entries.slice(0, 4).map((entry) => (
             <div key={entry.symbol} className="min-w-0 bg-card px-4 py-4 sm:px-5 sm:py-5">
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{entry.symbol}/USDT</dt>
-              <dd className="mt-2 truncate font-mono text-lg font-semibold tabular-nums text-foreground sm:text-xl">${formatPrice(entry.price)}</dd>
+              <dd className="mt-2 truncate font-mono text-lg font-semibold tabular-nums text-foreground sm:text-xl"><LiveMarketPrice price={entry.price} /></dd>
               <dd className={`mt-1.5 font-mono text-xs font-semibold tabular-nums ${entry.changePercent >= 0 ? 'text-trading-positive' : 'text-trading-negative'}`}>
                 {entry.changePercent >= 0 ? '+' : ''}{entry.changePercent.toFixed(2)}% <span className="font-sans font-normal text-muted-foreground">24h</span>
               </dd>
@@ -178,8 +195,8 @@ export function MarketTicker({ variant }: { variant: 'desktop' | 'mobile' | 'ove
                 className="flex h-2 overflow-hidden rounded-full bg-muted"
                 role="img"
               >
-                <span className="h-full bg-trading-positive" style={{ width: `${entries.length ? (advancingCount / entries.length) * 100 : 0}%` }} />
-                <span className="h-full bg-trading-negative" style={{ width: `${entries.length ? (decliningCount / entries.length) * 100 : 0}%` }} />
+                <span className="h-full bg-trading-positive transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${entries.length ? (advancingCount / entries.length) * 100 : 0}%` }} />
+                <span className="h-full bg-trading-negative transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${entries.length ? (decliningCount / entries.length) * 100 : 0}%` }} />
               </div>
               <span className="mt-1.5 block text-[11px] font-medium text-muted-foreground">
                 {advancingCount} up · {decliningCount} down · {entries.length} tracked

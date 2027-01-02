@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Check,
   Copy,
@@ -109,8 +109,8 @@ function getFollowUpSuggestions(reply: string) {
 }
 
 const GREETING: Record<Language, string> = {
-  auto: 'Hi, I’m Gini. Ask me anything in English, हिंदी, Hinglish, or another language—I’ll answer directly in your style.',
-  en: 'Hi, I’m Gini. Ask me anything: learning, writing, coding, everyday questions, public markets, or this dashboard.',
+  auto: 'Hi, I’m AlgoBot Gini. How may I assist you today?',
+  en: 'Hi, I’m AlgoBot Gini. How may I assist you today?',
   hi: 'नमस्ते, मैं Gini हूँ। कुछ भी पूछें—पढ़ाई, लेखन, कोडिंग, रोज़मर्रा के सवाल, बाज़ार, या यह डैशबोर्ड।',
   hinglish: 'Hi, main Gini hoon. Kuch bhi poochho—learning, writing, coding, daily questions, markets, ya yeh dashboard.',
   'hi-en': 'हिन्दी\nनमस्ते, मैं Gini हूँ। कोई भी सवाल पूछें—मैं हिंदी और English दोनों में जवाब दूँगी।\n\nEnglish\nHi, I’m Gini. Ask me anything, and I’ll answer in both Hindi and English.',
@@ -172,7 +172,24 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
   const recognizedTranscriptRef = useRef('')
   const submitRecognizedSpeechRef = useRef(false)
   const voiceRepliesRef = useRef(false)
+  const speechRequestRef = useRef<AbortController | null>(null)
+  const speechAudioRef = useRef<HTMLAudioElement | null>(null)
+  const speechObjectUrlRef = useRef<string | null>(null)
   const copyResetRef = useRef<number | null>(null)
+  const stopSpeechOutput = useCallback(() => {
+    speechRequestRef.current?.abort()
+    speechRequestRef.current = null
+    if (speechAudioRef.current) {
+      speechAudioRef.current.onended = null
+      speechAudioRef.current.onerror = null
+      speechAudioRef.current.pause()
+      speechAudioRef.current = null
+    }
+    if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
+    speechObjectUrlRef.current = null
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    setSpeaking(false)
+  }, [])
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -198,27 +215,26 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       recognitionRef.current?.abort()
       recognitionRef.current = null
       setListening(false)
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
-      setSpeaking(false)
+      stopSpeechOutput()
       setOpen(false)
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [open])
+  }, [open, stopSpeechOutput])
 
   useEffect(() => () => {
     submitRecognizedSpeechRef.current = false
     recognitionRef.current?.abort()
     recognitionRef.current = null
+    speechRequestRef.current?.abort()
+    if (speechAudioRef.current) {
+      speechAudioRef.current.onended = null
+      speechAudioRef.current.onerror = null
+      speechAudioRef.current.pause()
+    }
+    if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
     if ('speechSynthesis' in window) window.speechSynthesis.cancel()
   }, [])
-
-  function stopSpeechOutput() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
-    }
-    setSpeaking(false)
-  }
 
   function stopListening(submitRecognizedSpeech: boolean) {
     const recognition = recognitionRef.current
@@ -241,13 +257,10 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
 
   function toggleVoiceReplies() {
     if (!voiceRepliesRef.current) {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        setSpeechNotice('Voice playback is not available in this browser. You can still read Gini’s replies.')
-        return
-      }
       voiceRepliesRef.current = true
       setVoiceReplies(true)
-      setSpeechNotice('Voice replies are on. Tap the microphone to ask Gini by voice.')
+      setSpeechNotice('Voice replies are on. Gini is greeting you in a natural male voice.')
+      if (messages.length === 0) void speakReply(GREETING[language], language)
       return
     }
 
@@ -257,9 +270,35 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
     setSpeechNotice('Voice replies are off.')
   }
 
-  function speakReply(text: string, replyLanguage: Language) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return
+  function speakWithBrowserVoice(text: string, replyLanguage: Language) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false
 
+    const requestedLocale = getGiniSpeechLocale(replyLanguage, text, navigator.language || 'en-US')
+    const voices = window.speechSynthesis.getVoices()
+    const matchingVoices = voices.filter(voice =>
+      voice.lang.toLowerCase().startsWith(requestedLocale.split('-')[0].toLowerCase()),
+    )
+    const maleVoice = matchingVoices.find(voice =>
+      /\b(male|david|daniel|guy|alex|fred|ralph|tom|james|mark)\b/i.test(voice.name),
+    )
+    const speech = new SpeechSynthesisUtterance(text)
+    speech.lang = requestedLocale
+    speech.rate = 0.96
+    speech.pitch = 0.96
+    speech.volume = 1
+    speech.voice = maleVoice
+      ?? matchingVoices.find(voice => voice.lang.toLowerCase() === requestedLocale.toLowerCase())
+      ?? matchingVoices[0]
+      ?? null
+    speech.onstart = () => setSpeaking(true)
+    speech.onend = () => setSpeaking(false)
+    speech.onerror = () => setSpeaking(false)
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(speech)
+    return true
+  }
+
+  async function speakReply(text: string, replyLanguage: Language) {
     const speakableText = text
       .replace(/```[\s\S]*?```/g, ' code block omitted ')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
@@ -267,20 +306,62 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
       .trim()
     if (!speakableText) return
 
-    const requestedLocale = getGiniSpeechLocale(replyLanguage, speakableText, navigator.language || 'en-US')
-    const speech = new SpeechSynthesisUtterance(speakableText)
-    speech.lang = requestedLocale
-    const voices = window.speechSynthesis.getVoices()
-    const voice = voices.find(item => item.lang.toLowerCase() === requestedLocale.toLowerCase())
-      ?? voices.find(item => item.lang.toLowerCase().startsWith(requestedLocale.split('-')[0].toLowerCase()))
-    if (voice) speech.voice = voice
-    speech.onstart = () => setSpeaking(true)
-    speech.onend = () => setSpeaking(false)
-    speech.onerror = () => setSpeaking(false)
-
-    window.speechSynthesis.cancel()
+    stopSpeechOutput()
+    const controller = new AbortController()
+    speechRequestRef.current = controller
+    setSpeechNotice('Preparing Gini’s natural male voice…')
     setSpeaking(true)
-    window.speechSynthesis.speak(speech)
+
+    try {
+      const response = await fetch('/api/trader/gini', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ mode: 'speech', text: speakableText }),
+      })
+      if (!response.ok) throw new Error('Speech generation failed')
+
+      const audioBlob = await response.blob()
+      if (controller.signal.aborted) return
+      const audioUrl = URL.createObjectURL(audioBlob)
+      speechObjectUrlRef.current = audioUrl
+      const audio = new Audio(audioUrl)
+      speechAudioRef.current = audio
+      const releaseAudio = () => {
+        if (speechObjectUrlRef.current === audioUrl) {
+          URL.revokeObjectURL(audioUrl)
+          speechObjectUrlRef.current = null
+        }
+        if (speechAudioRef.current === audio) speechAudioRef.current = null
+      }
+      audio.onended = () => {
+        setSpeaking(false)
+        setSpeechNotice('')
+        releaseAudio()
+      }
+      audio.onerror = () => {
+        setSpeaking(false)
+        setSpeechNotice('Gini’s voice could not finish playing. Please try again.')
+        releaseAudio()
+      }
+      await audio.play()
+      if (controller.signal.aborted) return
+      setSpeechNotice('')
+    } catch {
+      if (controller.signal.aborted) return
+      speechAudioRef.current?.pause()
+      speechAudioRef.current = null
+      if (speechObjectUrlRef.current) URL.revokeObjectURL(speechObjectUrlRef.current)
+      speechObjectUrlRef.current = null
+      if (speakWithBrowserVoice(speakableText, replyLanguage)) {
+        setSpeechNotice('High-quality voice is unavailable right now; using the best matching voice on your device.')
+      } else {
+        setSpeaking(false)
+        setSpeechNotice('Voice playback is unavailable in this browser. You can still read Gini’s reply.')
+      }
+    } finally {
+      if (speechRequestRef.current === controller) speechRequestRef.current = null
+    }
   }
 
   function startListening() {
@@ -679,14 +760,14 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
               aria-pressed={voiceReplies}
               onClick={toggleVoiceReplies}
               size="sm"
-              title={voiceReplies ? 'Turn off Gini voice replies' : 'Turn on Gini voice replies'}
+              title={voiceReplies ? 'Turn off Gini’s male voice replies' : 'Turn on Gini’s male voice replies'}
               type="button"
               variant={voiceReplies ? 'secondary' : 'outline'}
             >
               {voiceReplies
                 ? <Volume2 aria-hidden="true" data-icon="inline-start" />
                 : <VolumeX aria-hidden="true" data-icon="inline-start" />}
-              Voice replies {voiceReplies ? 'on' : 'off'}
+              Male voice {voiceReplies ? 'on' : 'off'}
             </Button>
             <span className="text-sm text-muted-foreground">Voice input support varies by browser and language</span>
           </div>
@@ -707,6 +788,18 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
                               <BubbleContent>
                                 <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed">{GREETING[language]}</p>
                                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Ask about anything—from learning, writing, math, or coding to public markets and this dashboard. I’ll do my best, and I’ll say when live facts can’t be verified. I can’t place trades or move funds.</p>
+                                <div className="mt-3 flex">
+                                  <Button
+                                    aria-label="Hear Gini’s welcome message in a male voice"
+                                    onClick={() => void speakReply(GREETING[language], language)}
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                  >
+                                    <Volume2 aria-hidden="true" data-icon="inline-start" />
+                                    Hear welcome
+                                  </Button>
+                                </div>
                               </BubbleContent>
                             </Bubble>
                           </MessageContent>
@@ -893,11 +986,25 @@ export function GiniAssistant({ activeSection }: { activeSection: string }) {
 
           <footer className="shrink-0 border-t border-border bg-card/80 px-3 py-3 backdrop-blur-xl">
             {(speechNotice || listening || speaking) && (
-              <p aria-live="polite" className="mb-2 px-1 text-sm leading-relaxed text-muted-foreground" role="status">
-                {speechNotice || (listening
-                  ? 'Listening. Speak your question; Gini will send it when you finish.'
-                  : 'Gini is speaking. Turn off voice replies to stop playback.')}
-              </p>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p aria-live="polite" className="px-1 text-sm leading-relaxed text-muted-foreground" role="status">
+                  {speechNotice || (listening
+                    ? 'Listening. Speak your question; Gini will send it when you finish.'
+                    : 'Gini is speaking in a natural male voice.')}
+                </p>
+                {speaking && (
+                  <Button
+                    className="shrink-0"
+                    onClick={stopSpeechOutput}
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <Square aria-hidden="true" data-icon="inline-start" />
+                    Stop voice
+                  </Button>
+                )}
+              </div>
             )}
             {editingMessageId && (
               <div aria-live="polite" className="mb-2 flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
